@@ -265,9 +265,9 @@ const tmpVg = new THREE.Vector3();
 let composer = null, bloom = null, grade = null;
 const GradeShader = {
   uniforms: { tDiffuse: { value: null }, tMask: { value: null }, exposure: { value: 1 }, vig: { value: .62 }, time: { value: 0 }, ca: { value: .006 },
-    sunUV: { value: new THREE.Vector2(.5, .5) }, sunVis: { value: 0 }, rayCol: { value: new THREE.Color(1, .8, .6) }, haze: { value: new THREE.Color(0, 0, 0) }, aspect: { value: 1 }, px: { value: new THREE.Vector2(1 / 1000, 1 / 1000) }, ink: { value: .5 }, fl: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] }, flc: { value: [new THREE.Color(), new THREE.Color(), new THREE.Color(), new THREE.Color()] }, ghost: { value: 1 } },
+    sunUV: { value: new THREE.Vector2(.5, .5) }, sunVis: { value: 0 }, rayCol: { value: new THREE.Color(1, .8, .6) }, haze: { value: new THREE.Color(0, 0, 0) }, aspect: { value: 1 }, px: { value: new THREE.Vector2(1 / 1000, 1 / 1000) }, ink: { value: .5 }, fl: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] }, flc: { value: [new THREE.Color(), new THREE.Color(), new THREE.Color(), new THREE.Color()] }, ghost: { value: 1 }, grain: { value: 1 } },
   vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: `uniform sampler2D tDiffuse,tMask;uniform float exposure,vig,time,ca,sunVis,aspect;uniform vec2 sunUV;uniform vec3 rayCol,haze;uniform vec3 fl[4];uniform vec3 flc[4];uniform float ghost,ink;uniform vec2 px;varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse,tMask;uniform float exposure,vig,time,ca,sunVis,aspect;uniform vec2 sunUV;uniform vec3 rayCol,haze;uniform vec3 fl[4];uniform vec3 flc[4];uniform float ghost,ink,grain;uniform vec2 px;varying vec2 vUv;
   vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
   float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
   vec3 bright(vec2 uv){vec3 c=texture2D(tDiffuse,uv).rgb;float l=dot(c,vec3(.3,.59,.11));return c*smoothstep(.75,1.6,l);}
@@ -321,7 +321,7 @@ const GradeShader = {
    // heavy film grain: coarse, animated, strongest in the mid-tones, with a little colour in it
    vec2 gp=floor(gl_FragCoord.xy/1.6);float ft=floor(time*24.);
    float gn=hash(gp+ft*13.1)+hash(gp*1.7+ft*7.3)-1.;vec3 gc=vec3(hash(gp+ft+.1),hash(gp+ft+.2),hash(gp+ft+.3))-.5;
-   c+=(gn*.11+gc*.035)*(.45+lum*(1.-lum)*2.2);
+   c+=(gn*.11+gc*.035)*(.45+lum*(1.-lum)*2.2)*grain;
    gl_FragColor=vec4(c,1.);}`
 };
 if (THREE.EffectComposer && THREE.UnrealBloomPass && THREE.ShaderPass) {
@@ -1884,6 +1884,7 @@ function frame() {
     for (; fi < 4; fi++) FL[fi].z = 0;
   }
   updWriteScroll(dt); updReadScroll(dt);
+  if (grade) { const g = grade.uniforms.grain, tg = (!$('letter').hidden || !$('compose').hidden || LF.on) ? .3 : 1; g.value += (tg - g.value) * Math.min(1, dt * 3); }
   if (composer) { const gu = grade.uniforms, lit = gu.sunVis.value > .001 || gu.fl.value.some(f => f.z > .001) || gu.ghost.value > 0;
     if (lit) renderBirdMask(); else if (perf.maskOn !== false) { const ca = renderer.getClearAlpha(); renderer.getClearColor(_cc); renderer.setRenderTarget(maskRT); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.setRenderTarget(null); renderer.setClearColor(_cc, ca); }
     perf.maskOn = lit; gu.tMask.value = maskRT.texture; composer.render(); } else renderer.render(scene, camera);
