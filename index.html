@@ -346,7 +346,7 @@ function setEnv(a, b = a, k = 0) {
   m('top', skyU.top.value); m('mid', skyU.mid.value); m('bot', skyU.bot.value); m('sunCol', skyU.sunCol.value);
   skyU.sunI.value = lerp(a.sunI, b.sunI, k); skyU.sunSize.value = lerp(a.sunSize, b.sunSize, k);
   m('fog', scene.fog.color); scene.fog.density = lerp(a.fogD, b.fogD, k);
-  m('hs', hemi.color); m('hg', hemi.groundColor); hemi.intensity = lerp(a.hi, b.hi, k) * .55;
+  m('hs', hemi.color); m('hg', hemi.groundColor); hemi.intensity = lerp(a.hi, b.hi, k) * .72;
   m('lc', sun.color); sun.intensity = lerp(a.li, b.li, k) * 1.45;
   m('rc', rim.color); rim.intensity = lerp(a.ri, b.ri, k) * 2.4;
   starMat.opacity = lerp(a.stars, b.stars, k);
@@ -593,9 +593,12 @@ function makeBird() {
   for (const k of ['p', 's', 'g', 'c', 'm', 't', 'a']) FM[k] = featherMat(k);
   B.FM = FM; B.mats = Object.values(FM);
   const FG = featherGeo(), CG = featherGeo(true);
+  const inkF = new THREE.MeshBasicMaterial({ color: C('#0b0a12'), side: THREE.DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: 3, polygonOffsetUnits: 6 });
+  B.inkF = inkF;
+  const inkRim = m => { const r = new THREE.Mesh(m.geometry, inkF); r.scale.set(1.16, 1, 1.035); r.position.z = -.012; r.castShadow = false; r.renderOrder = -1; m.add(r); return r; };
   const feather = (parent, kind, x, y, z, ang, len, wid, droop = 0) => {
     const cov = 'cgm'.includes(kind);
-    const m = new THREE.Mesh(cov ? CG : FG, FM[kind]); m.position.set(x, y, z); m.rotation.set(droop, ang, 0, 'YXZ'); m.scale.set(cov ? wid * .72 : wid, 1, len); parent.add(m); return m;
+    const m = new THREE.Mesh(cov ? CG : FG, FM[kind]); m.position.set(x, y, z); m.rotation.set(droop, ang, 0, 'YXZ'); m.scale.set(cov ? wid * .72 : wid, 1, len); parent.add(m); if ('pst'.includes(kind)) inkRim(m); return m;
   };
 
   // body, neck and head: one continuous lofted surface; the head end bends to turn the head
@@ -676,6 +679,8 @@ function makeBird() {
   const bodyAt = z => { let i = 0; while (i < bodySt.length - 2 && bodySt[i + 1].z > z) i++; const A = bodySt[i], Bq = bodySt[i + 1], t = clamp((A.z - z) / (A.z - Bq.z), 0, 1); return { y: lerp(A.y, Bq.y, t), w: lerp(A.w, Bq.w, t), ht: lerp(A.ht, Bq.ht, t), hb: lerp(A.hb, Bq.hb, t) }; };
   const sheetMat = new THREE.MeshStandardMaterial({ map: covertTex, roughness: .78, metalness: 0, side: THREE.DoubleSide, emissive: new THREE.Color(0) });
   B.mats.push(sheetMat);
+  const sheetInk = new THREE.MeshBasicMaterial({ color: C('#0b0a12'), side: THREE.BackSide, fog: false });
+  sheetInk.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed += normal * .007;'); };
   const NU = 44, NS = 30, ORG = [0, .34, .7];
   const sheetIdx = []; for (let a = 0; a < NU; a++) for (let b = 0; b < NS; b++) { const i = a * (NS + 1) + b, j = i + NS + 1; sheetIdx.push(i, j, i + 1, j, j + 1, i + 1); }
   const wingSheet = (side, mat) => {
@@ -712,6 +717,7 @@ function makeBird() {
     g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     g.setIndex(sheetIdx); g.computeVertexNormals();
     const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; body.add(m);
+    const hull = new THREE.Mesh(g, sheetInk); hull.frustumCulled = false; hull.castShadow = false; body.add(hull);
     return { m, g, rest, fold, wt, side };
   };
   B.sheetOrg = ORG;
