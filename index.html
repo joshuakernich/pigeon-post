@@ -27,7 +27,15 @@ input,textarea{display:block;width:100%;margin-top:5px;font:16px/1.4 'Inter',san
 textarea{font:italic 500 22px/32px 'Cormorant Garamond',serif;resize:none;min-height:192px}
 .row{display:flex;gap:12px;align-items:flex-end}
 .sheet{position:relative;background:#f3e6c8;background-image:linear-gradient(90deg,rgba(150,90,40,.12),transparent 4%,transparent 96%,rgba(150,90,40,.12)),radial-gradient(ellipse at 20% 0%,rgba(255,252,240,.7),transparent 60%);border-radius:6px 6px 14px 14px;padding:18px 22px 14px;margin:0 0 16px;box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 16px 36px rgba(0,0,0,.35);color:#2a1c10;transition:box-shadow .3s}
-.sheet:focus-within{box-shadow:0 0 0 2px var(--gold),0 16px 36px rgba(0,0,0,.35)}
+.sheet{border-radius:2px;margin:16px 8px 26px;padding:26px 24px 22px;background-color:#f1e2bf;background-image:linear-gradient(180deg,rgba(90,50,15,.28),rgba(90,50,15,0) 22px,rgba(90,50,15,0) calc(100% - 22px),rgba(90,50,15,.3)),linear-gradient(90deg,rgba(150,90,40,.16),transparent 5%,transparent 95%,rgba(150,90,40,.16)),radial-gradient(ellipse at 25% 20%,rgba(255,250,232,.75),transparent 60%),radial-gradient(ellipse at 80% 85%,rgba(170,110,50,.14),transparent 55%)}
+.sheet::before,.sheet::after{content:'';position:absolute;left:-16px;right:-16px;height:18px;border-radius:9px;pointer-events:none;z-index:1;
+ background:radial-gradient(circle at 9px 50%,#f3cf7a 0 3px,#c08a32 4px 8px,transparent 9px),radial-gradient(circle at calc(100% - 9px) 50%,#f3cf7a 0 3px,#c08a32 4px 8px,transparent 9px),linear-gradient(180deg,#c48a50 0,#8d5428 40%,#5a3112 75%,#3a1d08 100%) 16px 0/calc(100% - 32px) 100% no-repeat;
+ filter:drop-shadow(0 4px 5px rgba(0,0,0,.45))}
+.sheet::before{top:-11px}.sheet::after{bottom:-11px}
+.sheet:focus-within{box-shadow:0 0 0 2px rgba(232,190,110,.55),0 16px 36px rgba(0,0,0,.35)}
+#compose.rolling .sheet{visibility:hidden}
+#compose.rolling{background:transparent!important;border-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;pointer-events:none}
+#compose.rolling>*:not(form),#compose.rolling form>*:not(.sheet){opacity:0;transition:opacity .25s}
 .sheet input,.sheet textarea{background:transparent;color:#2a1c10;border:0;border-radius:0;padding:0;margin:0;outline:none}
 .sheet textarea{width:100%;background-image:repeating-linear-gradient(transparent 0 31px,rgba(80,60,140,.16) 31px 32px);background-attachment:local;padding-top:2px}
 .field{display:flex;align-items:baseline;gap:8px;cursor:text}
@@ -35,7 +43,7 @@ textarea{font:italic 500 22px/32px 'Cormorant Garamond',serif;resize:none;min-he
 .field input{flex:1;font:italic 500 24px/1.3 'Cormorant Garamond',serif;padding:4px 0;border-bottom:1px dashed rgba(90,60,28,.25)}
 .field.to{margin-bottom:10px}.field.from{justify-content:flex-end;margin-top:8px}.field.from input{flex:0 1 200px}
 .sheet input::placeholder,.sheet textarea::placeholder{color:rgba(90,60,28,.4)}
-#count{position:absolute;left:22px;bottom:16px;font:12px 'Inter',sans-serif;color:#8a6a45;opacity:0;transition:opacity .3s}
+#count{position:absolute;left:24px;bottom:22px;font:12px 'Inter',sans-serif;color:#8a6a45;opacity:0;transition:opacity .3s}
 #count.near{opacity:1}
 .kbd{font-size:12px;color:var(--soft);text-align:center;margin:10px 0 0}
 .primary:disabled{opacity:.45;cursor:default;filter:none}
@@ -128,7 +136,7 @@ body.cine #bars::before,body.cine #bars::after{height:9vh}
       <div class="field from"><span class="pre" aria-hidden="true">From</span><input id="from" maxlength="40" aria-label="From (your name)" autocomplete="off" spellcheck="false"></div>
       <span id="count" aria-live="polite">0 / 600</span>
     </div>
-    <button id="send" class="primary" type="submit" disabled>Tie it to the pigeon</button>
+    <button id="send" class="primary" type="submit" disabled>Roll it up for the pigeon</button>
     <p class="kbd" id="kbd">or press ⌘ Enter</p>
   </form>
   <p class="fine" id="status"></p>
@@ -1582,6 +1590,7 @@ const sfx = {
     if (A.rev) noiseHit(t + d, 3.5, { type: 'lowpass', f: 400, f2: 60, a: .3, vol: .6, brown: true, dest: A.rev }); },
   warp() { if (!this.ok()) return; const t = A.ctx.currentTime; tone('sawtooth', 60, t, 3.4, .14, A.fx, { f2: 1400, glide: 3.2, lp: 800, lp2: 6000, a: 1 }); noiseHit(t, 3.4, { type: 'bandpass', f: 200, f2: 8000, q: 2, a: 2.8, vol: .35 }); setTimeout(() => music.boom(1.3), 3300); },
   roar(on) { if (!this.ok()) return; const t = A.ctx.currentTime; A.roarL.g.gain.setTargetAtTime(on ? .9 : 0, t, on ? .5 : .3); A.roarL.fl.frequency.setTargetAtTime(on ? 700 : 200, t, .8); },
+  rustle() { if (!this.ok()) return; const t = A.ctx.currentTime; for (let k = 0; k < 10; k++) noiseHit(t + k * .1 + Math.random() * .05, .12, { type: 'bandpass', f: 2500 + Math.random() * 2500, q: 1.4, a: .02, vol: .16 }); noiseHit(t, 1.1, { type: 'bandpass', f: 1400, f2: 3200, q: .7, a: .4, vol: .12 }); },
   coo(v = 1) { if (!this.ok()) return; const c = A.ctx, t = c.currentTime + .05;
     [[0, .4, 300, 380, 330], [.5, .35, 330, 420, 340], [1.05, .75, 340, 400, 260]].forEach(([d, len, a, b, e]) => {
       const os = c.createOscillator(); os.type = 'triangle'; os.frequency.setValueAtTime(a, t + d); os.frequency.linearRampToValueAtTime(b, t + d + len * .35); os.frequency.linearRampToValueAtTime(e, t + d + len);
@@ -1638,6 +1647,75 @@ function idleScene(dt) {
   look.set(0, .05, 0); fovNow = 30;
 }
 let idleFlutter = 0;
+// the written scroll, rebuilt in 3D where the form was, rolled up from the bottom and carried onto the pigeon's back
+const LF = { on: false, landed: true, t: 0 };
+const lfMat = new THREE.MeshStandardMaterial({ roughness: .9, side: THREE.DoubleSide, fog: false, emissive: C('#ffffff'), emissiveIntensity: .16 });
+lfMat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (!gl_FrontFacing) { diffuseColor.rgb = vec3(.78,.64,.42); totalEmissiveRadiance = vec3(.06,.045,.025); }'); };
+const lfWood = new THREE.MeshStandardMaterial({ color: C('#7a4520'), roughness: .5, fog: false, emissive: C('#3a1c08'), emissiveIntensity: .6 });
+const lfKnob = new THREE.MeshStandardMaterial({ color: C('#d9a648'), roughness: .3, metalness: .6, fog: false, emissive: C('#5a3a10'), emissiveIntensity: .7 });
+const lfGroup = new THREE.Group(); lfGroup.visible = false; scene.add(lfGroup);
+const lfQZ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2), _lq = new THREE.Quaternion(), _lq2 = new THREE.Quaternion(), _lp = new THREE.Vector3(), _ls = new THREE.Vector3(), _lf = new THREE.Vector3();
+function drawLetterTex(el, L) {
+  const r = el.getBoundingClientRect(), S = Math.min(3, (devicePixelRatio || 1) * 1.5), c = document.createElement('canvas'); c.width = Math.round(r.width * S); c.height = Math.round(r.height * S);
+  const g = c.getContext('2d'); g.scale(S, S); const W = r.width, H = r.height, rel = e => { const q = e.getBoundingClientRect(); return { x: q.left - r.left, y: q.top - r.top, w: q.width, h: q.height }; };
+  g.fillStyle = '#f1e2bf'; g.fillRect(0, 0, W, H);
+  let gr = g.createRadialGradient(W * .25, H * .2, 0, W * .25, H * .2, W * .7); gr.addColorStop(0, 'rgba(255,250,232,.7)'); gr.addColorStop(1, 'rgba(255,250,232,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  gr = g.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, 'rgba(150,90,40,.18)'); gr.addColorStop(.05, 'rgba(150,90,40,0)'); gr.addColorStop(.95, 'rgba(150,90,40,0)'); gr.addColorStop(1, 'rgba(150,90,40,.18)'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(120,80,30,${Math.random() * .05})`; g.fillRect(Math.random() * W, Math.random() * H, 1 + Math.random() * 2, 1 + Math.random() * 2); }
+  const ta = rel($('msg')); g.fillStyle = 'rgba(80,60,140,.16)'; for (let y = ta.y + 31; y < ta.y + ta.h; y += 32) g.fillRect(ta.x, y, ta.w, 1);
+  g.textBaseline = 'middle'; g.fillStyle = '#5a3c1c';
+  const pt = rel(el.querySelector('.field.to .pre')), pf = rel(el.querySelector('.field.from .pre')), it = rel($('to')), iF = rel($('from'));
+  g.font = 'italic 600 24px "Cormorant Garamond", serif'; g.fillText('Dear', pt.x, pt.y + pt.h / 2); g.fillText('From', pf.x, pf.y + pf.h / 2);
+  g.fillStyle = '#2a1c10'; g.font = 'italic 500 24px "Cormorant Garamond", serif'; g.fillText(L.to || '', it.x, it.y + it.h / 2); g.fillText(L.from || '', iF.x, iF.y + iF.h / 2);
+  g.font = 'italic 500 22px "Cormorant Garamond", serif'; let y = ta.y + 2 + 16; const maxY = ta.y + ta.h;
+  for (const para of (L.msg || '').split('\n')) { let line = ''; for (const w of para.split(' ')) { const tt = line ? line + ' ' + w : w; if (g.measureText(tt).width > ta.w && line) { if (y < maxY) g.fillText(line, ta.x, y); y += 32; line = w; } else line = tt; } if (y < maxY) g.fillText(line, ta.x, y); y += 32; }
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 4; if (THREE.sRGBEncoding) t.encoding = THREE.sRGBEncoding; return { t, r };
+}
+function startLetterFly(L) {
+  const el = document.querySelector('#compose .sheet'), { t: map, r } = drawLetterTex(el, L);
+  lfGroup.clear(); lfMat.map = map; lfMat.emissiveMap = map; lfMat.needsUpdate = true;
+  camera.updateMatrixWorld();
+  const D = 1.1, fwd = camera.getWorldDirection(new THREE.Vector3()), at = (px, py) => { const v = new THREE.Vector3(px / innerWidth * 2 - 1, -(py / innerHeight) * 2 + 1, .5).unproject(camera).sub(camera.position).normalize(); return v.multiplyScalar(D / v.dot(fwd)).add(camera.position); };
+  const W = at(r.left, r.top + r.height / 2).distanceTo(at(r.right, r.top + r.height / 2)), H = at(r.left + r.width / 2, r.top).distanceTo(at(r.left + r.width / 2, r.bottom));
+  const ndc = [(r.left + r.width / 2) / innerWidth * 2 - 1, -((r.top + r.height / 2) / innerHeight) * 2 + 1];
+  const geo = new THREE.PlaneGeometry(W, H, 2, 140), base = Float32Array.from(geo.attributes.position.array);
+  const paper = new THREE.Mesh(geo, lfMat); paper.frustumCulled = false;
+  const r0 = W * .03, gap = W * .009, Rf = r0 + gap * H / (2 * Math.PI * (r0 + gap)), rad = r0, rodL = W + W * .08;
+  const rod = (y) => { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.CylinderGeometry(r0 * .8, r0 * .8, rodL, 16), lfWood); m.rotation.z = Math.PI / 2; g.add(m);
+    for (const sx of [-1, 1]) { const k = new THREE.Mesh(new THREE.SphereGeometry(r0 * 1.35, 14, 10), lfKnob); k.position.x = sx * rodL / 2; g.add(k); } g.position.y = y; return g; };
+  const inner = new THREE.Group(); inner.add(paper); const rodB = rod(-H / 2), rodT = rod(H / 2); rodT.position.z = r0; inner.add(rodB, rodT);
+  inner.position.set(0, -H / 2, -Rf); lfGroup.add(inner);
+  Object.assign(LF, { on: true, landed: false, t: 0, W, H, D, ndc, rad, r0, gap, Rf, geo, base, rodB, rodT, inner, rodL });
+  lfGroup.visible = true; lfGroup.scale.setScalar(1); lfGroup.quaternion.copy(camera.quaternion);
+  sfx.rustle && sfx.rustle();
+}
+function updLetterFly(dt) {
+  if (bird.scroll) bird.scroll.visible = $('compose').hidden || LF.landed;
+  if (!LF.on) return;
+  LF.t += dt; const t = LF.t, ROLL = 1.15, HOLD = .2, FLY = 1.05;
+  // where the sheet sat on screen, kept in front of the slowly orbiting camera
+  camera.updateMatrixWorld(); const fwd = camera.getWorldDirection(_lf);
+  const v = _lp.set(LF.ndc[0], LF.ndc[1], .5).unproject(camera).sub(camera.position).normalize(); v.multiplyScalar(LF.D / v.dot(fwd)).add(camera.position);
+  const startPos = _ls.copy(v).add(tmpV.set(0, LF.H / 2, LF.Rf).applyQuaternion(camera.quaternion));
+  // roll it up from the bottom: the rolled part curls toward the viewer round a moving dowel, in a slight spiral
+  // a tight spiral: the bottom edge is the core, each turn sits a paper's gap further out
+  const k = ease(clamp(t / ROLL, 0, 1)), p = -LF.H / 2 + k * LF.H, pa = LF.geo.attributes.position.array, b = LF.base, r0 = LF.r0, gap = LF.gap, TW = 2 * Math.PI;
+  const Lr = p + LF.H / 2, rAt = sv => r0 + gap * sv / (TW * (r0 + gap * .5)), Ro = rAt(Lr);
+  for (let i = 0; i < pa.length; i += 3) { const y0 = b[i + 1], d = p - y0;
+    if (d > 0) { const sv = y0 + LF.H / 2, rr = rAt(sv), th = d / ((rr + Ro) / 2); pa[i + 1] = p - rr * Math.sin(th); pa[i + 2] = Ro - rr * Math.cos(th); } else { pa[i + 1] = y0; pa[i + 2] = 0; } }
+  LF.geo.attributes.position.needsUpdate = true; LF.geo.computeVertexNormals();
+  LF.rodB.position.set(0, p, Ro); LF.rodT.position.z = lerp(r0, LF.Rf, sm(.8, 1, k)); LF.rodT.position.y = LF.H / 2;
+  if (t < ROLL + HOLD) { lfGroup.position.copy(startPos); lfGroup.quaternion.copy(camera.quaternion); return; }
+  // then carry it in an arc onto the pack, spinning as it goes, and shrink the dowels into the end caps
+  const f = clamp((t - ROLL - HOLD) / FLY, 0, 1), e = ease(f);
+  bird.scroll.getWorldPosition(tmpV); bird.scroll.getWorldQuaternion(_lq); const ws = bird.scroll.getWorldScale(_lp).x;
+  lfGroup.position.lerpVectors(startPos, tmpV, e); lfGroup.position.addScaledVector(camera.up, Math.sin(f * Math.PI) * .14);
+  _lq2.copy(_lq).multiply(lfQZ); lfGroup.quaternion.copy(camera.quaternion).slerp(_lq2, e);
+  lfGroup.scale.set(lerp(1, .11 * ws / LF.W, e), lerp(1, .027 * ws / LF.Rf, e), lerp(1, .027 * ws / LF.Rf, e));
+  LF.inner.rotation.x = 0; lfGroup.quaternion.multiply(_lq.setFromAxisAngle(tmpV.set(1, 0, 0), -e * TAU));
+  for (const r of [LF.rodB, LF.rodT]) r.scale.x = lerp(1, LF.W / LF.rodL, e);
+  if (f >= 1) { LF.on = false; LF.landed = true; lfGroup.visible = false; idleFlutter = .7; sfx.coo(.9); sfx.whoosh(.15); if (LF.done) LF.done(); }
+}
 function frame() {
   requestAnimationFrame(frame);
   const dt = Math.min(clock.getDelta(), .05); T += dt;
@@ -1675,6 +1753,7 @@ function frame() {
     for (const f of FLARES) f(addFlare);
     for (; fi < 4; fi++) FL[fi].z = 0;
   }
+  updLetterFly(dt);
   if (composer) { renderBirdMask(); grade.uniforms.tMask.value = maskRT.texture; composer.render(); } else renderer.render(scene, camera);
 }
 
@@ -1744,11 +1823,15 @@ async function sendLetter(e) {
   e.preventDefault();
   const L = clean({ to: $('to').value.trim(), from: $('from').value.trim(), msg: $('msg').value.trim(), at: Date.now(), re: replyTo });
   if (!L.msg) { $('msg').focus(); return; }
-  initAudio(); sfx.coo(.8); idleFlutter = 1.2;
-  $('send').disabled = true; $('status').textContent = 'Tying the letter to its leg…';
+  initAudio();
+  $('send').disabled = true; $('status').textContent = '';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let landed = Promise.resolve();
+  if (!reduce) { landed = new Promise(res => { LF.done = res; }); startLetterFly(L); $('compose').classList.add('rolling'); } else { sfx.coo(.8); idleFlutter = 1.2; }
   const long = await encodeLetter(L);
   let short = '';
   try { const db = await within(getDB(), 6000); if (db) { const id = rid(); await within(db.doc('letters/' + id).set(L), 8000); short = 'p-' + id; } } catch (err) { short = ''; }
+  await landed; await new Promise(r => setTimeout(r, 350)); $('compose').classList.remove('rolling');
   $('send').disabled = false; $('status').textContent = '';
   letter = L; shortCode = short;
   $('sentTo').textContent = L.to || 'your friend';
@@ -1794,7 +1877,7 @@ let replyTo = '';
 function toIdle() { mode = 'idle'; curCh = -1; document.body.classList.remove('cine'); $('skip').hidden = true; $('mute').hidden = true; $('letter').hidden = true; music.stop(); applyView(); }
 function showSent() { toIdle(); for (const id of ['compose', 'arrive', 'lost']) $(id).hidden = true; $('sent').hidden = false; applyView(); }
 function newLetter(pre) {
-  toIdle(); setHash(''); shortCode = '';
+  toIdle(); LF.landed = false; LF.on = false; lfGroup.visible = false; $('compose').classList.remove('rolling'); setHash(''); shortCode = '';
   for (const id of ['sent', 'arrive', 'lost']) $(id).hidden = true;
   $('compose').hidden = false;
   replyTo = pre && pre.re || '';
