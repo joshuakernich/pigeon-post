@@ -145,7 +145,6 @@ body.cine #bars::before,body.cine #bars::after{height:9vh}
 
 <section id="compose" class="panel" hidden>
   <h1>Pigeon Post</h1>
-  <p class="lede">Write a letter. A carrier pigeon carries it over the sea, through the storm and past the stars, and unrolls it for your friend.</p>
   <p id="reline" hidden></p>
   <form id="form">
     <div class="sheet d3">
@@ -155,7 +154,7 @@ body.cine #bars::before,body.cine #bars::after{height:9vh}
       <span id="count" aria-live="polite">0 / 600</span>
     </div>
     <button id="send" class="primary" type="submit" disabled>Send It</button>
-    <p class="kbd" id="kbd">or press ⌘ Enter</p>
+    <p id="kbd" hidden></p>
   </form>
   <p class="fine" id="status"></p>
 </section>
@@ -171,9 +170,8 @@ body.cine #bars::before,body.cine #bars::after{height:9vh}
 </section>
 
 <section id="arrive" class="panel center" hidden>
-  <p class="small" id="arrFrom">A letter has been sent to you</p>
+  <p id="arrFrom" hidden></p>
   <h1 id="arrTitle">A pigeon is coming for you</h1>
-  <p class="small">It has a long way to fly. Turn your sound on.</p>
   <button id="receive" class="primary big">Receive the letter</button>
 </section>
 
@@ -190,7 +188,7 @@ body.cine #bars::before,body.cine #bars::after{height:9vh}
     <div class="rod"></div>
     <button id="seal" aria-label="Break the seal">P</button>
   </div>
-  <p class="hint" id="sealHint">Tap the seal to open it</p>
+  <p class="hint" id="sealHint" hidden></p>
   <div class="btns" id="lBtns" hidden><button id="reply" class="primary">Send one back</button><button id="replay">Watch again</button><button id="newl">Write a new letter</button></div>
 </div>
 
@@ -1857,7 +1855,7 @@ function frame() {
     if (mode === 'play' && t >= END) finishFlight();
     t = clamp(t, 0, END + 40);
     let i = 0; for (let k = 0; k < CH.length; k++) if (t >= CH[k].t) i = k;
-    if (i !== curCh) { curCh = i; CH[i].enter(); if (mode === 'play') { if (i > 0) caption(CH[i].title, ['', '', '', '', '', '', 'for ' + (letter.to || 'you')][i], false, 2900, true); if (i > 0 && i !== 5) sfx.whoosh(.5); if (i === 1 || i === 2 || i === 4 || i === 6) fadeTo(i === 4 ? '#ffffff' : '#000', .12, .9); } }
+    if (i !== curCh) { curCh = i; CH[i].enter(); if (mode === 'play') { if (i > 0) caption(CH[i].title, '', false, 2900, true); if (i > 0 && i !== 5) sfx.whoosh(.5); if (i === 1 || i === 2 || i === 4 || i === 6) fadeTo(i === 4 ? '#ffffff' : '#000', .12, .9); } }
     lt = t - CH[i].t; chId = CH[i].id;
     CH[i].update(lt, dt);
   }
@@ -1915,7 +1913,7 @@ function showLetter() {
   $('lFrom').textContent = L.from ? '— ' + L.from : '';
   try { $('lDate').textContent = L.at ? new Date(L.at).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : ''; } catch (e) { $('lDate').textContent = ''; }
   $('reply').textContent = viewer === 'sender' ? 'Back to my link' : 'Send one back';
-  $('scroll').classList.remove('open'); $('sealHint').hidden = false; $('lBtns').hidden = true; $('letter').hidden = false;
+  $('scroll').classList.remove('open');  $('lBtns').hidden = true; $('letter').hidden = false;
   prepareReadScroll(L);
 }
 $('seal').addEventListener('click', () => {
@@ -2015,7 +2013,7 @@ function newLetter(pre) {
   $('compose').hidden = false;
   replyTo = pre && pre.re || '';
   $('to').value = pre ? pre.to || '' : ''; $('from').value = pre ? pre.from || '' : ''; $('msg').value = '';
-  $('reline').hidden = !pre; if (pre) $('reline').textContent = 'Writing back to ' + (pre.to || 'your friend');
+  $('reline').hidden = true;
   updCount(); applyView();
   setTimeout(() => (pre ? $('msg') : $('to')).focus({ preventScroll: true }), 50);
 }
@@ -2046,7 +2044,7 @@ async function route(draft) {
     return;
   }
   newLetter();
-  if (draft) { $('to').value = draft.to || ''; $('from').value = draft.from || ''; $('msg').value = draft.msg || ''; replyTo = draft.re || ''; updCount(); if (replyTo) { $('reline').hidden = false; $('reline').textContent = 'Writing back to ' + ($('to').value || 'your friend'); } }
+  if (draft) { $('to').value = draft.to || ''; $('from').value = draft.from || ''; $('msg').value = draft.msg || ''; replyTo = draft.re || ''; updCount(); }
 }
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h === selfHash) return; selfHash = h; route(); });
 
