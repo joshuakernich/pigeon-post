@@ -202,18 +202,41 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0x000000, 0.003);
 const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 5000);
+const tmpVg = new THREE.Vector3();
 
 let composer = null, bloom = null, grade = null;
 const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, exposure: { value: 1 }, vig: { value: .45 }, time: { value: 0 }, ca: { value: .0018 } },
+  uniforms: { tDiffuse: { value: null }, exposure: { value: 1 }, vig: { value: .5 }, time: { value: 0 }, ca: { value: .006 },
+    sunUV: { value: new THREE.Vector2(.5, .5) }, sunVis: { value: 0 }, rayCol: { value: new THREE.Color(1, .8, .6) }, haze: { value: new THREE.Color(0, 0, 0) }, aspect: { value: 1 } },
   vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: `uniform sampler2D tDiffuse;uniform float exposure,vig,time,ca;varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse;uniform float exposure,vig,time,ca,sunVis,aspect;uniform vec2 sunUV;uniform vec3 rayCol,haze;varying vec2 vUv;
   vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
-  void main(){vec2 d=vUv-.5;vec3 c;
-   c.r=texture2D(tDiffuse,vUv+d*ca).r;c.g=texture2D(tDiffuse,vUv).g;c.b=texture2D(tDiffuse,vUv-d*ca).b;
+  float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+  vec3 bright(vec2 uv){vec3 c=texture2D(tDiffuse,uv).rgb;float l=dot(c,vec3(.3,.59,.11));return c*smoothstep(.75,1.6,l);}
+  void main(){vec2 d=vUv-.5;float r2=dot(d,d);
+   // chromatic aberration grows toward the edges, sampled along the radius for a smooth fringe
+   vec3 c=vec3(0.);vec3 wsum=vec3(0.);
+   for(int i=0;i<6;i++){float t=float(i)/5.;vec2 o=d*ca*(.35+r2*3.)*(t-.5)*2.;vec3 w=vec3(1.-t,1.-abs(t-.5)*2.,t);c+=texture2D(tDiffuse,vUv+o).rgb*w;wsum+=w;}
+   c/=wsum;
+   // light shafts: march toward the sun through bright pixels
+   if(sunVis>.001){vec2 dl=(vUv-sunUV)/40.;vec2 uv=vUv;float dec=1.;vec3 acc=vec3(0.);float j=hash(vUv+fract(time))*.9;uv-=dl*j;
+    for(int i=0;i<40;i++){uv-=dl;acc+=bright(uv)*dec;dec*=.955;}
+    c+=acc/40.*rayCol*sunVis*1.6;
+    // lens flare: ghosts mirrored through the centre, a halo ring and a horizontal anamorphic streak
+    vec2 sd=vUv-sunUV;sd.x*=aspect;float sl=length(sd);
+    vec2 g=-(sunUV-.5);vec3 fl=vec3(0.);
+    for(int i=0;i<4;i++){float k=float(i);vec2 gp=.5+g*(.4+k*.42);vec2 q=vUv-gp;q.x*=aspect;float rr=.018+k*.022;fl+=vec3(.6+.2*k,.7,1.-.15*k)*smoothstep(rr,rr*.55,length(q))*(.09-.015*k);}
+    vec2 hq=vUv-.5-(sunUV-.5)*.0;vec2 hd=vUv-sunUV;hd.x*=aspect;float hl=length(hd);fl+=vec3(.5,.7,1.)*smoothstep(.03,0.,abs(hl-.32))*.06;
+    fl+=vec3(.55,.7,1.)*exp(-abs(sd.y)*90.)*exp(-abs(sd.x)*2.2)*.35;
+    fl+=rayCol*exp(-sl*9.)*.35;
+    c+=fl*sunVis;}
+   c+=haze;
    c=aces(c*exposure);c=pow(c,vec3(1./2.2));
-   c*=1.-vig*dot(d,d)*2.;
-   float n=fract(sin(dot(vUv*(fract(time)+1.),vec2(12.9898,78.233)))*43758.5453);c+=(n-.5)*.035;
+   // warm halation on highlights, slight lift in the blacks for a filmic, hazy feel
+   c+=vec3(.05,.02,0.)*smoothstep(.7,1.,dot(c,vec3(.33)));
+   c=c*.96+.025;
+   c*=1.-vig*r2*2.2;
+   float n=hash(vUv*(fract(time)+1.));c+=(n-.5)*.04;
    gl_FragColor=vec4(c,1.);}`
 };
 if (THREE.EffectComposer && THREE.UnrealBloomPass && THREE.ShaderPass) {
@@ -231,15 +254,21 @@ if (THREE.EffectComposer && THREE.UnrealBloomPass && THREE.ShaderPass) {
 /* ============================== sky, light, stars ============================== */
 const skyU = {
   top: { value: C('#000') }, mid: { value: C('#000') }, bot: { value: C('#000') },
-  sunDir: { value: new THREE.Vector3(0, .1, -1) }, sunCol: { value: C('#fff') }, sunSize: { value: 600 }, sunI: { value: 1 }
+  sunDir: { value: new THREE.Vector3(0, .1, -1) }, sunCol: { value: C('#fff') }, sunSize: { value: 600 }, sunI: { value: 1 }, cloud: { value: 0 }, stime: { value: 0 }
 };
 const sky = new THREE.Mesh(new THREE.SphereGeometry(2000, 48, 24), new THREE.ShaderMaterial({
   uniforms: skyU, side: THREE.BackSide, depthWrite: false, fog: false,
   vertexShader: 'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: `uniform vec3 top,mid,bot,sunDir,sunCol;uniform float sunSize,sunI;varying vec3 vD;
+  fragmentShader: `uniform vec3 top,mid,bot,sunDir,sunCol;uniform float sunSize,sunI,cloud,stime;varying vec3 vD;
+  ${GLSL_NOISE}
   void main(){vec3 d=normalize(vD);float h=d.y;
    vec3 c=h>0.?mix(mid,top,pow(clamp(h,0.,1.),.5)):mix(mid,bot,pow(clamp(-h,0.,1.),.4));
    float s=max(dot(d,normalize(sunDir)),0.);
+   if(cloud>0.&&h>-.02){vec2 pp=d.xz/(h+.12);
+    float n=fbm(vec3(pp*vec2(1.2,3.5),stime*.02));float n2=fbm(vec3(pp*4.+7.,stime*.03));
+    float cov=smoothstep(.5,.78,n*.75+n2*.35)*cloud*smoothstep(-.02,.12,h)*(1.-smoothstep(.55,.95,h));
+    vec3 cc=mix(mid*.75+top*.15,sunCol*1.25+mid*.2,pow(s,3.)*.8+.25)*(.8+.4*n2);
+    c=mix(c,cc,cov*.85);}
    c+=sunCol*sunI*(pow(s,sunSize)*8.+pow(s,14.)*.35+pow(s,3.)*.1);
    gl_FragColor=vec4(c,1.);}`
 }));
@@ -257,19 +286,34 @@ const starGeo = new THREE.BufferGeometry();
 const starMat = new THREE.PointsMaterial({ size: 2.2, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, fog: false, blending: THREE.AdditiveBlending });
 const stars = new THREE.Points(starGeo, starMat); stars.renderOrder = -9; scene.add(stars);
 
+const moteU = { col: { value: C('#ffd2a0') }, op: { value: 0 }, time: { value: 0 }, cam: { value: new THREE.Vector3() }, flow: { value: new THREE.Vector3(0, 0, 4) }, px: { value: 1 } };
+const motes = (() => {
+  const n = 1400, p = new Float32Array(n * 3), sd = new Float32Array(n);
+  for (let i = 0; i < n; i++) { p.set([rr(0, 24), rr(0, 16), rr(0, 30)], i * 3); sd[i] = R(); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('seed', new THREE.BufferAttribute(sd, 1));
+  const m = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: moteU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+    vertexShader: `uniform float time,px;uniform vec3 cam,flow;attribute float seed;varying float vA;
+      void main(){vec3 B=vec3(24.,16.,30.);vec3 q=position+flow*time*(.6+seed*.8)+vec3(sin(time*.3+seed*40.),cos(time*.23+seed*30.),0.)*.8;
+       q=mod(q-cam+B*.5,B)-B*.5+cam;vec4 mv=modelViewMatrix*vec4(q,1.);float dist=-mv.z;
+       vA=smoothstep(.4,2.,dist)*(1.-smoothstep(9.,15.,dist))*(.35+.65*fract(seed*13.7));
+       gl_PointSize=px*(1.+seed*2.6)*22./max(dist,.3);gl_Position=projectionMatrix*mv;}`,
+    fragmentShader: `uniform vec3 col;uniform float op;varying float vA;void main(){vec2 d=gl_PointCoord-.5;float a=smoothstep(.5,0.,length(d));gl_FragColor=vec4(col*a*a*vA*op,1.);}` }));
+  m.frustumCulled = false; m.renderOrder = 5; scene.add(m); return m;
+})();
+
 const hemi = new THREE.HemisphereLight(0xffffff, 0x333333, .6); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffffff, 2); scene.add(sun); scene.add(sun.target);
 const rim = new THREE.DirectionalLight(0xffffff, 0); scene.add(rim); scene.add(rim.target);
 
 function E(o) { const r = {}; for (const k in o) r[k] = typeof o[k] === 'string' ? C(o[k]) : o[k]; return r; }
 const ENV = {
-  dawn: E({ top: '#22306a', mid: '#f7a46a', bot: '#4a3a5e', sunCol: '#ffd7a0', sunI: 1.3, sunSize: 900, fog: '#d39a86', fogD: .0032, hs: '#ffd6b8', hg: '#3c3452', hi: .5, lc: '#ffc28a', li: 1.7, rc: '#ffb070', ri: .8, stars: 0, exp: 1, bloom: .7 }),
-  sea: E({ top: '#34528e', mid: '#ffb064', bot: '#2a3a5c', sunCol: '#ffcf8a', sunI: 1.5, sunSize: 700, fog: '#f2b47a', fogD: .0026, hs: '#ffdab0', hg: '#284060', hi: .85, lc: '#ffbe78', li: 2, rc: '#ffd090', ri: 1, stars: 0, exp: 1, bloom: .75 }),
-  storm: E({ top: '#090d17', mid: '#283044', bot: '#0c0f18', sunCol: '#8ea4c8', sunI: 0, sunSize: 50, fog: '#1b2130', fogD: .018, hs: '#8494b8', hg: '#151820', hi: .6, lc: '#9fb2d8', li: .9, rc: '#6f86c0', ri: .8, stars: 0, exp: 1.15, bloom: .65 }),
-  day: E({ top: '#3a6cc0', mid: '#a6caf2', bot: '#e3ecf8', sunCol: '#fff4d6', sunI: 1.5, sunSize: 1200, fog: '#d2e2f5', fogD: .003, hs: '#dbe9ff', hg: '#8fa7c4', hi: 1, lc: '#fff1d6', li: 2, rc: '#ffffff', ri: .6, stars: 0, exp: 1, bloom: .6 }),
-  space: E({ top: '#000003', mid: '#02040d', bot: '#000002', sunCol: '#fff2d0', sunI: 2.5, sunSize: 2600, fog: '#000000', fogD: 0, hs: '#6c7cff', hg: '#1a0f2a', hi: .3, lc: '#fff1d8', li: 1.6, rc: '#9fb4ff', ri: 1.1, stars: 1, exp: 1.05, bloom: 1.05 }),
-  fire: E({ top: '#04030a', mid: '#4a1c22', bot: '#0b0b22', sunCol: '#ff9a50', sunI: 1, sunSize: 300, fog: '#2a1420', fogD: .001, hs: '#ff9a60', hg: '#200c18', hi: .5, lc: '#ffb070', li: 1.6, rc: '#ff7a3a', ri: 2.5, stars: .5, exp: 1.1, bloom: 1.2 }),
-  night: E({ top: '#03061a', mid: '#1b2a58', bot: '#0b0f24', sunCol: '#c6d6ff', sunI: .9, sunSize: 4000, fog: '#141c3c', fogD: .006, hs: '#4b5fa4', hg: '#1a1222', hi: .5, lc: '#a9bcff', li: 1.1, rc: '#ffb870', ri: .9, stars: .55, exp: 1.2, bloom: 1 })
+  dawn: E({ cl: .9, rays: 1, dust: '#ffd2a0', dustA: .55, hz: .02, top: '#22306a', mid: '#f7a46a', bot: '#4a3a5e', sunCol: '#ffd7a0', sunI: 1.3, sunSize: 900, fog: '#d39a86', fogD: .0022, hs: '#ffd6b8', hg: '#3c3452', hi: .5, lc: '#ffc28a', li: 1.7, rc: '#ffb070', ri: .8, stars: 0, exp: 1, bloom: .7 }),
+  sea: E({ cl: .75, rays: 1.1, dust: '#ffe0b0', dustA: .45, hz: .05, top: '#34528e', mid: '#ffb064', bot: '#2a3a5c', sunCol: '#ffcf8a', sunI: 1.5, sunSize: 700, fog: '#f2b47a', fogD: .0026, hs: '#ffdab0', hg: '#284060', hi: .85, lc: '#ffbe78', li: 2, rc: '#ffd090', ri: 1, stars: 0, exp: 1, bloom: .75 }),
+  storm: E({ cl: 0, rays: 0, dust: '#a9bcdc', dustA: .35, hz: .03, top: '#090d17', mid: '#283044', bot: '#0c0f18', sunCol: '#8ea4c8', sunI: 0, sunSize: 50, fog: '#1b2130', fogD: .018, hs: '#8494b8', hg: '#151820', hi: .6, lc: '#9fb2d8', li: .9, rc: '#6f86c0', ri: .8, stars: 0, exp: 1.15, bloom: .65 }),
+  day: E({ cl: .55, rays: .8, dust: '#ffffff', dustA: .5, hz: .04, top: '#3a6cc0', mid: '#a6caf2', bot: '#e3ecf8', sunCol: '#fff4d6', sunI: 1.5, sunSize: 1200, fog: '#d2e2f5', fogD: .003, hs: '#dbe9ff', hg: '#8fa7c4', hi: 1, lc: '#fff1d6', li: 2, rc: '#ffffff', ri: .6, stars: 0, exp: 1, bloom: .6 }),
+  space: E({ cl: 0, rays: .9, dust: '#bcd0ff', dustA: .5, hz: 0, top: '#000003', mid: '#02040d', bot: '#000002', sunCol: '#fff2d0', sunI: 2.5, sunSize: 2600, fog: '#000000', fogD: 0, hs: '#6c7cff', hg: '#1a0f2a', hi: .3, lc: '#fff1d8', li: 1.6, rc: '#9fb4ff', ri: 1.1, stars: 1, exp: 1.05, bloom: 1.05 }),
+  fire: E({ cl: 0, rays: .5, dust: '#ffb070', dustA: .9, hz: .04, top: '#04030a', mid: '#4a1c22', bot: '#0b0b22', sunCol: '#ff9a50', sunI: 1, sunSize: 300, fog: '#2a1420', fogD: .001, hs: '#ff9a60', hg: '#200c18', hi: .5, lc: '#ffb070', li: 1.6, rc: '#ff7a3a', ri: 2.5, stars: .5, exp: 1.1, bloom: 1.2 }),
+  night: E({ cl: .25, rays: .3, dust: '#ffd9a0', dustA: .5, hz: .05, top: '#03061a', mid: '#1b2a58', bot: '#0b0f24', sunCol: '#c6d6ff', sunI: .9, sunSize: 4000, fog: '#141c3c', fogD: .006, hs: '#4b5fa4', hg: '#1a1222', hi: .5, lc: '#a9bcff', li: 1.1, rc: '#ffb870', ri: .9, stars: .55, exp: 1.2, bloom: 1 })
 };
 const tmpC = new THREE.Color();
 function setEnv(a, b = a, k = 0) {
@@ -283,7 +327,12 @@ function setEnv(a, b = a, k = 0) {
   starMat.opacity = lerp(a.stars, b.stars, k);
   if (grade) grade.uniforms.exposure.value = lerp(a.exp, b.exp, k); else renderer.toneMappingExposure = lerp(a.exp, b.exp, k);
   if (bloom) bloom.strength = lerp(a.bloom, b.bloom, k);
+  skyU.cloud.value = lerp(a.cl || 0, b.cl || 0, k);
+  ATM.rays = lerp(a.rays || 0, b.rays || 0, k);
+  if (a.dust) { moteU.col.value.copy(a.dust).lerp(b.dust || a.dust, k); moteU.op.value = lerp(a.dustA || 0, b.dustA || 0, k); }
+  if (grade) { m('sunCol', grade.uniforms.rayCol.value); grade.uniforms.haze.value.copy(a.fog).lerp(b.fog, k).multiplyScalar(lerp(a.hz || .02, b.hz || .02, k)); }
 }
+const ATM = { rays: 0 };
 function setSun(x, y, z) { skyU.sunDir.value.set(x, y, z).normalize(); }
 
 /* ============================== textures ============================== */
@@ -746,8 +795,10 @@ const POSE0 = { fold: 0, flap: 1, freq: 5, amp: 1, dihedral: .1, legs: 0, tail: 
 const pose = Object.assign({}, POSE0);
 function poseBird(dt, t) {
   const P = pose, B = bird;
-  B.phase += dt * P.freq * TAU * (P.flap > .02 ? 1 : 0);
-  const s = Math.sin(B.phase), c = Math.cos(B.phase), f = P.fold, fl = P.flap * (1 - f);
+  // slow, deliberate strokes: half the beat rate, a long powerful downstroke and a quicker folded upstroke
+  B.phase += dt * Math.max(1.4, P.freq * .5) * TAU * (P.flap > .02 ? 1 : 0);
+  const ps = B.phase + .32 * Math.sin(B.phase);
+  const s = Math.sin(ps), c = Math.cos(ps), f = P.fold, fl = P.flap * (1 - f);
   if (B.prevC > 0 && c <= 0 && fl > .3) sfx.flap(P.flapVol * fl);
   B.prevC = c;
   const up = Math.max(0, c);
@@ -755,19 +806,19 @@ function poseBird(dt, t) {
   for (const w of [B.wr, B.wl]) {
     w.root.rotation.z = -.72 * f * w.side;
     w.root.position.set(lerp(.15, .118, f) * w.side, lerp(.13, .128, f), lerp(-.12, -.17, f));
-    w.sh.rotation.set(c * .28 * fl, lerp(-.1 - up * .25 * fl, SEG_FOLD.sh, f), lerp(s * P.amp * fl + P.dihedral, .04, f));
-    w.el.rotation.set(0, lerp(up * .5 * fl + .05, SEG_FOLD.el, f), lerp(.22 * Math.sin(B.phase - .7) * P.amp * fl, 0, f));
-    w.wr.rotation.set(lerp(-c * .22 * fl, 0, f), lerp(-up * .85 * fl - .05, SEG_FOLD.wr, f), lerp(.36 * Math.sin(B.phase - 1.3) * P.amp * fl, 0, f));
+    w.sh.rotation.set(c * .28 * fl, lerp(-.1 - up * .25 * fl, SEG_FOLD.sh, f), lerp(s * P.amp * 1.15 * fl + P.dihedral, .04, f));
+    w.el.rotation.set(0, lerp(up * .62 * fl + .05, SEG_FOLD.el, f), lerp(.22 * Math.sin(ps - .7) * P.amp * fl, 0, f));
+    w.wr.rotation.set(lerp(-c * .22 * fl, 0, f), lerp(-up * .85 * fl - .05, SEG_FOLD.wr, f), lerp(.36 * Math.sin(ps - 1.3) * P.amp * fl, 0, f));
   }
   // feathers swing to lie parallel along the body when folded; primaries close a little on the upstroke
   const close = 1 - .22 * up * fl;
   for (const o of B.wf) o.m.rotation.y = lerp(o.prim ? o.a * close : o.a, o.fa, f);
   for (const w of [B.wr, B.wl]) updateSheet(w, f);
-  B.body.position.y = -s * .03 * fl + breathe - P.crouch;
+  B.body.position.y = -s * .045 * fl + breathe - P.crouch;
   B.body.scale.set(1 + breathe, 1 + breathe, 1);
   const spread = lerp(.04, .14, P.tail);
   B.tf.forEach((m, i) => { m.rotation.y = (i - 5.5) * spread; });
-  B.tail.rotation.x = P.tailPitch + Math.sin(B.phase) * .05 * fl;
+  B.tail.rotation.x = P.tailPitch + Math.sin(ps) * .06 * fl;
   B.legs.forEach(l => { l.rotation.x = lerp(-1.4, 0, P.legs); });
   B.head.rotation.set(P.headPitch, P.headYaw, 0, 'YXZ');
   const nk = B.neck;
@@ -895,6 +946,14 @@ const backdrop = new THREE.Group(); scene.add(backdrop); backdrop.visible = fals
   coreS.position.copy(gal.position); coreS.scale.set(160, 160, 1); backdrop.add(coreS);
 }
 
+const gullGeo = (() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -.25, 0, 0, .3, 0, 0, 0, 0, 0, 0, 1, .15, .05, 0, 0, .15, 0, 0, 0, -1, .15, .05, 0, 0, .15], 3)); g.computeVertexNormals(); return g; })();
+const gullMat = new THREE.MeshBasicMaterial({ color: C('#3a2a30'), side: THREE.DoubleSide });
+function flock(group, n, area) { const arr = []; for (let i = 0; i < n; i++) { const m = new THREE.Mesh(gullGeo, gullMat); const s = rr(.6, 1.2) * area.s; m.scale.setScalar(s); m.position.set(rr(area.x[0], area.x[1]), rr(area.y[0], area.y[1]), rr(area.z[0], area.z[1])); m.userData = { ph: R() * 9, p0: m.position.clone(), sp: rr(.6, 1.3) }; group.add(m); arr.push(m); } return arr; }
+function flyFlock(arr, t, drift) {
+  for (const m of arr) { const u = m.userData, flap = Math.sin(t * 7 * u.sp + u.ph) * (Math.sin(t * .7 + u.ph) > .2 ? 1 : .15);
+    const pa = m.geometry.attributes.position; m.position.set(u.p0.x + Math.sin(t * .3 * u.sp + u.ph) * 6, u.p0.y + Math.sin(t * .5 + u.ph) * 1.5, u.p0.z + ((t * drift * u.sp) % 200));
+    m.rotation.set(0, Math.sin(t * .3 * u.sp + u.ph) * .4, flap * .05); m.scale.y = m.scale.x * (1 + flap * .6); }
+}
 /* ============================== chapter I: dawn ============================== */
 const dawn = S('dawn');
 // the pigeon is about 1.5 units beak to tail (33 cm), so a 22 cm brick course pitch is 1 unit long and 0.33 tall
@@ -922,31 +981,48 @@ const wallMat = std('#a8978a', 1, { map: tex(stoneCanvas(), true, [1, 1]) });
   const peakMat = std('#2c2442', 1, { flatShading: true });
   for (let i = 0; i < 9; i++) { const pk = new THREE.Mesh(new THREE.ConeGeometry(rr(25, 50), rr(60, 120), 5), peakMat); pk.position.set(rr(-350, 350), -40, rr(-650, -250)); pk.rotation.y = R() * 3; dawn.add(pk); }
 }
+const dawnBirds = flock(dawn, 18, { x: [-60, 20], y: [6, 20], z: [-150, -70], s: 1.6 });
+const dawnMist = clouds(dawn, 30, m => { m.position.set(rr(-60, 60), rr(-18, -11), rr(-160, -20)); const s = rr(14, 34); m.scale.set(s, s * .3, 1); m.material.color = C('#ffcbb0'); m.material.opacity = .22; });
 const looseF = [];
 { const FG = featherGeo(); for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(FG, bird.FM.c); m.scale.set(.6, 1, .16); m.visible = false; dawn.add(m); looseF.push({ m, ox: rr(-.3, .3), oz: rr(-.2, .3), ph: R() * 6 }); } }
 function dawnTravel(lt) { if (lt < 4) return 0; if (lt < 5.5) return 3 * (lt - 4) ** 2; return 6.75 + 9 * (lt - 5.5); }
 
 /* ============================== chapter II: sea ============================== */
 const sea = S('sea');
-const oceanU = { time: { value: 0 }, off: { value: 0 }, sunDir: skyU.sunDir, sunCol: { value: C('#ffcf8a') }, skyCol: { value: C('#ffb064') }, deep: { value: C('#0a2a4a') }, shallow: { value: C('#1d6a80') }, fogCol: { value: C('#f2b47a') }, fogD: { value: .0026 } };
+const oceanU = { time: { value: 0 }, off: { value: 0 }, sunDir: skyU.sunDir, sunCol: { value: C('#ffcf8a') }, skyCol: { value: C('#ffb064') }, deep: { value: C('#04182e') }, shallow: { value: C('#16606e') }, fogCol: { value: C('#f2b47a') }, fogD: { value: .0026 } };
 const oceanGeo = new THREE.PlaneGeometry(900, 900, 240, 240); oceanGeo.rotateX(-Math.PI / 2);
 const ocean = new THREE.Mesh(oceanGeo, new THREE.ShaderMaterial({
   uniforms: oceanU, extensions: { derivatives: true },
-  vertexShader: `uniform float time,off;varying vec3 vW;varying float vH;
-   void main(){vec3 p=position;float z=p.z-off;float h=0.;
-    h+=sin(p.x*.11+z*.17+time*1.1)*.38;h+=sin(-p.x*.21+z*.29+time*1.6)*.2;h+=sin(p.x*.47+z*.61+time*2.3)*.08;h+=sin(p.x*.93-z*.82+time*3.1)*.035;
-    p.y+=h;vH=h;vec4 w=modelMatrix*vec4(p,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-  fragmentShader: `uniform vec3 sunDir,sunCol,skyCol,deep,shallow,fogCol;uniform float fogD;varying vec3 vW;varying float vH;
-   void main(){vec3 n=normalize(cross(dFdx(vW),dFdy(vW)));if(n.y<0.)n=-n;
-    vec3 v=normalize(cameraPosition-vW);float fr=pow(1.-max(dot(n,v),0.),5.)*.5+.03;
-    vec3 r=reflect(-v,n);float sd=max(dot(r,normalize(sunDir)),0.);float sp=pow(sd,220.)*14.+pow(sd,24.)*.5;
-    vec3 base=mix(deep,shallow,clamp(vH*.8+.45,0.,1.));
-    vec3 c=mix(base,skyCol,fr)+sunCol*sp;
-    c=mix(c,vec3(.95),smoothstep(.44,.62,vH)*.3);
-    float dist=length(vW-cameraPosition);float f=1.-exp(-fogD*fogD*dist*dist);
+  vertexShader: `uniform float time,off;varying vec3 vW;varying float vH;varying vec3 vN;
+   // four travelling waves; height and its slope are summed together for a smooth analytic normal
+   void wv(vec2 p,vec2 k,float a,float sp,inout float h,inout vec2 g){float ph=dot(p,k)+time*sp;h+=sin(ph)*a;g+=k*cos(ph)*a;}
+   void main(){vec3 p=position;vec2 q=vec2(p.x,p.z-off);float h=0.;vec2 g=vec2(0.);
+    wv(q,vec2(.11,.17),.38,1.1,h,g);wv(q,vec2(-.21,.29),.2,1.6,h,g);wv(q,vec2(.47,.61),.08,2.3,h,g);wv(q,vec2(.93,-.82),.035,3.1,h,g);
+    p.y+=h;vH=h;vN=normalize(vec3(-g.x,1.,-g.y));vec4 w=modelMatrix*vec4(p,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+  fragmentShader: `uniform vec3 sunDir,sunCol,skyCol,deep,shallow,fogCol;uniform float fogD,time,off;varying vec3 vW;varying float vH;varying vec3 vN;
+   ${GLSL_NOISE}
+   void main(){vec2 q=vec2(vW.x,vW.z-off);float dist=length(vW-cameraPosition);
+    // fine ripples, faded out with distance so the far sea stays calm and glossy
+    float e=.35,fd=1.-smoothstep(20.,160.,dist);
+    float n0=fbm(vec3(q*1.3,time*.35)),nx=fbm(vec3((q+vec2(e,0.))*1.3,time*.35)),nz=fbm(vec3((q+vec2(0.,e))*1.3,time*.35));
+    float m0=vn(vec3(q*5.,time*.9)),mx=vn(vec3((q+vec2(e*.3,0.))*5.,time*.9)),mz=vn(vec3((q+vec2(0.,e*.3))*5.,time*.9));
+    vec3 n=normalize(vN+vec3(-(nx-n0),0.,-(nz-n0))*1.6*fd+vec3(-(mx-m0),0.,-(mz-m0))*.9*fd);
+    vec3 v=normalize(cameraPosition-vW);float fr=pow(1.-max(dot(n,v),0.),5.)*.75+.02;
+    vec3 r=reflect(-v,n);vec3 sd3=normalize(sunDir);float sd=max(dot(r,sd3),0.);
+    float glit=pow(sd,900.)*60.+pow(sd,160.)*6.+pow(sd,18.)*.5;
+    vec3 refl=mix(skyCol,skyCol*1.25+sunCol*.25,pow(max(dot(r,sd3),0.),3.));
+    float sss=pow(max(dot(v,-sd3+vec3(0.,.3,0.)),0.),3.)*smoothstep(.05,.5,vH);
+    vec3 base=mix(deep,shallow,clamp(vH*.7+.45,0.,1.))+shallow*sss*1.2;
+    vec3 c=mix(base,refl,fr)+sunCol*glit;
+    float foam=smoothstep(.42,.58,vH+n0*.25)*(.5+.5*vn(vec3(q*3.,time)));
+    c=mix(c,vec3(.95,.92,.88)*(.6+.4*max(dot(n,sd3),0.)),foam*.55);
+    float f=1.-exp(-fogD*fogD*dist*dist);
     gl_FragColor=vec4(mix(c,fogCol,f),1.);}`
 }));
 sea.add(ocean);
+const seaMist = clouds(sea, 40, m => { m.position.set(rr(-60, 60), rr(-2.5, 1.5), rr(-300, 30)); const s = rr(14, 36); m.scale.set(s, s * .28, 1); m.material.color = C('#ffd2a8'); m.material.opacity = .32; });
+// gulls: simple soaring silhouettes that beat their wings now and then
+const gulls = flock(sea, 14, { x: [-40, 40], y: [4, 16], z: [-160, -40], s: 1.4 });
 const stackMat = std('#4a3c3a', 1, { flatShading: true });
 const stacks = [];
 for (let i = 0; i < 10; i++) { const m = new THREE.Mesh(rockGeos[i % 4], stackMat); m.scale.set(rr(3, 6), rr(12, 26), rr(3, 6)); m.position.set((R() < .5 ? -1 : 1) * rr(12, 45), -4, rr(-320, 0)); sea.add(m); stacks.push(m); }
@@ -973,6 +1049,7 @@ function makeBolt() {
   bolt.geometry.dispose(); bolt.geometry = new THREE.BufferGeometry(); bolt.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
 }
 const STRIKES = [.7, 3.0, 5.2, 7.1, 8.8];
+const stormClouds = clouds(storm, 90, m => { const side = R() < .5 ? -1 : 1; m.position.set(side * rr(6, 40), rr(-6, 26), rr(-200, 30)); const s = rr(16, 40); m.scale.set(s, s * .6, 1); m.material.color = C('#2a3142'); m.material.opacity = .85; m.userData.c = m.material.color.clone(); });
 
 /* ============================== chapter IV: rise ============================== */
 const rise = S('rise');
@@ -1002,6 +1079,8 @@ const warpGeo = new THREE.BufferGeometry(); warpGeo.setAttribute('position', new
 const warp = new THREE.LineSegments(warpGeo, new THREE.LineBasicMaterial({ color: new THREE.Color(1.6, 1.9, 3), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
 warp.frustumCulled = false; space.add(warp);
 const dummy = new THREE.Object3D();
+{ const cols = ['#5a2a8a', '#1f4aa0', '#a02a6a', '#2a7aa0', '#7a3aa0'];
+  clouds(space, 60, (m, i) => { const a = rr(-.9, .9), b = rr(-.6, .6); m.position.set(Math.sin(a) * 900, Math.sin(b) * 500 + 100, -Math.cos(a) * 900 - 200); const s = rr(180, 520); m.scale.set(s, s * rr(.4, .9), 1); m.material.color = C(cols[i % 5]).multiplyScalar(.9); m.material.blending = THREE.AdditiveBlending; m.material.opacity = .22; m.material.fog = false; m.material.rotation = R() * 6; }); }
 
 /* ============================== chapter VII: city ============================== */
 const city = S('city');
@@ -1041,6 +1120,17 @@ const bldMat = new THREE.MeshStandardMaterial({ color: C('#1b1f2e'), map: winTex
   const lamp = new THREE.PointLight(C('#ffb36b'), 3, 9, 2); lamp.position.set(0, 1.1, -94); city.add(lamp);
   const lamp2 = new THREE.PointLight(C('#ffcf9a'), 1.2, 4, 2); lamp2.position.set(0, .4, -92.9); city.add(lamp2);
 }
+const cityMist = clouds(city, 50, m => { m.position.set(rr(-110, 110), rr(-55, -40), rr(-300, 40)); const s = rr(30, 70); m.scale.set(s, s * .25, 1); m.material.color = C('#3a4a7a'); m.material.opacity = .35; });
+const traffic = (() => {
+  const n = 700, p = new Float32Array(n * 3), c = new Float32Array(n * 3), d = [];
+  for (let i = 0; i < n; i++) { const alongZ = R() < .5, lane = alongZ ? -120 + 13 * Math.floor(R() * 19) : -320 + 14 * Math.floor(R() * 27), dir = R() < .5 ? 1 : -1; d.push({ alongZ, lane: lane + dir * .5, dir, t: R() * 370, sp: rr(6, 14) });
+    const col = dir > 0 ? C('#fff2d0') : C('#ff3030'); c.set([col.r * 3, col.g * 3, col.b * 3], i * 3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  const m = new THREE.Points(g, new THREE.PointsMaterial({ size: 1.1, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); m.frustumCulled = false; city.add(m);
+  return { m, g, d, p };
+})();
+function driveTraffic(dt) { const { d, p, g } = traffic; for (let i = 0; i < d.length; i++) { const o = d[i]; o.t = (o.t + o.sp * o.dir * dt + 370) % 370; if (o.alongZ) p.set([o.lane, -59.4, -320 + o.t], i * 3); else p.set([-120 + o.t * 240 / 370, -59.4, o.lane], i * 3); } g.attributes.position.needsUpdate = true; }
+const planes = []; for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(.25, 6, 4), new THREE.MeshBasicMaterial({ color: new THREE.Color(4, .6, .6), fog: false })); m.userData = { a: R() * 6, r: rr(120, 220), y: rr(30, 60) }; city.add(m); planes.push(m); }
 for (const g of [dawn, city]) g.traverse(o => { if (o.isMesh) o.receiveShadow = true; });
 function cityZ(lt) { return 92 * easeOut(lt / 9); }
 function cityY(lt) { return -14 * (1 - easeOut(lt / 9)); }
@@ -1065,7 +1155,7 @@ const WHITE = C('#ffffff');
 const CH = [
   { id: 'dawn', t: 0, title: 'The Departure', enter() { only('dawn'); earth.visible = false; backdrop.visible = false; setSun(.25, .1, -1); },
     update(lt, dt) {
-      setEnv(ENV.dawn);
+      setEnv(ENV.dawn); flyFlock(dawnBirds, lt + 20, 3); moteU.flow.value.set(.4, .1, lt > 4 ? 9 : 1);
       dawn.position.set(0, -2.6 * sm(4, 8, lt), dawnTravel(lt));
       if (lt < 3.4) { pose.fold = 1; pose.flap = 0; pose.legs = 1; pose.headYaw = [0, .7, .7, -.5, -.5, .15][Math.floor(lt / .6) % 6] * .8; pose.headPitch = -.1; }
       else if (lt < 4) { pose.fold = 1 - .35 * sm(3.5, 4, lt); pose.flap = 0; pose.legs = 1; pose.crouch = .06 * sm(3.4, 3.9, lt); pose.pitch = -.15 * sm(3.4, 3.9, lt); pose.tail = .6; }
@@ -1087,6 +1177,8 @@ const CH = [
       const skim = sm(2.6, 4, lt) * (1 - sm(6.3, 7.8, lt));
       ocean.position.y = -2.6 + 1.5 * skim;
       for (const m of stacks) { m.position.z += 16 * dt; if (m.position.z > 40) m.position.z -= 360; }
+      for (const m of seaMist) { m.position.z += 16 * dt; if (m.position.z > 40) m.position.z -= 330; }
+      flyFlock(gulls, lt, 9); moteU.flow.value.set(0, 0, 14);
       const glide = sm(6.3, 6.8, lt) * (1 - sm(8.4, 8.9, lt));
       pose.flap = 1 - glide; pose.freq = 4.6; pose.amp = lerp(.95, .6, skim); pose.dihedral = .1 + glide * .12; pose.roll = Math.sin(lt * .7) * .22; pose.tail = glide * .5; pose.flapVol = .45;
       if (skim > .6) for (let i = 0; i < 5; i++) emit(rr(-.5, .5), ocean.position.y + .15, rr(-.1, .5), rr(-1.6, 1.6), rr(1, 3), rr(6, 12), rr(.5, 1), rr(.08, .2), WHITE, 7, .5);
@@ -1103,6 +1195,8 @@ const CH = [
       while (strikeDone < STRIKES.length && lt > STRIKES[strikeDone]) { makeBolt(); sfx.thunder(rr(.15, .7)); strikeDone++; }
       flashV = 0; for (const s of STRIKES) if (lt > s) flashV += Math.exp(-(lt - s) * 5) * (.6 + .4 * Math.sin((lt - s) * 60));
       flashV = clamp(flashV, 0, 1.5);
+      for (const m of stormClouds) { m.position.z += 22 * dt; if (m.position.z > 40) m.position.z -= 230; m.material.color.copy(m.userData.c).lerp(C('#c8d4ff'), clamp(flashV * .8, 0, 1)); }
+      moteU.flow.value.set(-2, -9, 22);
       hemi.intensity += flashV * 3; skyU.mid.value.lerp(C('#9fb0e0'), flashV * .5); boltMat.opacity = clamp(flashV * 1.4, 0, 1);
       const cp = camera.position;
       for (let i = 0; i < rainN; i++) { const p = rainP[i]; p[1] -= 34 * dt; p[2] += 22 * dt; if (p[1] < -10) p[1] += 26; if (p[2] > 8) p[2] -= 32;
@@ -1121,7 +1215,7 @@ const CH = [
     update(lt, dt) {
       const k = sm(1.8, 5.5, lt);
       if (k < .5) setEnv(ENV.day, ENV.space, k * .6); else setEnv(ENV.day, ENV.space, lerp(.3, 1, (k - .5) * 2));
-      for (const m of riseClouds) { m.position.y -= 28 * dt; m.position.z += 8 * dt; const d = m.position.distanceTo(camera.position); m.material.opacity = sm(3, 16, d) * (1 - k * .7); }
+      moteU.flow.value.set(0, -28, 8); for (const m of riseClouds) { m.position.y -= 28 * dt; m.position.z += 8 * dt; const d = m.position.distanceTo(camera.position); m.material.opacity = sm(3, 16, d) * (1 - k * .7); }
       earth.position.set(0, -560, -150); earth.rotation.y += dt * .01; earthU.time.value += dt;
       pose.pitch = .95; pose.freq = 6.6; pose.amp = 1.1; pose.flapVol = .6 * (1 - k);
       runShots(lt, [
@@ -1132,7 +1226,7 @@ const CH = [
     } },
   { id: 'space', t: 34, title: 'The Long Dark', enter() { only('space'); earth.visible = true; backdrop.visible = true; setSun(1, .25, .4); music.boom(1.4); },
     update(lt, dt) {
-      setEnv(ENV.space);
+      setEnv(ENV.space); moteU.flow.value.set(0, 0, 20);
       earth.position.set(0, -600 - lt * 6, 260 + lt * 18); earth.rotation.y += dt * .01; earthU.time.value += dt;
       pose.glow = sm(0, 2, lt) * (lt > 13 ? 1.6 : 1); pose.flapVol = .12;
       const sh = runShots(lt, [
@@ -1179,7 +1273,9 @@ const CH = [
     } },
   { id: 'city', t: 57, title: 'Your Window', enter() { only('city'); earth.visible = false; backdrop.visible = false; setSun(.25, .28, -1); this.c1 = this.c2 = 0; },
     update(lt, dt) {
-      setEnv(ENV.night);
+      setEnv(ENV.night); driveTraffic(dt); moteU.flow.value.set(.5, -.4, 3);
+      for (const m of planes) { const u = m.userData; u.a += dt * .03; m.position.set(Math.cos(u.a) * u.r, u.y, Math.sin(u.a) * u.r - 120); m.visible = (T * 1.3 + u.a * 10) % 1 < .12; }
+      for (const m of cityMist) { m.position.x += dt * 1.5; if (m.position.x > 120) m.position.x -= 240; }
       city.position.set(0, cityY(lt), cityZ(lt));
       if (lt < 5) { pose.freq = 4.6; pose.amp = .95; const gl = sm(2.6, 3, lt) * (1 - sm(4.4, 4.8, lt)); pose.flap = 1 - gl; pose.dihedral = .1 + gl * .1; pose.flapVol = .4; }
       else if (lt < 8) { pose.flap = .55; pose.freq = 4; pose.amp = .7; pose.pitch = -.08; pose.flapVol = .3; }
@@ -1208,8 +1304,15 @@ function initAudio() {
     A.master = c.createGain(); A.master.gain.value = .85; A.master.connect(comp);
     const len = c.sampleRate * 3.4, ib = c.createBuffer(2, len, c.sampleRate);
     for (let ch = 0; ch < 2; ch++) { const d = ib.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
-    A.rev = c.createConvolver(); A.rev.buffer = ib; const rg = c.createGain(); rg.gain.value = .55; A.rev.connect(rg); rg.connect(A.master);
+    A.rev = c.createConvolver(); A.rev.buffer = ib; const rg = c.createGain(); rg.gain.value = .7; A.rev.connect(rg); rg.connect(A.master);
     A.mus = c.createGain(); A.mus.gain.value = .5; A.mus.connect(A.master); const ms = c.createGain(); ms.gain.value = .6; A.mus.connect(ms); ms.connect(A.rev);
+    A.syn = c.createGain(); A.syn.gain.value = 1; A.syn.connect(A.mus);
+    A.pump = c.createGain(); A.pump.gain.value = 1; A.pump.connect(A.syn);
+    { const B4 = 60 / 92, dl = c.createDelay(2), dr = c.createDelay(2), fb = c.createGain(), lp = c.createBiquadFilter(), pl = c.createStereoPanner ? c.createStereoPanner() : c.createGain(), pr = c.createStereoPanner ? c.createStereoPanner() : c.createGain();
+      dl.delayTime.value = B4 * .75; dr.delayTime.value = B4 * .75; fb.gain.value = .42; lp.type = 'lowpass'; lp.frequency.value = 3800;
+      if (pl.pan) { pl.pan.value = -.8; pr.pan.value = .8; }
+      A.dly = c.createGain(); A.dly.gain.value = .5; A.dly.connect(dl); dl.connect(lp); lp.connect(pl); pl.connect(A.mus); lp.connect(dr); dr.connect(pr); pr.connect(A.mus); dr.connect(fb); fb.connect(dl);
+      const dsr = c.createGain(); dsr.gain.value = .5; pr.connect(dsr); dsr.connect(A.rev); }
     A.fx = c.createGain(); A.fx.gain.value = .8; A.fx.connect(A.master); const fs = c.createGain(); fs.gain.value = .25; A.fx.connect(fs); fs.connect(A.rev);
     const nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
     const bb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), bd = bb.getChannelData(0); let last = 0; for (let i = 0; i < bd.length; i++) { last = (last + .02 * (Math.random() * 2 - 1)) / 1.02; bd[i] = last * 3.5; }
@@ -1235,61 +1338,90 @@ function tone(type, f, t, dur, vol, dest, o = {}) {
   if (o.lp) { const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(o.lp, t); if (o.lp2) fl.frequency.exponentialRampToValueAtTime(o.lp2, t + dur); fl.Q.value = o.q || .7; os.connect(fl); node = fl; }
   node.connect(g); g.connect(dest); os.start(t); os.stop(t + dur + .05); return os;
 }
-const CHD = { D: [38, 50, 57, 62, 66, 69], A: [33, 45, 57, 61, 64, 69], Bm: [35, 47, 54, 59, 62, 66], G: [31, 43, 55, 59, 62, 67], Em: [28, 40, 55, 59, 64, 67], Fs: [30, 42, 54, 58, 61, 66], G7: [31, 43, 55, 59, 62, 66] };
+// soaring synth score in D major: supersaw pads, a gliding lead, ping-pong arps, sub bass with sidechain pump
+const CHD = { D: [38, 50, 57, 62, 66, 69], A: [33, 45, 57, 61, 64, 69], Bm: [35, 47, 54, 59, 62, 66], G: [31, 43, 55, 59, 62, 67], Em: [28, 40, 55, 59, 64, 67], Fs: [30, 42, 54, 58, 61, 66], Gm7: [31, 43, 54, 59, 62, 66] };
+// melodies: [midi, beats], 32 beats each (8 bars over the 4-chord progression twice)
+const MEL = {
+  sea: [[74, 2], [73, 1], [74, 1], [76, 3], [73, 1], [71, 2], [74, 2], [79, 3], [78, 1], [74, 2], [76, 1], [78, 1], [81, 4], [78, 2], [76, 2], [74, 4]],
+  storm: [[71, 2], [74, 2], [74, 3], [71, 1], [76, 2], [74, 1], [71, 1], [73, 4], [78, 2], [76, 2], [74, 4], [79, 2], [78, 1], [76, 1], [78, 4]],
+  rise: [[79, 4], [81, 3], [76, 1], [78, 2], [83, 2], [81, 4], [86, 3], [85, 1], [81, 4], [83, 2], [78, 2], [81, 4]],
+  space: [[83, 4], [81, 4], [78, 4], [76, 4], [86, 4], [85, 2], [81, 2], [83, 4], [85, 4]],
+  fall: [[78, 2], [81, 2], [79, 3], [78, 1], [76, 2], [79, 2], [78, 4], [83, 2], [81, 2], [79, 4], [83, 2], [81, 1], [79, 1], [78, 4]],
+  city: [[79, 2], [78, 1], [76, 1], [76, 2], [73, 2], [74, 4], [78, 4]]
+};
+const MELS = {}; for (const k in MEL) { let b = 0; MELS[k] = {}; for (const [m, d] of MEL[k]) { MELS[k][b] = [m, d]; b += d; } }
 const SEC = {
-  dawn: { prog: ['D', 'A', 'Bm', 'G'], pad: .5, arp: 1 },
-  sea: { prog: ['D', 'A', 'Bm', 'G'], pad: .6, arp: 1, drums: 1, strings: 1, choir: .5 },
-  storm: { prog: ['Bm', 'G', 'Em', 'Fs'], pad: .6, drums: 3, strings: 2, brass: 1 },
-  rise: { prog: ['G', 'A', 'Bm', 'D'], pad: .7, drums: 2, strings: 1, choir: .8 },
-  space: { prog: ['G7', 'D', 'Bm', 'A'], pad: .8, arp: 2, choir: 1 },
-  fall: { prog: ['Bm', 'G', 'Em', 'Fs'], pad: .7, drums: 3, strings: 2, brass: 1, choir: .6 },
-  city: { prog: ['G', 'A', 'D', 'D'], pad: .6, arp: 1, choir: .7 }
+  dawn: { prog: ['D', 'A', 'Bm', 'G'], pad: .45, arp: 1, cut: 1400 },
+  sea: { prog: ['D', 'A', 'Bm', 'G'], pad: .55, arp: 1, drums: 1, lead: .9, cut: 2600 },
+  storm: { prog: ['Bm', 'G', 'Em', 'Fs'], pad: .5, arp: 2, drums: 3, lead: .8, cut: 1800, bass8: 1 },
+  rise: { prog: ['G', 'A', 'Bm', 'D'], pad: .65, arp: 1, drums: 2, lead: 1, cut: 4200 },
+  space: { prog: ['Gm7', 'D', 'Bm', 'A'], pad: .75, arp: 2, lead: .7, cut: 3000, air: 1 },
+  fall: { prog: ['Bm', 'G', 'Em', 'Fs'], pad: .6, arp: 2, drums: 3, lead: 1, cut: 3400, bass8: 1 },
+  city: { prog: ['G', 'A', 'D', 'D'], pad: .55, arp: 1, lead: .7, cut: 2200 }
 };
 const BEAT = 60 / 92;
 const music = {
-  next: 0, running: false, ambient: false, ambNext: 0,
-  start() { this.running = true; this.ambient = false; this.next = Math.max(0, Math.ceil((A.ctx.currentTime - t0) / BEAT)); },
+  next: 0, running: false, ambient: false, ambNext: 0, lastLead: 0,
+  start() { this.running = true; this.ambient = false; this.lastLead = 0; this.next = Math.max(0, Math.ceil((A.ctx.currentTime - t0) / BEAT)); },
   stop() { this.running = false; },
-  pad(ch, t, dur, vol) { const c = A.ctx, fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(700, t); fl.frequency.linearRampToValueAtTime(1700, t + dur * .5); fl.frequency.linearRampToValueAtTime(900, t + dur + 1); fl.Q.value = .4; fl.connect(A.mus);
-    for (const m of ch.slice(1)) for (const d of [-9, 8]) { const os = c.createOscillator(); os.type = 'sawtooth'; os.frequency.value = mtof(m); os.detune.value = d; const g = c.createGain(); envG(g, t, .7, vol * .05, dur - .7, 1.4); os.connect(g); g.connect(fl); os.start(t); os.stop(t + dur + 1.5); } },
-  choir(ch, t, dur, vol) { const c = A.ctx, f1 = c.createBiquadFilter(), f2 = c.createBiquadFilter(), g0 = c.createGain(); f1.type = f2.type = 'bandpass'; f1.frequency.value = 750; f2.frequency.value = 1150; f1.Q.value = 5; f2.Q.value = 7; g0.gain.value = 1; f1.connect(g0); f2.connect(g0); g0.connect(A.mus);
-    for (const m of ch.slice(3)) { const os = c.createOscillator(); os.type = 'sawtooth'; os.frequency.value = mtof(m + 12); const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 5 + Math.random(); lg.gain.value = 9; lfo.connect(lg); lg.connect(os.detune); const g = c.createGain(); envG(g, t, 1, vol * .09, dur - 1, 1.6); os.connect(g); g.connect(f1); g.connect(f2); os.start(t); lfo.start(t); os.stop(t + dur + 1.7); lfo.stop(t + dur + 1.7); } },
-  bass(m, t, dur, vol) { tone('sine', mtof(m), t, dur, vol * .35, A.mus, { a: .05, hold: dur * .6 }); tone('triangle', mtof(m + 12), t, dur, vol * .1, A.mus, { a: .05, hold: dur * .5 }); },
-  taiko(t, vol, p = 1) { tone('sine', 110 * p, t, .7, vol * .9, A.mus, { f2: 42 * p, glide: .35 }); noiseHit(t, .18, { type: 'lowpass', f: 900, vol: vol * .35, dest: A.mus }); },
-  snare(t, vol) { noiseHit(t, .16, { type: 'bandpass', f: 2600, q: .8, vol: vol * .25, dest: A.mus }); tone('triangle', 190, t, .1, vol * .15, A.mus); },
-  pluck(m, t, vol) { tone('sawtooth', mtof(m), t, .28, vol * .09, A.mus, { lp: 2600, lp2: 300, a: .004 }); },
+  pan(p) { const c = A.ctx; if (!c.createStereoPanner) return null; const n = c.createStereoPanner(); n.pan.value = p; return n; },
+  // seven detuned saws per note, spread across the stereo field, through a slowly opening filter
+  pad(ch, t, dur, vol, cut = 2000) { const c = A.ctx, fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.Q.value = .8;
+    fl.frequency.setValueAtTime(cut * .35, t); fl.frequency.linearRampToValueAtTime(cut, t + dur * .6); fl.frequency.linearRampToValueAtTime(cut * .5, t + dur + 1.5); fl.connect(A.pump);
+    const DET = [-22, -13, -6, 0, 6, 13, 22];
+    for (const m of ch.slice(1)) DET.forEach((d, k) => { const os = c.createOscillator(); os.type = 'sawtooth'; os.frequency.value = mtof(m); os.detune.value = d + (Math.random() - .5) * 4; const g = c.createGain(); envG(g, t, .9, vol * .022, dur - .9, 1.8);
+      const pn = this.pan((k / 6 - .5) * 1.6); os.connect(g); if (pn) { g.connect(pn); pn.connect(fl); } else g.connect(fl); os.start(t, Math.random() * .01); os.stop(t + dur + 2); }); },
+  bass(m, t, dur, vol) { const c = A.ctx; tone('sine', mtof(m), t, dur, vol * .42, A.pump, { a: .02, hold: dur * .7 });
+    tone('sawtooth', mtof(m + 12), t, dur, vol * .09, A.pump, { a: .01, hold: dur * .4, lp: 500, lp2: 180 }); },
+  // gliding lead: saw + square an octave apart blend, portamento from the last note, delayed vibrato, sent to the ping-pong delay
+  lead(m, t, dur, vol) { const c = A.ctx, f = mtof(m), from = this.lastLead ? mtof(this.lastLead) : f; this.lastLead = m;
+    const g = c.createGain(), fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.Q.value = 2; fl.frequency.setValueAtTime(900, t); fl.frequency.exponentialRampToValueAtTime(4200, t + .15); fl.frequency.exponentialRampToValueAtTime(2200, t + dur);
+    envG(g, t, .05, vol * .07, Math.max(.05, dur - .25), .9); fl.connect(g); g.connect(A.syn); const send = c.createGain(); send.gain.value = .8; g.connect(send); send.connect(A.dly);
+    const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 5.4; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(14, t + Math.min(.6, dur * .6)); lfo.connect(lg);
+    for (const [type, mul, det, v] of [['sawtooth', 1, -7, 1], ['sawtooth', 1, 7, 1], ['square', .5, 0, .55], ['triangle', 2, 0, .35]]) {
+      const os = c.createOscillator(); os.type = type; os.frequency.setValueAtTime(from * mul, t); os.frequency.exponentialRampToValueAtTime(f * mul, t + .09); os.detune.value = det; lg.connect(os.detune);
+      const og = c.createGain(); og.gain.value = v; os.connect(og); og.connect(fl); os.start(t); os.stop(t + dur + 1); }
+    lfo.start(t); lfo.stop(t + dur + 1); },
+  arp(m, t, vol) { tone('square', mtof(m), t, .2, vol * .035, A.dly, { lp: 2400, lp2: 500, a: .003 }); tone('sawtooth', mtof(m), t, .16, vol * .03, A.syn, { lp: 3000, lp2: 400, a: .003 }); },
+  kick(t, vol) { tone('sine', 150, t, .42, vol * .95, A.mus, { f2: 42, glide: .14, a: .002 }); noiseHit(t, .02, { type: 'highpass', f: 3000, vol: vol * .15, dest: A.mus });
+    const p = A.pump.gain; p.cancelScheduledValues(t); p.setValueAtTime(1, t); p.linearRampToValueAtTime(.3, t + .02); p.linearRampToValueAtTime(1, t + BEAT * .8); },
+  snare(t, vol) { for (let k = 0; k < 3; k++) noiseHit(t + k * .011, .22, { type: 'bandpass', f: 1700, q: .7, vol: vol * .22, dest: A.mus }); tone('triangle', 200, t, .12, vol * .14, A.mus, { f2: 150 }); },
+  hat(t, vol, open) { noiseHit(t, open ? .22 : .05, { type: 'highpass', f: 8000, vol: vol * .12, dest: A.mus }); },
+  tom(t, vol, p) { tone('sine', 140 * p, t, .5, vol * .6, A.mus, { f2: 60 * p, glide: .3 }); },
   bell(m, t, vol) { const c = A.ctx, f = mtof(m), car = c.createOscillator(), mod = c.createOscillator(), mg = c.createGain(), g = c.createGain();
     car.frequency.value = f; mod.frequency.value = f * 3.5; mg.gain.setValueAtTime(f * 1.8, t); mg.gain.exponentialRampToValueAtTime(1, t + 1.2); mod.connect(mg); mg.connect(car.frequency);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * .12, t + .005); g.gain.exponentialRampToValueAtTime(.0001, t + 1.8); car.connect(g); g.connect(A.mus); car.start(t); mod.start(t); car.stop(t + 1.9); mod.stop(t + 1.9); },
-  brass(ch, t, dur, vol) { for (const m of ch.slice(2, 5)) for (const d of [-6, 6]) tone('sawtooth', mtof(m), t, dur, vol * .05, A.mus, { lp: 400, lp2: 2600, a: .06, det: d, q: 1.2 }); },
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * .1, t + .005); g.gain.exponentialRampToValueAtTime(.0001, t + 1.8); car.connect(g); g.connect(A.mus); g.connect(A.dly); car.start(t); mod.start(t); car.stop(t + 1.9); mod.stop(t + 1.9); },
   boom(v = 1) { if (!A.ctx || !A.on) return; const t = A.ctx.currentTime + .02; tone('sine', 70, t, 2.4, .9 * v, A.mus, { f2: 28, glide: 1.6 }); noiseHit(t, 2.5, { type: 'lowpass', f: 1800, f2: 120, vol: .35 * v, dest: A.mus, brown: true }); noiseHit(t, 3, { type: 'highpass', f: 5000, vol: .08 * v, dest: A.mus }); },
-  riser() { if (!A.ctx || !A.on) return; const t = A.ctx.currentTime; noiseHit(t, 5.8, { type: 'bandpass', f: 300, f2: 7000, q: 3, a: 5, vol: .25, dest: A.mus }); },
+  riser() { if (!A.ctx || !A.on) return; const t = A.ctx.currentTime; noiseHit(t, 5.8, { type: 'bandpass', f: 300, f2: 7000, q: 3, a: 5, vol: .25, dest: A.mus }); tone('sawtooth', mtof(50), t, 5.8, .05, A.dly, { f2: mtof(74), glide: 5.6, lp: 600, lp2: 5000, a: 4 }); },
   beat(n, t) {
     const time = n * BEAT; let ch = CH[0]; for (const c of CH) if (time >= c.t) ch = c;
     if (time >= END + 4) return;
     const S_ = SEC[ch.id], bar = Math.floor(n / 4), bi = n % 4, chord = CHD[S_.prog[bar % 4]], lt = time - ch.t;
-    if (ch.id === 'city' && lt > 8.5) { if (!this.cad && lt < 9.5) { this.cad = 1; this.pad(CHD.D, t, 8, .9); this.choir(CHD.D, t, 8, 1); this.bass(38, t, 7, 1); [74, 78, 81, 86].forEach((m, i) => this.bell(m, t + i * .18, .8)); } return; }
+    if (ch.id === 'city' && lt > 8.5) { if (!this.cad && lt < 9.5) { this.cad = 1; this.pad(CHD.D, t, 9, .9, 3000); this.bass(38, t, 8, 1); this.lastLead = 0; this.lead(86, t, 6, .8); [74, 78, 81, 86].forEach((m, i) => this.bell(m, t + i * .18, .8)); } return; }
     if (ch.id !== 'city') this.cad = 0;
-    if (bi === 0) { this.pad(chord, t, BEAT * 4, S_.pad); this.bass(chord[0], t, BEAT * 4, .9); if (S_.choir) this.choir(chord, t, BEAT * 4, S_.choir); if (S_.brass) this.brass(chord, t, BEAT * 1.6, 1); }
-    if (S_.brass && bi === 2 && bar % 2) this.brass(chord, t, BEAT * .9, .8);
+    if (bi === 0) { this.pad(chord, t, BEAT * 4, S_.pad, S_.cut); if (!S_.bass8) this.bass(chord[0], t, BEAT * 4, .9); }
+    if (S_.bass8) for (let h = 0; h < 2; h++) this.bass(chord[0] + (h && bi === 3 ? 12 : 0), t + h * BEAT / 2, BEAT / 2 * .9, .8);
     const d = S_.drums || 0;
-    if (d === 1 && (bi === 0 || bi === 2)) this.taiko(t, bi ? .5 : .8);
-    if (d === 2) { this.taiko(t, bi === 0 ? .9 : .45); if (bi === 3) { this.snare(t, .6); this.snare(t + BEAT / 2, .8); } }
-    if (d === 3) { const acc = [1, .35, .7, .4, .95, .35, .8, .55]; for (let h = 0; h < 2; h++) this.taiko(t + h * BEAT / 2, acc[bi * 2 + h] * .9, h ? 1.3 : 1); if (bi === 3 && bar % 2) for (let k = 0; k < 4; k++) this.taiko(t + k * BEAT / 4, .6, 1.6 - k * .12); }
-    if (S_.strings) { const pat = [3, 5, 4, 5]; for (let h = 0; h < 2; h++) this.pluck(chord[pat[(bi * 2 + h) % 4]] + (S_.strings > 1 ? 0 : 12), t + h * BEAT / 2, S_.strings > 1 ? 1.1 : .7); }
-    if (S_.arp === 1) { const ns = chord.slice(2); this.bell(ns[(n * 2) % ns.length] + 12, t, .5); if (bi % 2) this.bell(ns[(n * 3 + 1) % ns.length] + 24, t + BEAT / 2, .3); }
-    if (S_.arp === 2) for (let h = 0; h < 4; h++) { const ns = chord.slice(2); this.bell(ns[(n * 4 + h) % ns.length] + 12 + (h % 2) * 12, t + h * BEAT / 4, .35); }
+    if (d) { this.kick(t, bi === 0 ? 1 : .85); this.hat(t + BEAT / 2, .8, d > 1 && bi % 2); }
+    if (d === 1 && bi === 2) this.hat(t, .5);
+    if (d >= 2 && (bi === 1 || bi === 3)) this.snare(t, d > 2 ? 1 : .8);
+    if (d === 3) { this.hat(t + BEAT / 4, .4); this.hat(t + BEAT * .75, .4); if (bar % 4 === 3 && bi >= 2) for (let k = 0; k < 4; k++) this.tom(t + k * BEAT / 4, .8, 1.6 - k * .2 - (bi - 2) * .3); }
+    if (S_.lead && MELS[ch.id]) { const b = n % 32, note = MELS[ch.id][b]; if (note) this.lead(note[0], t, note[1] * BEAT, S_.lead); }
+    const ns = chord.slice(2);
+    if (S_.arp === 1) for (let h = 0; h < 2; h++) this.arp(ns[(n * 2 + h) % ns.length] + 12, t + h * BEAT / 2, .7);
+    if (S_.arp === 2) for (let h = 0; h < 4; h++) this.arp(ns[[0, 2, 1, 3][h] % ns.length] + 12 + (h === 3 ? 12 : 0), t + h * BEAT / 4, .6);
+    if (S_.air && bi === 0) this.bell(ns[bar % ns.length] + 24, t, .4);
   },
   tick() {
     if (!A.ctx) return;
     const now = A.ctx.currentTime;
     if (this.running && A.on) while (t0 + this.next * BEAT < now + .3) { const t = t0 + this.next * BEAT; if (t >= now - .05) this.beat(this.next, t); this.next++; }
-    if (this.ambient && A.on) while (this.ambNext < now + .3) { const ns = [62, 66, 69, 74, 76, 78, 81]; this.bell(ns[(Math.random() * ns.length) | 0] + 12, this.ambNext, .25); if (Math.random() < .3) this.pad(CHD.D, this.ambNext, 6, .25); this.ambNext += BEAT * 2; }
+    if (this.ambient && A.on) while (this.ambNext < now + .3) { const ns = [62, 66, 69, 74, 76, 78, 81]; this.bell(ns[(Math.random() * ns.length) | 0] + 12, this.ambNext, .25); if (Math.random() < .3) this.pad(CHD.D, this.ambNext, 6, .25, 1200); this.ambNext += BEAT * 2; }
   }
 };
 const sfx = {
   ok() { return A.ctx && A.on; },
-  flap(v) { if (!this.ok() || v < .05) return; const t = A.ctx.currentTime; noiseHit(t, .16, { type: 'bandpass', f: 520 + Math.random() * 200, q: .9, vol: .22 * v }); tone('sine', 130, t, .12, .12 * v, A.fx, { f2: 70 }); },
+  flap(v) { if (!this.ok() || v < .05) return; const t = A.ctx.currentTime; noiseHit(t, .3, { type: 'bandpass', f: 380 + Math.random() * 160, f2: 220, q: .8, a: .06, vol: .26 * v }); tone('sine', 110, t, .2, .12 * v, A.fx, { f2: 60, a: .03 }); },
   whoosh(v = .4) { if (!this.ok()) return; const t = A.ctx.currentTime, p = Math.random() < .5 ? -1 : 1; noiseHit(t, .9, { type: 'bandpass', f: 250, f2: 2200, q: 1.5, a: .5, vol: v * .5, pan: -p, pan2: p }); },
   thunder(delay) { if (!this.ok()) return; const t = A.ctx.currentTime; noiseHit(t, .25, { type: 'highpass', f: 1500, vol: .5 }); noiseHit(t + delay, 3.6, { type: 'lowpass', f: 260, f2: 60, a: .08, vol: 1, brown: true }); noiseHit(t + delay + .3, 2.5, { type: 'lowpass', f: 160, vol: .7, brown: true, a: .3 }); },
   warp() { if (!this.ok()) return; const t = A.ctx.currentTime; tone('sawtooth', 60, t, 3.4, .14, A.fx, { f2: 1400, glide: 3.2, lp: 800, lp2: 6000, a: 1 }); noiseHit(t, 3.4, { type: 'bandpass', f: 200, f2: 8000, q: 2, a: 2.8, vol: .35 }); setTimeout(() => music.boom(1.3), 3300); },
@@ -1371,7 +1503,15 @@ function frame() {
   sky.position.copy(camera.position); stars.position.copy(camera.position); backdrop.position.copy(camera.position);
   sun.position.copy(skyU.sunDir.value).multiplyScalar(8).add(bird.root.position);
   rim.position.set(-skyU.sunDir.value.x * 20, 8, 20);
-  if (grade) grade.uniforms.time.value = T;
+  skyU.stime.value = T; moteU.time.value = T; moteU.cam.value.copy(camera.position); moteU.px.value = renderer.getPixelRatio() * innerHeight / 900;
+  if (grade) {
+    grade.uniforms.time.value = T; grade.uniforms.aspect.value = camera.aspect;
+    tmpV.copy(skyU.sunDir.value).multiplyScalar(1000).add(camera.position).project(camera);
+    const camDir = camera.getWorldDirection(new THREE.Vector3()), facing = camDir.dot(skyU.sunDir.value);
+    const onScr = 1 - sm(.9, 1.5, Math.max(Math.abs(tmpV.x), Math.abs(tmpV.y)));
+    grade.uniforms.sunUV.value.set(tmpV.x * .5 + .5, tmpV.y * .5 + .5);
+    grade.uniforms.sunVis.value = facing > 0 ? ATM.rays * onScr * sm(0, .3, facing) * Math.min(1, skyU.sunI.value) : 0;
+  }
   if (composer) composer.render(); else renderer.render(scene, camera);
 }
 
