@@ -187,8 +187,9 @@ body.cine #bars::before,body.cine #bars::after{height:9vh}
 <script>
 {
 /* ============================== basics ============================== */
-// inside the claude.ai artifact the page runs in a sandbox, so links point at the artifact; anywhere else (GitHub Pages) they point at this page
-const BASE = (window.claude && window.claude.use) ? 'https://claude.ai/artifact/AYmxeXtXECAQCqK5tQDc4k' : (/^https?:/.test(location.protocol) ? location.origin + location.pathname : '');
+// links point at the published page; a local copy links to itself
+const HOME = 'https://joshuakernich.github.io/pigeon-post/';
+const BASE = /^https?:/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname) ? location.origin + location.pathname : HOME;
 const $ = id => document.getElementById(id);
 const TAU = Math.PI * 2;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
