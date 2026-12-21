@@ -810,10 +810,10 @@ function makeBird() {
     if (s > 0) {
       const sc = new THREE.Group(); sc.position.set(.03, -.085, 0); lg.add(sc); B.scroll = sc;
       const paperTex = tex(cv(64, 64, (g, w) => { g.fillStyle = '#ead7a8'; g.fillRect(0, 0, w, w); for (let i = 0; i < 12; i++) { g.strokeStyle = 'rgba(120,80,30,.25)'; g.beginPath(); g.moveTo(0, i * 5.5 + R() * 2); g.lineTo(w, i * 5.5 + R() * 2); g.stroke(); } }));
-      const paper = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .11, 20), new THREE.MeshStandardMaterial({ map: paperTex, roughness: .9 })); sc.add(paper);
-      for (const y of [-.057, .057]) { const cap = new THREE.Mesh(new THREE.CylinderGeometry(.028, .028, .007, 20), std('#9a6a34', .45, { metalness: .3 })); cap.position.y = y; sc.add(cap); }
-      for (const y of [-.02, .02]) { const rib = new THREE.Mesh(new THREE.TorusGeometry(.0265, .004, 6, 24), std('#b3202c', .5)); rib.rotation.x = Math.PI / 2; rib.position.y = y; sc.add(rib); }
-      const seal = new THREE.Mesh(new THREE.CylinderGeometry(.011, .012, .006, 14), std('#9c0f1a', .3)); seal.rotation.z = Math.PI / 2; seal.position.set(.028, 0, 0); sc.add(seal);
+      const paper = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .11, 20), new THREE.MeshStandardMaterial({ map: paperTex, roughness: .9 })); sc.add(paper); inkHull(paper, .006);
+      for (const y of [-.057, .057]) { const cap = new THREE.Mesh(new THREE.CylinderGeometry(.028, .028, .007, 20), std('#9a6a34', .45, { metalness: .3 })); cap.position.y = y; sc.add(cap); inkHull(cap, .005); }
+      for (const y of [-.02, .02]) { const rib = new THREE.Mesh(new THREE.TorusGeometry(.0265, .004, 6, 24), std('#b3202c', .5)); rib.rotation.x = Math.PI / 2; rib.position.y = y; sc.add(rib); inkHull(rib, .003); }
+      const seal = new THREE.Mesh(new THREE.CylinderGeometry(.011, .012, .006, 14), std('#9c0f1a', .3)); seal.rotation.z = Math.PI / 2; seal.position.set(.028, 0, 0); sc.add(seal); inkHull(seal, .004);
     }
   }
   // a little leather backpack on the back, strapped round the body, holding the rolled letter
