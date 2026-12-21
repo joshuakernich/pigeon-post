@@ -631,9 +631,9 @@ function makeBird() {
   // body, neck and head: one continuous lofted surface; the head end bends to turn the head
   const BACK = '#6c768a', RUMP = '#a2aab8', CHEST = '#7d7187', BELLY = '#687187', NECKT = '#5e6878', HT = '#5e677b', HB = '#636c80';
   const bodySt = [
-    { z: .53, y: .115, w: .008, ht: .006, hb: .006, top: '#59617a', bot: '#59617a' },
-    { z: .47, y: .105, w: .07, ht: .042, hb: .038, top: '#5c6478', bot: '#5f677a' },
-    { z: .37, y: .09, w: .135, ht: .085, hb: .088, top: RUMP, bot: BELLY },
+    { z: .55, y: .168, w: .012, ht: .008, hb: .007, top: '#59617a', bot: '#59617a' },
+    { z: .48, y: .14, w: .075, ht: .04, hb: .036, top: '#5c6478', bot: '#5f677a' },
+    { z: .37, y: .1, w: .135, ht: .085, hb: .09, top: RUMP, bot: BELLY },
     { z: .21, y: .05, w: .2, ht: .13, hb: .165, top: BACK, bot: BELLY },
     { z: .03, y: .025, w: .235, ht: .15, hb: .205, top: BACK, bot: BELLY },
     { z: -.15, y: .045, w: .226, ht: .145, hb: .2, top: BACK, bot: CHEST },
@@ -780,7 +780,7 @@ function makeBird() {
   for (const s of [-1, 1]) for (let i = 0; i < 5; i++) feather(body, i < 2 ? 'c' : 'm', (.06 + .028 * i) * s, .175 - i * .006, -.24 + i * .06, -.1 * s, .3 - i * .015, 1.1, .05);
 
   // tail: twelve rectrices, upper and under coverts
-  const tail = new THREE.Group(); tail.position.set(0, .1, .43); body.add(tail); B.tail = tail; B.tf = [];
+  const tail = new THREE.Group(); tail.position.set(0, .15, .44); body.add(tail); B.tail = tail; B.tf = [];
   for (let i = 0; i < 12; i++) B.tf.push(feather(tail, 't', (i - 5.5) * .011, -Math.abs(i - 5.5) * .0022, 0, 0, .45, .78, .02));
   for (let i = 0; i < 6; i++) feather(tail, 'c', (i - 2.5) * .022, .018, -.05, (i - 2.5) * .1, .25, 1, .03);
   for (let i = 0; i < 5; i++) feather(tail, 'm', (i - 2) * .02, -.022, -.06, (i - 2) * .12, .2, 1, -.05);
@@ -951,7 +951,7 @@ function poseBird(dt, t) {
   B.body.scale.set(1 + breathe, 1 + breathe, 1);
   const spread = lerp(.04, .14, P.tail);
   B.tf.forEach((m, i) => { m.rotation.y = (i - 5.5) * spread; });
-  B.tail.rotation.x = P.tailPitch + Math.sin(ps) * .06 * fl;
+  B.tail.rotation.x = -.16 + P.tailPitch + Math.sin(ps) * .06 * fl;
   B.legs.forEach(l => { l.rotation.x = lerp(-1.4, 0, P.legs); });
   B.head.rotation.set(P.headPitch, P.headYaw, 0, 'YXZ');
   const nk = B.neck;
