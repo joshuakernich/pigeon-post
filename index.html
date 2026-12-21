@@ -206,37 +206,62 @@ const tmpVg = new THREE.Vector3();
 
 let composer = null, bloom = null, grade = null;
 const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, exposure: { value: 1 }, vig: { value: .5 }, time: { value: 0 }, ca: { value: .006 },
-    sunUV: { value: new THREE.Vector2(.5, .5) }, sunVis: { value: 0 }, rayCol: { value: new THREE.Color(1, .8, .6) }, haze: { value: new THREE.Color(0, 0, 0) }, aspect: { value: 1 } },
+  uniforms: { tDiffuse: { value: null }, exposure: { value: 1 }, vig: { value: .62 }, time: { value: 0 }, ca: { value: .006 },
+    sunUV: { value: new THREE.Vector2(.5, .5) }, sunVis: { value: 0 }, rayCol: { value: new THREE.Color(1, .8, .6) }, haze: { value: new THREE.Color(0, 0, 0) }, aspect: { value: 1 }, px: { value: new THREE.Vector2(1 / 1000, 1 / 1000) }, ink: { value: .5 }, fl: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] }, flc: { value: [new THREE.Color(), new THREE.Color(), new THREE.Color(), new THREE.Color()] }, ghost: { value: 1 } },
   vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: `uniform sampler2D tDiffuse;uniform float exposure,vig,time,ca,sunVis,aspect;uniform vec2 sunUV;uniform vec3 rayCol,haze;varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse;uniform float exposure,vig,time,ca,sunVis,aspect;uniform vec2 sunUV;uniform vec3 rayCol,haze;uniform vec3 fl[4];uniform vec3 flc[4];uniform float ghost,ink;uniform vec2 px;varying vec2 vUv;
   vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
   float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
   vec3 bright(vec2 uv){vec3 c=texture2D(tDiffuse,uv).rgb;float l=dot(c,vec3(.3,.59,.11));return c*smoothstep(.75,1.6,l);}
+  // a full lens flare for one light: glow, starburst, anamorphic streak, coloured halo, and a chain of ghosts through the centre
+  vec3 flare(vec2 uv,vec2 p,float k,vec3 col){if(k<.001)return vec3(0.);
+   vec2 sd=uv-p;sd.x*=aspect;float sl=length(sd);float an=atan(sd.y,sd.x);vec3 o=vec3(0.);
+   o+=col*exp(-sl*7.)*.5+col*exp(-sl*28.)*1.2;
+   float sb=pow(abs(sin(an*4.+time*.05)),60.)+pow(abs(sin(an*7.+1.3)),90.)*.6;o+=col*sb*exp(-sl*4.5)*.6;
+   o+=vec3(.5,.75,1.)*exp(-abs(sd.y)*140.)*exp(-abs(sd.x)*1.4)*.7;
+   float hr=abs(sl-.28);o+=vec3(1.,.35,.2)*smoothstep(.018,0.,hr)*.08+vec3(.3,1.,.5)*smoothstep(.018,0.,abs(sl-.3))*.06+vec3(.3,.45,1.)*smoothstep(.02,0.,abs(sl-.322))*.07;
+   vec2 g=.5-p;
+   for(int i=0;i<8;i++){float fi=float(i);float t=-.35+fi*.36+fract(fi*.37)*.2;vec2 gp=p+g*(1.+t);vec2 q=uv-gp;q.x*=aspect;
+    float rr=.012+fract(fi*.61)*.07;float ring=mod(fi,3.)==0.?smoothstep(rr*1.05,rr,length(q))*smoothstep(rr*.7,rr*.95,length(q)):smoothstep(rr,rr*.4,length(q));
+    vec3 gc=.5+.5*cos(6.28*(fi*.17+vec3(0.,.33,.67)));o+=gc*ring*(.07+.05*fract(fi*.91));}
+   return o*k;}
+  float L(vec2 uv){return log(1.+dot(texture2D(tDiffuse,uv).rgb,vec3(.3,.59,.11))*3.);}
+  vec3 brightG(vec2 uv){vec3 c=texture2D(tDiffuse,uv).rgb;float l=dot(c,vec3(.3,.59,.11));return c*smoothstep(1.,2.6,l);}
   void main(){vec2 d=vUv-.5;float r2=dot(d,d);
    // chromatic aberration grows toward the edges, sampled along the radius for a smooth fringe
    vec3 c=vec3(0.);vec3 wsum=vec3(0.);
    for(int i=0;i<6;i++){float t=float(i)/5.;vec2 o=d*ca*(.35+r2*3.)*(t-.5)*2.;vec3 w=vec3(1.-t,1.-abs(t-.5)*2.,t);c+=texture2D(tDiffuse,vUv+o).rgb*w;wsum+=w;}
    c/=wsum;
+   // ink outlines: Sobel edges on log luminance darken the silhouettes and creases
+   {vec2 e=px*1.3;float tl=L(vUv+vec2(-e.x,e.y)),t=L(vUv+vec2(0.,e.y)),tr=L(vUv+e),l=L(vUv-vec2(e.x,0.)),r=L(vUv+vec2(e.x,0.)),bl=L(vUv-e),b=L(vUv-vec2(0.,e.y)),br=L(vUv+vec2(e.x,-e.y));
+    float gx=tr+2.*r+br-tl-2.*l-bl,gy=tl+2.*t+tr-bl-2.*b-br;float edge=smoothstep(.22,.6,sqrt(gx*gx+gy*gy));c*=1.-edge*ink;}
    // light shafts: march toward the sun through bright pixels
    if(sunVis>.001){vec2 dl=(vUv-sunUV)/40.;vec2 uv=vUv;float dec=1.;vec3 acc=vec3(0.);float j=hash(vUv+fract(time))*.9;uv-=dl*j;
     for(int i=0;i<40;i++){uv-=dl;acc+=bright(uv)*dec;dec*=.955;}
-    c+=acc/40.*rayCol*sunVis*1.6;
-    // lens flare: ghosts mirrored through the centre, a halo ring and a horizontal anamorphic streak
-    vec2 sd=vUv-sunUV;sd.x*=aspect;float sl=length(sd);
-    vec2 g=-(sunUV-.5);vec3 fl=vec3(0.);
-    for(int i=0;i<4;i++){float k=float(i);vec2 gp=.5+g*(.4+k*.42);vec2 q=vUv-gp;q.x*=aspect;float rr=.018+k*.022;fl+=vec3(.6+.2*k,.7,1.-.15*k)*smoothstep(rr,rr*.55,length(q))*(.09-.015*k);}
-    vec2 hq=vUv-.5-(sunUV-.5)*.0;vec2 hd=vUv-sunUV;hd.x*=aspect;float hl=length(hd);fl+=vec3(.5,.7,1.)*smoothstep(.03,0.,abs(hl-.32))*.06;
-    fl+=vec3(.55,.7,1.)*exp(-abs(sd.y)*90.)*exp(-abs(sd.x)*2.2)*.35;
-    fl+=rayCol*exp(-sl*9.)*.35;
-    c+=fl*sunVis;}
+    c+=acc/40.*rayCol*sunVis*1.6;}
+
+   c+=flare(vUv,sunUV,sunVis,rayCol*1.2+vec3(.1));
+   for(int i=0;i<4;i++)c+=flare(vUv,fl[i].xy,fl[i].z,flc[i]);
+   // ghosts and a halo from every bright light in frame, mirrored through the lens centre with colour fringing
+   if(ghost>0.){vec2 gu=1.-vUv;vec2 gv=(vec2(.5)-gu);vec3 gs=vec3(0.);
+    for(int i=0;i<5;i++){vec2 o=fract(gu+gv*float(i)*.42);float w=pow(1.-length(vec2(.5)-o)/.707,6.);
+     gs+=vec3(brightG(o+gv*.012).r,brightG(o).g,brightG(o-gv*.012).b)*w;}
+    vec2 hv=normalize(gv+1e-5)*.42;float hw=pow(1.-length(vec2(.5)-fract(gu+hv))/.707,5.);gs+=brightG(fract(gu+hv))*hw*vec3(.8,.9,1.2);
+    c+=gs*ghost*.35;}
    c+=haze;
    c=aces(c*exposure);c=pow(c,vec3(1./2.2));
-   // warm halation on highlights, slight lift in the blacks for a filmic, hazy feel
-   c+=vec3(.05,.02,0.)*smoothstep(.7,1.,dot(c,vec3(.33)));
-   c=c*.96+.025;
-   c*=1.-vig*r2*2.2;
-   float n=hash(vUv*(fract(time)+1.));c+=(n-.5)*.04;
+   // dramatic cinematic wash: muted colour, teal shadows, amber highlights, a strong S-curve and crushed, lifted blacks
+   float lum=dot(c,vec3(.2126,.7152,.0722));
+   c=mix(vec3(lum),c,.78);
+   c+=vec3(-.03,.035,.07)*(1.-smoothstep(0.,.55,lum))+vec3(.09,.035,-.06)*smoothstep(.45,1.,lum);
+   c=mix(c,c*c*(3.-2.*c),.55);
+   c+=vec3(.06,.025,0.)*smoothstep(.75,1.,lum);
+   c=c*.92+vec3(.03,.035,.045);
+   c*=1.-vig*r2*2.6;
+   // heavy film grain: coarse, animated, strongest in the mid-tones, with a little colour in it
+   vec2 gp=floor(gl_FragCoord.xy/1.6);float ft=floor(time*24.);
+   float gn=hash(gp+ft*13.1)+hash(gp*1.7+ft*7.3)-1.;vec3 gc=vec3(hash(gp+ft+.1),hash(gp+ft+.2),hash(gp+ft+.3))-.5;
+   c+=(gn*.11+gc*.035)*(.45+lum*(1.-lum)*2.2);
    gl_FragColor=vec4(c,1.);}`
 };
 if (THREE.EffectComposer && THREE.UnrealBloomPass && THREE.ShaderPass) {
@@ -321,9 +346,9 @@ function setEnv(a, b = a, k = 0) {
   m('top', skyU.top.value); m('mid', skyU.mid.value); m('bot', skyU.bot.value); m('sunCol', skyU.sunCol.value);
   skyU.sunI.value = lerp(a.sunI, b.sunI, k); skyU.sunSize.value = lerp(a.sunSize, b.sunSize, k);
   m('fog', scene.fog.color); scene.fog.density = lerp(a.fogD, b.fogD, k);
-  m('hs', hemi.color); m('hg', hemi.groundColor); hemi.intensity = lerp(a.hi, b.hi, k);
-  m('lc', sun.color); sun.intensity = lerp(a.li, b.li, k);
-  m('rc', rim.color); rim.intensity = lerp(a.ri, b.ri, k);
+  m('hs', hemi.color); m('hg', hemi.groundColor); hemi.intensity = lerp(a.hi, b.hi, k) * .55;
+  m('lc', sun.color); sun.intensity = lerp(a.li, b.li, k) * 1.45;
+  m('rc', rim.color); rim.intensity = lerp(a.ri, b.ri, k) * 2.4;
   starMat.opacity = lerp(a.stars, b.stars, k);
   if (grade) grade.uniforms.exposure.value = lerp(a.exp, b.exp, k); else renderer.toneMappingExposure = lerp(a.exp, b.exp, k);
   if (bloom) bloom.strength = lerp(a.bloom, b.bloom, k);
@@ -333,6 +358,9 @@ function setEnv(a, b = a, k = 0) {
   if (grade) { m('sunCol', grade.uniforms.rayCol.value); grade.uniforms.haze.value.copy(a.fog).lerp(b.fog, k).multiplyScalar(lerp(a.hz || .02, b.hz || .02, k)); }
 }
 const ATM = { rays: 0 };
+// extra light sources that throw lens flares, each checked every frame
+const _fp = new THREE.Vector3(), FLARES = [];
+const FLC = { warm: new THREE.Color(1, .7, .4), cold: new THREE.Color(.6, .75, 1.3), fire: new THREE.Color(1.3, .55, .2), bolt: new THREE.Color(.8, .85, 1.5), red: new THREE.Color(1.2, .25, .2) };
 function setSun(x, y, z) { skyU.sunDir.value.set(x, y, z).normalize(); }
 
 /* ============================== textures ============================== */
@@ -595,6 +623,9 @@ function makeBird() {
   const bodyGeo = loft(bodySt, 180, 64, { irSide: true });
   const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat); bodyMesh.frustumCulled = false;
   body.add(bodyMesh); B.mats.push(bodyMat);
+  { const inkM = new THREE.MeshBasicMaterial({ color: C('#0b0a12'), side: THREE.BackSide, fog: false });
+    inkM.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed += normal * (.017 + .004 * smoothstep(.0, .3, position.z));'); };
+    const hull = new THREE.Mesh(bodyGeo, inkM); hull.frustumCulled = false; hull.castShadow = false; body.add(hull); B.ink = hull; }
   const SHELLS = 9, FLUFF = .02;
   for (let i = 1; i <= SHELLS; i++) {
     const h = i / SHELLS;
@@ -1135,14 +1166,26 @@ for (const g of [dawn, city]) g.traverse(o => { if (o.isMesh) o.receiveShadow = 
 function cityZ(lt) { return 92 * easeOut(lt / 9); }
 function cityY(lt) { return -14 * (1 - easeOut(lt / 9)); }
 
+FLARES.push(
+  add => { if (dawn.visible) { add(_fp.set(1.7, .4, .99).applyMatrix4(dawn.matrixWorld), .45, FLC.warm); } },
+  add => { if (storm.visible && flashV > .05) { const a = bolt.geometry.attributes.position; if (a && a.count) { _fp.fromBufferAttribute(a, a.count - 1); add(_fp, clamp(flashV, 0, 1.2) * 1.3, FLC.bolt); add(_fp.fromBufferAttribute(a, 0), clamp(flashV, 0, 1) * .6, FLC.bolt); } } },
+  add => { if (space.visible || curCh === 4 || curCh === 5) { if (pose.glow > .1 || pose.fire > .05) { bird.root.getWorldPosition(_fp); _fp.y += .1; add(_fp, Math.max(pose.glow * .45, pose.fire * 1.1), pose.fire > .05 ? FLC.fire : FLC.warm); } } },
+  add => { if (city.visible) { add(_fp.set(0, 1.1, -94).applyMatrix4(city.matrixWorld), .7, FLC.warm); for (const m of planes) if (m.visible) add(m.getWorldPosition(_fp), .5, FLC.red); } }
+);
+
 /* ============================== chapter list ============================== */
 const look = new THREE.Vector3();
 let fovNow = 40, shake = 0, shotKey = '';
+const CAMK = [1.4, 1.7, 1.6, 1.7, 1.6, 1.6, 1.35];
 function runShots(lt, shots) {
   let s = shots[shots.length - 1];
   for (const x of shots) if (lt < x[1]) { s = x; break; }
   const k = ease(clamp((lt - s[0]) / (s[1] - s[0]), 0, 1));
   camera.position.set(lerp(s[2][0], s[3][0], k), lerp(s[2][1], s[3][1], k), lerp(s[2][2], s[3][2], k));
+  // pull back from the bird along the line of sight, so it sits smaller in a wider frame
+  const ck = CAMK[curCh] || 1.5, bp = bird.root.position;
+  camera.position.sub(bp).multiplyScalar(ck).add(bp);
+  if (curCh === 0) { camera.position.z = Math.min(camera.position.z, .9); if (camera.position.z > -.6 && camera.position.y < -.22) camera.position.y = -.22; }
   look.set(s[4][0], s[4][1], s[4][2]);
   fovNow = s[5] || 40;
   const key = s[0] + ':' + s[1];
@@ -1452,7 +1495,7 @@ const clock = new THREE.Clock();
 const now = () => A.ctx ? A.ctx.currentTime : performance.now() / 1000;
 function resize() {
   const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
-  if (composer) { composer.setSize(w, h); bloom.resolution.set(w / 2, h / 2); }
+  if (composer) { composer.setSize(w, h); bloom.resolution.set(w / 2, h / 2); grade.uniforms.px.value.set(1 / (w * PR), 1 / (h * PR)); }
   applyView();
 }
 function applyView() {
@@ -1475,7 +1518,7 @@ function idleScene(dt) {
   const k = Math.floor(T / 1.4) % 7; pose.headYaw = [0, .5, .5, -.4, 0, .2, -.6][k] * .9; pose.headPitch = k === 4 ? .25 : -.08;
   if (idleFlutter > 0) { idleFlutter -= dt; pose.fold = .3; pose.flap = 1; pose.freq = 9; pose.amp = .7; pose.flapVol = .6; pose.tail = 1; pose.y = .04 * Math.sin(T * 20); }
   const a = Math.sin(T * .12) * .35;
-  camera.position.set(Math.sin(.75 + a) * 3.4, .35 + Math.sin(T * .2) * .05, -Math.cos(.75 + a) * 3.4);
+  camera.position.set(Math.sin(.75 + a) * 4.3, .42 + Math.sin(T * .2) * .05, -Math.cos(.75 + a) * 4.3);
   look.set(0, .05, 0); fovNow = 30;
 }
 let idleFlutter = 0;
@@ -1502,7 +1545,7 @@ function frame() {
   camera.lookAt(look.x + bird.root.position.x * .3, look.y + bird.root.position.y, look.z);
   sky.position.copy(camera.position); stars.position.copy(camera.position); backdrop.position.copy(camera.position);
   sun.position.copy(skyU.sunDir.value).multiplyScalar(8).add(bird.root.position);
-  rim.position.set(-skyU.sunDir.value.x * 20, 8, 20);
+  camera.getWorldDirection(tmpVg); rim.position.copy(bird.root.position).addScaledVector(tmpVg, 20).add(_fp.set(-skyU.sunDir.value.x * 6, 7, 0));
   skyU.stime.value = T; moteU.time.value = T; moteU.cam.value.copy(camera.position); moteU.px.value = renderer.getPixelRatio() * innerHeight / 900;
   if (grade) {
     grade.uniforms.time.value = T; grade.uniforms.aspect.value = camera.aspect;
@@ -1511,6 +1554,10 @@ function frame() {
     const onScr = 1 - sm(.9, 1.5, Math.max(Math.abs(tmpV.x), Math.abs(tmpV.y)));
     grade.uniforms.sunUV.value.set(tmpV.x * .5 + .5, tmpV.y * .5 + .5);
     grade.uniforms.sunVis.value = facing > 0 ? ATM.rays * onScr * sm(0, .3, facing) * Math.min(1, skyU.sunI.value) : 0;
+    let fi = 0; const FL = grade.uniforms.fl.value, FC = grade.uniforms.flc.value;
+    const addFlare = (pos, k, col) => { if (fi > 3 || k < .01) return; tmpV.copy(pos).project(camera); if (tmpV.z > 1 || Math.abs(tmpV.x) > 1.3 || Math.abs(tmpV.y) > 1.3) return; FL[fi].set(tmpV.x * .5 + .5, tmpV.y * .5 + .5, k); FC[fi].copy(col); fi++; };
+    for (const f of FLARES) f(addFlare);
+    for (; fi < 4; fi++) FL[fi].z = 0;
   }
   if (composer) composer.render(); else renderer.render(scene, camera);
 }
