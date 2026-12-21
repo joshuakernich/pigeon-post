@@ -745,7 +745,7 @@ function makeBird() {
     g.setIndex(sheetIdx); g.computeVertexNormals();
     const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; body.add(m);
     const hull = new THREE.Mesh(g, sheetInk); hull.frustumCulled = false; hull.castShadow = false; body.add(hull);
-    return { m, g, rest, fold, wt, side };
+    return { m, g, rest, fold, wt, side, ns: NS };
   };
   B.sheetOrg = ORG;
 
@@ -859,7 +859,6 @@ function makeBird() {
         const ln = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color: C('#e8cf9c'), dashSize: .006, gapSize: .005 })); ln.computeLineDistances(); body.add(ln); }
       return m; };
     strapBand(-.255, .65, .046);   // over the shoulders and round the breast, at the base of the neck
-    strapBand(.075, .05, .05);     // round the waist, under the pack
     // the letter rides in the top of the pack, its capped ends showing
     B.scroll.parent.remove(B.scroll); pack.add(B.scroll); B.scroll.position.set(0, .042, .042); B.scroll.rotation.set(0, 0, Math.PI / 2); B.scroll.scale.setScalar(.85);
   }
@@ -914,6 +913,15 @@ function updateSheet(w, f) {
     pa[k] = lerp(ox, F[k], ff); pa[k + 1] = lerp(oy, F[k + 1], ff); pa[k + 2] = lerp(oz, F[k + 2], ff);
   }
   S.g.attributes.position.needsUpdate = true; S.g.computeVertexNormals();
+  if (S.band) { const { g, COLS } = S.band, bp = g.attributes.position.array, NSb = S.ns, R1 = NSb + 1;
+    for (let j = 0; j < COLS.length; j++) { const a = Math.floor(COLS[j]), t = COLS[j] - a;
+      // centre of this slice of the wing, to push the strap outward from
+      let cx = 0, cy = 0, cz = 0; for (let b = 0; b <= NSb; b++) { const k = ((a * R1) + b) * 3; cx += pa[k]; cy += pa[k + 1]; cz += pa[k + 2]; } cx /= R1; cy /= R1; cz /= R1;
+      for (let b = 0; b <= NSb; b++) { const k0 = (a * R1 + b) * 3, k1 = ((a + 1) * R1 + b) * 3;
+        let x = lerp(pa[k0], pa[k1], t), y = lerp(pa[k0 + 1], pa[k1 + 1], t), z = lerp(pa[k0 + 2], pa[k1 + 2], t);
+        _v.set(x - cx, y - cy, z - cz); const l = _v.length() || 1; const push = (j === 0 || j === 3) ? .0045 : .006; x += _v.x / l * push; y += _v.y / l * push; z += _v.z / l * push;
+        bp.set([x, y, z], (b * COLS.length + j) * 3); } }
+    g.attributes.position.needsUpdate = true; g.computeVertexNormals(); }
 }
 const SEG_FOLD = { sh: -1.5, el: 2.95, wr: -2.9 };
 const POSE0 = { fold: 0, flap: 1, freq: 5, amp: 1, dihedral: .1, legs: 0, tail: 0, tailPitch: 0, headYaw: 0, headPitch: 0, glow: 0, pitch: 0, roll: 0, yaw: 0, x: 0, y: 0, crouch: 0, fire: 0, flapVol: .5 };
