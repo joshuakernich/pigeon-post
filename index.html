@@ -330,7 +330,7 @@ const planetTex = tex(cv(512, 256, (g, w, h) => {
 // feather textures: barbs, shaft, pigeon markings (tip of the feather is at the top of the canvas)
 function featherCanvas(kind) {
   return cv(128, 512, (g, w, h) => {
-    const base = { p: '#788196', s: '#848da1', g: '#8c95a8', c: '#939cae', m: '#8a8fa4', t: '#6b7385', a: '#5d6578' }[kind];
+    const base = { p: '#788196', s: '#848da1', g: '#868fa2', c: '#8a93a6', m: '#80899c', t: '#6b7385', a: '#5d6578' }[kind];
     g.fillStyle = base; g.fillRect(0, 0, w, h);
     const lift = g.createLinearGradient(0, 0, 0, h); lift.addColorStop(0, 'rgba(255,255,255,0)'); lift.addColorStop(1, 'rgba(255,255,255,.14)');
     g.fillStyle = lift; g.fillRect(0, 0, w, h);
@@ -374,15 +374,16 @@ const bodyFeatherTex = tex(cv(256, 256, (g, w, h) => {
 }), true, [1, 1]);
 bodyFeatherTex.wrapS = bodyFeatherTex.wrapT = THREE.RepeatWrapping;
 
-function featherGeo() {
-  const s = new THREE.Shape();
-  s.moveTo(-.018, 0); s.bezierCurveTo(-.1, .2, -.11, .78, -.035, 1); s.quadraticCurveTo(.015, 1.04, .055, .96); s.bezierCurveTo(.095, .72, .075, .2, .018, 0); s.lineTo(-.018, 0);
+function featherGeo(covert) {
+  const s = new THREE.Shape(), W = covert ? .17 : .11;
+  if (covert) { s.moveTo(-.05, 0); s.bezierCurveTo(-.17, .28, -.15, .84, 0, 1); s.bezierCurveTo(.15, .84, .17, .28, .05, 0); s.lineTo(-.05, 0); }
+  else { s.moveTo(-.018, 0); s.bezierCurveTo(-.1, .2, -.11, .78, -.035, 1); s.quadraticCurveTo(.015, 1.04, .055, .96); s.bezierCurveTo(.095, .72, .075, .2, .018, 0); s.lineTo(-.018, 0); }
   const g = new THREE.ShapeGeometry(s, 20);
   const p = g.attributes.position, uv = g.attributes.uv;
-  for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + .11) / .22, p.getY(i));
+  for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + W) / (2 * W), p.getY(i));
   g.rotateX(Math.PI / 2);
   // camber along the length, a V across the shaft, and a slight twist toward the tip
-  for (let i = 0; i < p.count; i++) { const z = p.getZ(i), x = p.getX(i); p.setY(i, -.06 * z * z - Math.abs(x) * .18 + x * z * .12); }
+  for (let i = 0; i < p.count; i++) { const z = p.getZ(i), x = p.getX(i); p.setY(i, covert ? -.045 * z * z - Math.abs(x) * .07 : -.06 * z * z - Math.abs(x) * .18 + x * z * .12); }
   g.computeVertexNormals();
   return g;
 }
@@ -440,20 +441,67 @@ function iridMat(opt) {
   return m;
 }
 
+// one painted surface for the wing coverts. u runs shoulder to wingtip; v runs: bottom-surface trailing edge (top of canvas)
+// to the leading edge (middle) to the top-surface trailing edge (bottom of canvas)
+const covertTex = tex(cv(1024, 512, (g, W, H) => {
+  const top0 = H * .56, top1 = H, bot0 = H * .44;
+  // underwing lining: pale, soft little feathers
+  g.fillStyle = '#aab0bc'; g.fillRect(0, 0, W, bot0);
+  for (let r = 0; r < 14; r++) for (let c = -1; c < 50; c++) { const x = c * 22 + (r % 2) * 11, y = bot0 - r * 16; g.fillStyle = `rgba(${R() < .5 ? '255,255,255' : '120,128,145'},.12)`; g.beginPath(); g.ellipse(x, y - 8, 11, 9, 0, Math.PI, TAU); g.fill(); }
+  const lg = g.createLinearGradient(0, bot0 * .55, 0, bot0); lg.addColorStop(0, 'rgba(110,118,136,0)'); lg.addColorStop(1, 'rgba(110,118,136,.55)'); g.fillStyle = lg; g.fillRect(0, 0, W, bot0);
+  // rounded leading edge
+  g.fillStyle = '#687185'; g.fillRect(0, bot0, W, top0 - bot0);
+  // upper coverts: rows from trailing (drawn first) to leading, each row overlapping the one behind
+  g.fillStyle = '#8a93a5'; g.fillRect(0, top0, W, top1 - top0);
+  const rows = [
+    { a0: .5, a1: 1.0, w: 46, base: [138, 147, 165], bar: true },
+    { a0: .3, a1: .58, w: 34, base: [143, 151, 168] },
+    { a0: .13, a1: .36, w: 25, base: [134, 142, 159] },
+    { a0: 0, a1: .18, w: 16, base: [112, 120, 137] }
+  ];
+  for (const rw of rows) {
+    const y0 = top0 + rw.a0 * (top1 - top0), y1 = top0 + rw.a1 * (top1 - top0), eh = rw.w * .55;
+    for (let k = 0, x = -rw.w; x < W + rw.w; k++, x += rw.w * .78) {
+      const xx = x + (k % 2) * rw.w * .2, u = xx / W, hand = sm(.78, .86, u);
+      const jit = (R() - .5) * 10, yb = y1 + jit;
+      const shade = .92 + R() * .12, br = rw.base.map(v => Math.round(lerp(v, v * .72, hand) * shade));
+      const path = () => { g.beginPath(); g.moveTo(xx - rw.w / 2, y0 - 4); g.lineTo(xx - rw.w / 2, yb - eh); g.ellipse(xx, yb - eh, rw.w / 2, eh, 0, Math.PI, 0, true); g.lineTo(xx + rw.w / 2, y0 - 4); g.closePath(); };
+      g.save(); path(); g.clip();
+      const gr = g.createLinearGradient(xx - rw.w / 2, 0, xx + rw.w / 2, 0);
+      gr.addColorStop(0, `rgb(${br.map(v => v * .86 | 0)})`); gr.addColorStop(.45, `rgb(${br})`); gr.addColorStop(1, `rgb(${br.map(v => v * .9 | 0)})`);
+      g.fillStyle = gr; g.fillRect(xx - rw.w, y0 - 10, rw.w * 2, yb - y0 + 20);
+      if (rw.bar && u > .36 && u < .82) { const bh = (yb - y0) * .34; g.fillStyle = 'rgba(24,26,31,.94)'; g.fillRect(xx - rw.w, yb - bh, rw.w * 2, bh + 4); }
+      g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 1;
+      for (let b = y0; b < yb; b += 3) { g.beginPath(); g.moveTo(xx, b + 8); g.lineTo(xx - rw.w / 2, b); g.moveTo(xx, b + 8); g.lineTo(xx + rw.w / 2, b); g.stroke(); }
+      g.strokeStyle = 'rgba(235,238,245,.35)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(xx, y0); g.lineTo(xx, yb - 3); g.stroke();
+      g.restore();
+      path(); g.strokeStyle = 'rgba(30,34,44,.4)'; g.lineWidth = 1.4; g.stroke();
+    }
+  }
+}));
+covertTex.anisotropy = 8;
+
 function makeBird() {
   const B = {};
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   B.root = root; B.body = body; B.phase = 0; B.prevC = 1;
   const FM = {};
-  for (const k of ['p', 's', 'g', 'c', 'm', 't', 'a']) FM[k] = new THREE.MeshStandardMaterial({ map: tex(featherCanvas(k)), side: THREE.DoubleSide, roughness: .72, metalness: 0, emissive: new THREE.Color(0) });
+  const featherMat = k => {
+    const m = new THREE.MeshStandardMaterial({ map: tex(featherCanvas(k)), side: THREE.DoubleSide, roughness: .72, metalness: 0, emissive: new THREE.Color(0) });
+    // a feather's front face is its underside: paler and plainer there, like a real underwing
+    m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n if (gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.34,.36,.41) + diffuseColor.rgb * .25, .3);'); };
+    return m;
+  };
+  for (const k of ['p', 's', 'g', 'c', 'm', 't', 'a']) FM[k] = featherMat(k);
   B.FM = FM; B.mats = Object.values(FM);
-  const FG = featherGeo();
+  const FG = featherGeo(), CG = featherGeo(true);
   const feather = (parent, kind, x, y, z, ang, len, wid, droop = 0) => {
-    const m = new THREE.Mesh(FG, FM[kind]); m.position.set(x, y, z); m.rotation.set(droop, ang, 0, 'YXZ'); m.scale.set(wid, 1, len); parent.add(m); return m;
+    const cov = 'cgm'.includes(kind);
+    const m = new THREE.Mesh(cov ? CG : FG, FM[kind]); m.position.set(x, y, z); m.rotation.set(droop, ang, 0, 'YXZ'); m.scale.set(cov ? wid * .72 : wid, 1, len); parent.add(m); return m;
   };
 
-  // body and neck: one smooth lofted surface
-  const BACK = '#6c768a', RUMP = '#a2aab8', CHEST = '#7d7187', BELLY = '#687187', NECKT = '#5e6878';
+  // body, neck and head: one continuous lofted surface; the head end bends to turn the head
+  const BACK = '#6c768a', RUMP = '#a2aab8', CHEST = '#7d7187', BELLY = '#687187', NECKT = '#5e6878', HT = '#5e677b', HB = '#636c80';
   const bodySt = [
     { z: .53, y: .115, w: .008, ht: .006, hb: .006, top: '#59617a', bot: '#59617a' },
     { z: .47, y: .105, w: .07, ht: .042, hb: .038, top: '#5c6478', bot: '#5f677a' },
@@ -464,83 +512,114 @@ function makeBird() {
     { z: -.28, y: .095, w: .18, ht: .12, hb: .16, top: NECKT, bot: CHEST, ir: .25 },
     { z: -.37, y: .175, w: .127, ht: .092, hb: .112, top: NECKT, bot: NECKT, ir: .8 },
     { z: -.43, y: .25, w: .097, ht: .076, hb: .082, top: NECKT, bot: NECKT, ir: 1 },
-    { z: -.47, y: .305, w: .086, ht: .07, hb: .07, top: '#5f697c', bot: '#5f697c', ir: .7 },
-    { z: -.49, y: .335, w: .04, ht: .035, hb: .035, top: '#5f697c', bot: '#5f697c', ir: .3 }
+    { z: -.468, y: .3, w: .085, ht: .074, hb: .068, top: NECKT, bot: NECKT, ir: .75 },
+    { z: -.505, y: .336, w: .092, ht: .088, hb: .07, top: HT, bot: HB, ir: .2 },
+    { z: -.552, y: .342, w: .095, ht: .091, hb: .066, top: HT, bot: HB },
+    { z: -.6, y: .336, w: .083, ht: .078, hb: .056, top: HT, bot: HB },
+    { z: -.636, y: .326, w: .06, ht: .055, hb: .04, top: HT, bot: HB },
+    { z: -.656, y: .316, w: .034, ht: .03, hb: .024, top: HT, bot: HB },
+    { z: -.666, y: .311, w: .01, ht: .01, hb: .008, top: HT, bot: HB }
   ];
-  const bodyTex = bodyFeatherTex.clone(); bodyTex.needsUpdate = true; bodyTex.repeat.set(14, 11);
-  const bodyMat = iridMat({ map: bodyTex, roughness: .82 });
-  const bodyMesh = new THREE.Mesh(loft(bodySt, 120, 64, { irSide: true }), bodyMat);
+  const bodyTex = bodyFeatherTex.clone(); bodyTex.needsUpdate = true; bodyTex.repeat.set(14, 13);
+  const bodyMat = iridMat({ map: bodyTex, roughness: .8 });
+  const bodyGeo = loft(bodySt, 180, 64, { irSide: true });
+  const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat); bodyMesh.frustumCulled = false;
   body.add(bodyMesh); B.mats.push(bodyMat);
-
-  // head: its own loft so it can turn; it overlaps the neck
-  const head = new THREE.Group(); head.position.set(0, .3, -.46); body.add(head); B.head = head;
-  const HT = '#5e677b', HB = '#636c80';
-  const headSt = [
-    { z: .035, y: .0, w: .02, ht: .02, hb: .02, top: HT, bot: HB, ir: .5 },
-    { z: .005, y: .02, w: .077, ht: .07, hb: .062, top: HT, bot: HB, ir: .45 },
-    { z: -.05, y: .036, w: .096, ht: .094, hb: .072, top: HT, bot: HB },
-    { z: -.1, y: .04, w: .094, ht: .09, hb: .066, top: HT, bot: HB },
-    { z: -.148, y: .03, w: .07, ht: .064, hb: .046, top: HT, bot: HB },
-    { z: -.183, y: .016, w: .04, ht: .034, hb: .028, top: HT, bot: HB },
-    { z: -.198, y: .01, w: .012, ht: .012, hb: .01, top: HT, bot: HB }
-  ];
-  const headTex = bodyFeatherTex.clone(); headTex.needsUpdate = true; headTex.repeat.set(9, 4);
-  const headMat = iridMat({ map: headTex, roughness: .75 });
-  head.add(new THREE.Mesh(loft(headSt, 60, 48), headMat)); B.mats.push(headMat);
+  const head = new THREE.Group(); head.position.set(0, .3, -.45); body.add(head); B.head = head;
+  { const P0 = bodyGeo.attributes.position.array.slice(), N0 = bodyGeo.attributes.normal.array.slice(), HW = [];
+    for (let i = 0; i < P0.length / 3; i++) { const w = sm(-.385, -.5, P0[i * 3 + 2]); if (w > 0) HW.push(i, w); }
+    B.neck = { g: bodyGeo, P0, N0, HW, yaw: 0, pitch: 0 }; }
   // beak with a slight downward hook, and the powdery white cere
   const beakSt = [
-    { z: -.176, y: .006, w: .021, ht: .017, hb: .014, top: '#3a3335', bot: '#2c2628' },
-    { z: -.215, y: .0, w: .016, ht: .013, hb: .01, top: '#3a3335', bot: '#2c2628' },
-    { z: -.252, y: -.006, w: .0095, ht: .0085, hb: .006, top: '#463d40', bot: '#2c2628' },
-    { z: -.278, y: -.014, w: .003, ht: .003, hb: .002, top: '#544a4c', bot: '#3a3335' }
+    { z: -.194, y: .014, w: .021, ht: .017, hb: .014, top: '#3a3335', bot: '#2c2628' },
+    { z: -.232, y: .008, w: .016, ht: .013, hb: .01, top: '#3a3335', bot: '#2c2628' },
+    { z: -.268, y: .001, w: .0095, ht: .0085, hb: .006, top: '#463d40', bot: '#2c2628' },
+    { z: -.294, y: -.008, w: .003, ht: .003, hb: .002, top: '#544a4c', bot: '#3a3335' }
   ];
   const beak = new THREE.Mesh(loft(beakSt, 24, 20, { ex: 2 }), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .35 }));
   head.add(beak);
   const cereMat = std('#e9e3d8', .95);
-  for (const s of [-1, 1]) { const ce = new THREE.Mesh(new THREE.SphereGeometry(.014, 16, 12), cereMat); ce.scale.set(1, .7, 1.7); ce.position.set(.009 * s, .022, -.19); ce.rotation.y = -.15 * s; head.add(ce); }
-  // eyes: orange iris, black pupil, glossy cornea, grey-pink eye ring
-  const irisTex = tex(cv(64, 64, (g, w) => { const gr = g.createRadialGradient(w / 2, w / 2, 4, w / 2, w / 2, w / 2); gr.addColorStop(0, '#000'); gr.addColorStop(.32, '#000'); gr.addColorStop(.36, '#f7c24a'); gr.addColorStop(.6, '#ec7a1e'); gr.addColorStop(.92, '#c2410e'); gr.addColorStop(1, '#4a1a08'); g.fillStyle = gr; g.fillRect(0, 0, w, w); for (let i = 0; i < 40; i++) { const a = R() * TAU; g.strokeStyle = 'rgba(120,30,0,.35)'; g.beginPath(); g.moveTo(w / 2 + Math.cos(a) * 12, w / 2 + Math.sin(a) * 12); g.lineTo(w / 2 + Math.cos(a) * 30, w / 2 + Math.sin(a) * 30); g.stroke(); } }));
+  for (const s of [-1, 1]) { const ce = new THREE.Mesh(new THREE.SphereGeometry(.013, 16, 12), cereMat); ce.scale.set(1, .7, 1.7); ce.position.set(.009 * s, .029, -.205); ce.rotation.y = -.15 * s; head.add(ce); }
+  // small bright eyes set into the side of the head: orange iris, black pupil, glossy dome, a catchlight
+  const irisTex = tex(cv(64, 64, (g, w) => { const gr = g.createRadialGradient(w / 2, w / 2, 3, w / 2, w / 2, w / 2); gr.addColorStop(0, '#000'); gr.addColorStop(.34, '#000'); gr.addColorStop(.4, '#ffd060'); gr.addColorStop(.65, '#f27a18'); gr.addColorStop(.92, '#c63c0a'); gr.addColorStop(1, '#3a1206'); g.fillStyle = gr; g.fillRect(0, 0, w, w); }));
+  const irisMat = new THREE.MeshStandardMaterial({ map: irisTex, roughness: .3, emissive: C('#ff7a20'), emissiveMap: irisTex, emissiveIntensity: .35 });
+  const domeMat = new THREE.MeshPhysicalMaterial({ color: 0x111111, roughness: .02, clearcoat: 1, clearcoatRoughness: 0, transparent: true, opacity: .25 });
+  const ringMat = std('#7d6266', .7), glintMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 3, 3) });
   for (const s of [-1, 1]) {
-    const eg = new THREE.Group(); eg.position.set(.07 * s, .046, -.085); eg.rotation.y = s * (Math.PI / 2 - .35); head.add(eg);
-    const iris = new THREE.Mesh(new THREE.CircleGeometry(.021, 32), new THREE.MeshStandardMaterial({ map: irisTex, roughness: .4, emissive: C('#3a1200'), emissiveIntensity: .4 })); iris.position.z = .006; eg.add(iris);
-    const cornea = new THREE.Mesh(new THREE.SphereGeometry(.023, 24, 16, 0, TAU, 0, Math.PI / 2.6), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .02, clearcoat: 1, clearcoatRoughness: 0, transparent: true, opacity: .18 }));
-    cornea.rotation.x = Math.PI / 2; cornea.position.z = -.012; eg.add(cornea);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(.0235, .0055, 8, 28), std('#8a6a70', .7)); ring.position.z = .004; eg.add(ring);
+    const eg = new THREE.Group(); eg.position.set(.081 * s, .05, -.135); eg.rotation.y = s * (Math.PI / 2 + .28); head.add(eg);
+    const iris = new THREE.Mesh(new THREE.CircleGeometry(.0125, 28), irisMat); iris.position.z = .009; eg.add(iris);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(.0135, 20, 12, 0, TAU, 0, Math.PI / 2), domeMat); dome.rotation.x = Math.PI / 2; dome.position.z = .004; eg.add(dome);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.0138, .0032, 8, 24), ringMat); ring.position.z = .007; eg.add(ring);
+    const glint = new THREE.Mesh(new THREE.SphereGeometry(.0024, 8, 6), glintMat); glint.position.set(-.004 * s, .004, .0165); eg.add(glint);
   }
+
+  // the wing's covert surface: skinned to the three wing bones when open, wrapped onto the flank when folded
+  const bodyAt = z => { let i = 0; while (i < bodySt.length - 2 && bodySt[i + 1].z > z) i++; const A = bodySt[i], Bq = bodySt[i + 1], t = clamp((A.z - z) / (A.z - Bq.z), 0, 1); return { y: lerp(A.y, Bq.y, t), w: lerp(A.w, Bq.w, t), ht: lerp(A.ht, Bq.ht, t), hb: lerp(A.hb, Bq.hb, t) }; };
+  const sheetMat = new THREE.MeshStandardMaterial({ map: covertTex, roughness: .78, metalness: 0, side: THREE.DoubleSide, emissive: new THREE.Color(0) });
+  B.mats.push(sheetMat);
+  const NU = 44, NS = 30, ORG = [0, .34, .7];
+  const sheetIdx = []; for (let a = 0; a < NU; a++) for (let b = 0; b < NS; b++) { const i = a * (NS + 1) + b, j = i + NS + 1; sheetIdx.push(i, j, i + 1, j, j + 1, i + 1); }
+  const wingSheet = (side, mat) => {
+    const n = (NU + 1) * (NS + 1), rest = new Float32Array(n * 3), fold = new Float32Array(n * 3), wt = new Float32Array(n * 3), uv = new Float32Array(n * 2);
+    for (let a = 0; a <= NU; a++) for (let b = 0; b <= NS; b++) {
+      const i = a * (NS + 1) + b, u = a / NU, sv = b / NS, x = lerp(-.03, .9, u);
+      // cross-section: top surface (trailing to leading), rounded leading edge, bottom surface (leading to trailing)
+      let part, v, phi = 0;
+      if (sv < .44) { part = 0; v = 1 - sv / .44; } else if (sv < .56) { part = 1; v = 0; phi = (sv - .44) / .12; } else { part = 2; v = (sv - .56) / .44; }
+      // open shape in the wing root's rest frame
+      const zL = -.032 + .008 * Math.sin(u * Math.PI), zT = .238 + .014 * Math.sin(clamp(x / .7, 0, 1) * Math.PI) - .205 * sm(.7, .9, x);
+      const t = .024 * (1 - .65 * sm(.55, .9, x)), yT0 = .003 + t, yB0 = -.002 - .45 * t;
+      let px, py, pz = lerp(zL, zT, v);
+      if (part === 0) py = .003 + t * Math.pow(1 - v, 1.4);
+      else if (part === 2) py = -.002 - .45 * t * (1 - v);
+      else { const yc = (yT0 + yB0) / 2, r = (yT0 - yB0) / 2; py = yc + r * Math.cos(phi * Math.PI); pz = zL - r * .9 * Math.sin(phi * Math.PI); }
+      px = x;
+      rest.set([px, py, pz], i * 3);
+      const wel = sm(.3, .38, x) * (1 - sm(.66, .74, x)), wwr = sm(.66, .74, x); wt.set([1 - wel - wwr, wel, wwr], i * 3);
+      // folded: lie on the body's flank, a teardrop from the shoulder back to the rump
+      const fu = clamp(u, 0, 1), zf = lerp(-.215, .34, fu) + .1 * v + (part === 1 ? -.01 * Math.sin(phi * Math.PI) : 0);
+      const env = Math.pow(Math.sin(Math.PI * clamp(fu * 1.04 + .02, 0, 1)), .55);
+      const thL = 1.08 - .12 * env, thT = thL - 1.2 * env, th = lerp(thL, thT, v);
+      const bs = bodyAt(zf), c = Math.cos(th), sn = Math.sin(th), e = 2 / 2.3;
+      const X = bs.w * Math.pow(Math.abs(c), e), Y = bs.y + (sn > 0 ? bs.ht : bs.hb) * Math.sign(sn) * Math.pow(Math.abs(sn), e);
+      const nl = Math.hypot(c, sn);
+      const dTop = .007 + .022 * Math.pow(1 - v, 1.3) * env, dBot = .002;
+      const d = part === 0 ? dTop : part === 2 ? dBot : lerp(.007 + .022 * env, dBot, phi);
+      fold.set([(X + c / nl * d) * side, Y + sn / nl * d, zf], i * 3);
+      uv.set([u, sv], i * 2);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(rest.slice(), 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    g.setIndex(sheetIdx); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; body.add(m);
+    return { m, g, rest, fold, wt, side };
+  };
+  B.sheetOrg = ORG;
 
   // wings
   B.wf = []; B.mem = [];
-  const SEG = { sh: -1.38, el: 1.2, wr: -1.32 };   // cumulative joint yaw of each segment when folded
+  const SEG = { sh: -1.5, el: 1.45, wr: -1.45 };   // cumulative joint yaw of each segment when folded
   const wingFeather = (seg, parent, kind, x, y, z, ang, len, wid, droop, prim) => {
     const m = feather(parent, kind, x, y, z, ang, len, wid, droop);
     B.wf.push({ m, a: ang, fa: -SEG[seg] + (prim ? .05 - prim * .012 : .02), prim: !!prim });
     return m;
   };
-  const limbMat = std('#7d8699', .85);
+  const limbMat = std('#7a8396', .85);
   const limb = (parent, len, r0, r1) => { const g = new THREE.CylinderGeometry(r1, r0, len, 12, 1); g.rotateZ(-Math.PI / 2); g.translate(len / 2, 0, 0); const m = new THREE.Mesh(g, limbMat); m.scale.z = 1.8; parent.add(m); return m; };
   B.mats.push(limbMat);
   const wing = s => {
     const w = {}; const r0 = new THREE.Group(); r0.position.set(.15 * s, .13, -.12); if (s < 0) r0.scale.x = -1; body.add(r0); w.root = r0; w.side = s;
-    const sh = new THREE.Group(); r0.add(sh); limb(sh, .34, .03, .024);
-    const el = new THREE.Group(); el.position.x = .34; sh.add(el); limb(el, .36, .024, .017);
-    const wr = new THREE.Group(); wr.position.x = .36; el.add(wr); limb(wr, .2, .017, .008);
+    const sh = new THREE.Group(); r0.add(sh);
+    const el = new THREE.Group(); el.position.x = .34; sh.add(el);
+    const wr = new THREE.Group(); wr.position.x = .36; el.add(wr);
     // flight feathers
     for (let i = 0; i < 10; i++) { const k = i / 9; wingFeather('wr', wr, 'p', .015 + k * .175, -.004 * i, .004, .1 + k * 1.22, .5 + .23 * k - (i === 9 ? .07 : 0), .74 - k * .12, .05, i + 1); }
     for (let i = 0; i < 11; i++) wingFeather('el', el, 's', .35 - i * .033, .0012 * i, 0, .08 - i * .012, .44 - i * .006, .86, .03);
     for (let i = 0; i < 5; i++) wingFeather('sh', sh, 's', .3 - i * .062, .004, 0, -.05 - i * .08, .38 - i * .025, .9, .03);
     // coverts, in overlapping rows toward the leading edge
-    for (let i = 0; i < 7; i++) wingFeather('wr', wr, 'c', .015 + i * .028, .014, -.006, .14 + i * .16, .23, .95, .02, i + 1);
-    for (let i = 0; i < 11; i++) wingFeather('el', el, 'g', .35 - i * .033, .014, -.012, .05 - i * .01, .24, .98, .02);
-    for (let i = 0; i < 12; i++) wingFeather('el', el, 'c', .36 - i * .031, .025, -.035, .02, .15, 1.15, .01);
-    for (let i = 0; i < 12; i++) wingFeather('el', el, 'm', .36 - i * .031, .034, -.045, .02, .085, 1.2, .01);
-    for (let i = 0; i < 7; i++) wingFeather('sh', sh, 'c', .32 - i * .047, .017, -.03, -.1, .23, 1.15, .01);
-    for (let i = 0; i < 7; i++) wingFeather('sh', sh, 'm', .31 - i * .046, .028, -.042, -.05, .13, 1.2, .01);
-    for (let i = 0; i < 3; i++) wingFeather('wr', wr, 'a', .0, .02 + i * .003, -.02, -1.9 - i * .25, .09 - i * .012, .9, 0);
-    // underlying membranes close the gaps
-    const mem = (parent, pts) => { const sp = new THREE.Shape(); sp.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) sp.lineTo(pts[i], pts[i + 1]); const g = new THREE.ShapeGeometry(sp); g.rotateX(Math.PI / 2); const m = new THREE.Mesh(g, FM.c); m.position.y = -.003; parent.add(m); B.mem.push(m); };
-    mem(sh, [0, -.03, .34, -.03, .34, .3, 0, .26]);
-    mem(el, [0, -.03, .36, -.025, .36, .36, 0, .36]);
-    mem(wr, [0, -.02, .2, -.012, .3, .14, .1, .3, 0, .36]);
+    for (let i = 0; i < 3; i++) wingFeather('wr', wr, 'a', .005, .02 + i * .002, -.034, -1.95 - i * .2, .085 - i * .012, .7, .08);
+    w.sheet = wingSheet(s, sheetMat);
     w.sh = sh; w.el = el; w.wr = wr; w.tip = new THREE.Object3D(); w.tip.position.set(.85, 0, .2); wr.add(w.tip);
     return w;
   };
@@ -606,7 +685,24 @@ Object.assign(sun.shadow.camera, { left: -1.7, right: 1.7, top: 1.7, bottom: -1.
 sun.shadow.camera.updateProjectionMatrix();
 sun.shadow.bias = -.0004; sun.shadow.normalBias = .012; sun.shadow.radius = 3;
 
-const SEG_FOLD = { sh: -1.38, el: 2.58, wr: -2.52 };
+const _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
+const _m1 = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _m3 = new THREE.Matrix4(), _v3 = new THREE.Vector3();
+function updateSheet(w, f) {
+  const S = w.sheet; if (!S) return;
+  w.root.updateMatrix(); w.sh.updateMatrix(); w.el.updateMatrix(); w.wr.updateMatrix();
+  _m1.multiplyMatrices(w.root.matrix, w.sh.matrix); _m2.multiplyMatrices(_m1, w.el.matrix); _m3.multiplyMatrices(_m2, w.wr.matrix);
+  const pa = S.g.attributes.position.array, R0 = S.rest, F = S.fold, W = S.wt, O = bird.sheetOrg, ff = f * f * (3 - 2 * f);
+  for (let i = 0, n = R0.length / 3; i < n; i++) {
+    const k = i * 3, x = R0[k], y = R0[k + 1], z = R0[k + 2];
+    let ox = 0, oy = 0, oz = 0;
+    if (W[k] > 0) { _v.set(x - O[0], y, z).applyMatrix4(_m1); ox += _v.x * W[k]; oy += _v.y * W[k]; oz += _v.z * W[k]; }
+    if (W[k + 1] > 0) { _v.set(x - O[1], y, z).applyMatrix4(_m2); ox += _v.x * W[k + 1]; oy += _v.y * W[k + 1]; oz += _v.z * W[k + 1]; }
+    if (W[k + 2] > 0) { _v.set(x - O[2], y, z).applyMatrix4(_m3); ox += _v.x * W[k + 2]; oy += _v.y * W[k + 2]; oz += _v.z * W[k + 2]; }
+    pa[k] = lerp(ox, F[k], ff); pa[k + 1] = lerp(oy, F[k + 1], ff); pa[k + 2] = lerp(oz, F[k + 2], ff);
+  }
+  S.g.attributes.position.needsUpdate = true; S.g.computeVertexNormals();
+}
+const SEG_FOLD = { sh: -1.5, el: 2.95, wr: -2.9 };
 const POSE0 = { fold: 0, flap: 1, freq: 5, amp: 1, dihedral: .1, legs: 0, tail: 0, tailPitch: 0, headYaw: 0, headPitch: 0, glow: 0, pitch: 0, roll: 0, yaw: 0, x: 0, y: 0, crouch: 0, fire: 0, flapVol: .5 };
 const pose = Object.assign({}, POSE0);
 function poseBird(dt, t) {
@@ -618,8 +714,8 @@ function poseBird(dt, t) {
   const up = Math.max(0, c);
   const breathe = Math.sin(t * 2.4) * .006;
   for (const w of [B.wr, B.wl]) {
-    w.root.rotation.z = -.36 * f * w.side;
-    w.root.position.set(lerp(.15, .125, f) * w.side, lerp(.13, .17, f), lerp(-.12, -.16, f));
+    w.root.rotation.z = -.72 * f * w.side;
+    w.root.position.set(lerp(.15, .118, f) * w.side, lerp(.13, .128, f), lerp(-.12, -.17, f));
     w.sh.rotation.set(c * .28 * fl, lerp(-.1 - up * .25 * fl, SEG_FOLD.sh, f), lerp(s * P.amp * fl + P.dihedral, .04, f));
     w.el.rotation.set(0, lerp(up * .5 * fl + .05, SEG_FOLD.el, f), lerp(.22 * Math.sin(B.phase - .7) * P.amp * fl, 0, f));
     w.wr.rotation.set(lerp(-c * .22 * fl, 0, f), lerp(-up * .85 * fl - .05, SEG_FOLD.wr, f), lerp(.36 * Math.sin(B.phase - 1.3) * P.amp * fl, 0, f));
@@ -627,7 +723,7 @@ function poseBird(dt, t) {
   // feathers swing to lie parallel along the body when folded; primaries close a little on the upstroke
   const close = 1 - .22 * up * fl;
   for (const o of B.wf) o.m.rotation.y = lerp(o.prim ? o.a * close : o.a, o.fa, f);
-  for (const m of B.mem) m.visible = f < .35;
+  for (const w of [B.wr, B.wl]) updateSheet(w, f);
   B.body.position.y = -s * .03 * fl + breathe - P.crouch;
   B.body.scale.set(1 + breathe, 1 + breathe, 1);
   const spread = lerp(.04, .14, P.tail);
@@ -635,6 +731,19 @@ function poseBird(dt, t) {
   B.tail.rotation.x = P.tailPitch + Math.sin(B.phase) * .05 * fl;
   B.legs.forEach(l => { l.rotation.x = lerp(-1.4, 0, P.legs); });
   B.head.rotation.set(P.headPitch, P.headYaw, 0, 'YXZ');
+  const nk = B.neck;
+  if (Math.abs(nk.yaw - P.headYaw) + Math.abs(nk.pitch - P.headPitch) > 1e-4) {
+    nk.yaw = P.headYaw; nk.pitch = P.headPitch;
+    const q = B.head.quaternion, pv = B.head.position, pa = nk.g.attributes.position.array, na = nk.g.attributes.normal.array;
+    for (let j = 0; j < nk.HW.length; j += 2) {
+      const k = nk.HW[j] * 3, w = nk.HW[j + 1];
+      _v.set(nk.P0[k] - pv.x, nk.P0[k + 1] - pv.y, nk.P0[k + 2] - pv.z); _v2.copy(_v).applyQuaternion(q); _v.lerp(_v2, w);
+      pa[k] = _v.x + pv.x; pa[k + 1] = _v.y + pv.y; pa[k + 2] = _v.z + pv.z;
+      _v.set(nk.N0[k], nk.N0[k + 1], nk.N0[k + 2]); _v2.copy(_v).applyQuaternion(q); _v.lerp(_v2, w).normalize();
+      na[k] = _v.x; na[k + 1] = _v.y; na[k + 2] = _v.z;
+    }
+    nk.g.attributes.position.needsUpdate = true; nk.g.attributes.normal.needsUpdate = true;
+  }
   B.root.position.set(P.x, P.y, 0);
   B.root.rotation.set(P.pitch, P.yaw, P.roll, 'YXZ');
   const g = P.glow;
