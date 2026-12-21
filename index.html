@@ -33,7 +33,20 @@ textarea{font:italic 500 22px/32px 'Cormorant Garamond',serif;resize:none;min-he
  filter:drop-shadow(0 4px 5px rgba(0,0,0,.45))}
 .sheet::before{top:-11px}.sheet::after{bottom:-11px}
 .sheet:focus-within{box-shadow:0 0 0 2px rgba(232,190,110,.55),0 16px 36px rgba(0,0,0,.35)}
-#compose.rolling .sheet{visibility:hidden}
+#compose{background:transparent;border-color:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+#compose h1,#compose .lede,#compose #reline,#compose .kbd,#compose .fine{text-shadow:0 2px 14px rgba(0,0,0,.85),0 0 3px rgba(0,0,0,.6)}
+.sheet.d3{background:none!important;box-shadow:none!important}
+.sheet.d3::before,.sheet.d3::after{display:none}
+.sheet.d3 input,.sheet.d3 textarea{color:transparent;caret-color:#2a1c10;background-image:none;border-bottom-color:transparent}
+.sheet.d3 .pre{color:transparent}
+.sheet.d3 textarea{scrollbar-width:none}.sheet.d3 textarea::-webkit-scrollbar{display:none}
+.sheet.d3 ::selection{background:rgba(120,80,30,.25)}
+#compose.rolling .sheet *{caret-color:transparent}
+.scroll.d3{filter:none}
+.scroll.d3 .rod,.scroll.d3 .paper{opacity:0}
+.scroll.d3 .paper{max-height:none!important;transition:none;overflow:hidden}
+.scroll.d3 #seal{opacity:0;animation:none}
+#letter.d3{background:radial-gradient(ellipse at center,rgba(8,10,30,0),rgba(4,5,16,.55))}
 #compose.rolling{background:transparent!important;border-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;pointer-events:none}
 #compose.rolling>*:not(form),#compose.rolling form>*:not(.sheet){opacity:0;transition:opacity .25s}
 .sheet input,.sheet textarea{background:transparent;color:#2a1c10;border:0;border-radius:0;padding:0;margin:0;outline:none}
@@ -47,13 +60,17 @@ textarea{font:italic 500 22px/32px 'Cormorant Garamond',serif;resize:none;min-he
 #count.near{opacity:1}
 .kbd{font-size:12px;color:var(--soft);text-align:center;margin:10px 0 0}
 .primary:disabled{opacity:.45;cursor:default;filter:none}
-.primary,.btns button,.link button,#lostNew{min-height:46px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--ink);padding:10px 20px;font-weight:700}
+.primary,.btns button,.link button,#lostNew{min-height:46px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--ink);padding:10px 20px;font-weight:700}
 .primary{background:var(--gold)!important;color:#22160a!important;border-color:transparent!important;width:100%;font-size:17px}
 .primary:hover{filter:brightness(1.08)}
 .big{font-size:19px;min-height:56px;margin-top:10px}
 .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
 .btns button{flex:1 1 auto}
 .link{display:flex;gap:8px;margin:10px 0 6px}
+.linkbox{display:block;width:100%;min-height:0;height:auto;margin:10px 0 8px;resize:none;overflow:hidden;font:14px/1.45 ui-monospace,Menlo,monospace;color:var(--gold);background:#0d102b;border:1px solid var(--line);border-radius:10px;padding:10px 12px;word-break:break-all;white-space:normal;box-sizing:border-box;height:calc(2 * 1.45em + 20px)}
+.linkbtns{display:flex;gap:10px;margin:0 0 6px}
+.linkbtns button{flex:1;min-height:46px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--ink);padding:10px 20px;font-weight:700}
+.linkbtns button[hidden]{display:none}
 .link input{margin:0;font:15px/1.3 ui-monospace,Menlo,monospace;background:#0d102b;color:var(--gold);border:1px solid var(--line)}
 .fine{font-size:13px;color:var(--soft);margin:8px 0 0}
 details{margin-top:12px;font-size:14px;color:var(--soft)}
@@ -80,9 +97,10 @@ body.cine #bars::before,body.cine #bars::after{height:9vh}
 #capS{display:block;margin-top:6px;font:clamp(15px,2vw,19px)/1.3 'Inter',sans-serif;color:#f1dfb8}
 #cap.title #capT{font-size:clamp(40px,8vw,84px);color:var(--gold);text-transform:none;letter-spacing:.02em;padding-left:0}
 #fade{position:fixed;inset:0;z-index:2;pointer-events:none;background:#fff;opacity:0}
-#skip,#mute{position:fixed;z-index:6;bottom:calc(9vh + 12px);min-height:44px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.35);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;padding:8px 16px;font:500 13px 'Inter',sans-serif;letter-spacing:.02em;opacity:.75;transition:opacity .3s}
+#skip,#mute{position:fixed;z-index:6;top:max(10px,calc(4.5vh - 15px));min-height:30px;border:0;border-radius:10px;background:none;color:rgba(255,240,215,.55);font:500 13px 'Inter',sans-serif;letter-spacing:.04em;padding:6px 10px;cursor:pointer;transition:color .2s}
+#skip:hover,#mute:hover{color:rgba(255,240,215,.95)}
 #skip:hover,#mute:hover{opacity:1}
-#skip{right:16px}#mute{left:16px}
+#skip{right:10px}#mute{left:10px}
 #skip[hidden],#mute[hidden]{display:none}
 #load{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:#090b20;font:600 22px 'Cormorant Garamond',serif;color:var(--gold);transition:opacity .8s}
 #load.gone{opacity:0;pointer-events:none}
@@ -122,21 +140,21 @@ body.cine #bars::before,body.cine #bars::after{height:9vh}
 <div id="bars"></div>
 <div id="cap"><span id="capT"></span><span id="capS"></span></div>
 <div id="fade"></div>
-<button id="skip" hidden>Skip to the letter</button>
-<button id="mute" hidden>Sound: on</button>
+<button id="skip" hidden aria-label="Skip to the letter">Skip ›</button>
+<button id="mute" hidden aria-label="Sound on">Sound</button>
 
 <section id="compose" class="panel" hidden>
   <h1>Pigeon Post</h1>
   <p class="lede">Write a letter. A carrier pigeon carries it over the sea, through the storm and past the stars, and unrolls it for your friend.</p>
   <p id="reline" hidden></p>
   <form id="form">
-    <div class="sheet">
+    <div class="sheet d3">
       <div class="field to"><span class="pre" aria-hidden="true">Dear</span><input id="to" maxlength="40" aria-label="Dear (their name)" autocomplete="off" spellcheck="false"></div>
       <textarea id="msg" maxlength="600" rows="6" aria-label="Your letter" required></textarea>
       <div class="field from"><span class="pre" aria-hidden="true">From</span><input id="from" maxlength="40" aria-label="From (your name)" autocomplete="off" spellcheck="false"></div>
       <span id="count" aria-live="polite">0 / 600</span>
     </div>
-    <button id="send" class="primary" type="submit" disabled>Roll it up for the pigeon</button>
+    <button id="send" class="primary" type="submit" disabled>Send It</button>
     <p class="kbd" id="kbd">or press ⌘ Enter</p>
   </form>
   <p class="fine" id="status"></p>
@@ -144,11 +162,12 @@ body.cine #bars::before,body.cine #bars::after{height:9vh}
 
 <section id="sent" class="panel" hidden>
   <h2>Your pigeon is ready</h2>
-  <p class="small">Send this link to <b id="sentTo">your friend</b>. They watch the flight, then break the seal and read your letter.</p>
-  <div class="link"><input id="link" readonly aria-label="Link to send"><button id="copy">Copy</button></div>
-  <p class="fine" id="linkNote"></p>
+  <b id="sentTo" hidden></b>
+  <textarea id="link" class="linkbox" readonly rows="2" aria-label="Link to send" spellcheck="false"></textarea>
+  <div class="linkbtns"><button id="copy">Copy link</button><button id="share" hidden>Share…</button></div>
+  <p id="linkNote" hidden></p>
   <details id="longWrap"><summary>Self-contained link</summary><p class="fine">Longer, but it carries the whole letter inside it, so it works even when the short one can't be looked up.</p><div class="link"><input id="link2" readonly aria-label="Self-contained link"><button id="copy2">Copy</button></div></details>
-  <div class="btns"><button id="share" hidden>Share…</button><button id="preview" class="primary">Watch the flight</button><button id="again">Write another</button></div>
+  <div class="btns"><button id="preview" class="primary">Watch the flight</button><button id="again">Write another</button></div>
 </section>
 
 <section id="arrive" class="panel center" hidden>
@@ -164,8 +183,8 @@ body.cine #bars::before,body.cine #bars::after{height:9vh}
   <div class="btns"><button id="lostNew">Write your own letter</button></div>
 </section>
 
-<div id="letter" hidden>
-  <div class="scroll" id="scroll">
+<div id="letter" class="d3" hidden>
+  <div class="scroll d3" id="scroll">
     <div class="rod"></div>
     <div class="paper"><div class="in"><p id="lTo"></p><p id="lMsg"></p><p id="lFrom"></p><p id="lDate"></p></div></div>
     <div class="rod"></div>
@@ -882,16 +901,36 @@ function makeBird() {
   B.glow = new THREE.PointLight(C('#ffc870'), 0, 5, 2); B.glow.position.set(0, .6, .4); root.add(B.glow);
   B.aura = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: C('#ffcf7a'), blending: THREE.AdditiveBlending, transparent: true, opacity: 0, depthWrite: false, fog: false }));
   B.aura.scale.set(4, 4, 1); root.add(B.aura);
-  const fireMat = new THREE.ShaderMaterial({
-    uniforms: { time: { value: 0 }, amt: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: 'varying vec3 vN,vV,vP;void main(){vP=position;vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);vV=-mv.xyz;gl_Position=projectionMatrix*mv;}',
-    fragmentShader: GLSL_NOISE + `uniform float time,amt;varying vec3 vN,vV,vP;
-      void main(){float fr=pow(1.-abs(dot(normalize(vN),normalize(vV))),1.4);float n=fbm(vP*3.+vec3(0.,0.,time*9.));
-      float front=smoothstep(.6,-1.,vP.z);
-      vec3 c=mix(vec3(1.,.28,.05),vec3(1.,.85,.55),n*front);
-      gl_FragColor=vec4(c*(pow(fr,2.2)*1.5+.02)*amt*(.4+n)*(.3+front),1.);}`
+  // re-entry fire: flame shells that share each part's own geometry (body, wing sheets, feathers, tail), so they hug the
+  // bird's contour and follow every wingbeat; front-facing surfaces burn white-hot, back-facing ones stream away behind
+  const fireU = { time: { value: 0 }, amt: { value: 0 }, back: { value: new THREE.Vector3(0, 0, 1) } };
+  const fireMatFor = (off, gain) => new THREE.ShaderMaterial({
+    uniforms: fireU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    vertexShader: GLSL_NOISE + `uniform float time,amt;uniform vec3 back;varying float vF,vN,vB;varying vec3 vWN,vV;
+      void main(){vec4 wp=modelMatrix*vec4(position,1.);vec3 wn=normalize(mat3(modelMatrix)*normal);
+       float n=fbm(wp.xyz*9.+back*time*-7.);float bk=dot(wn,back);
+       float st=smoothstep(-.3,1.,bk);
+       wp.xyz+=wn*${off.toFixed(3)}*(.6+n)*amt;
+       wp.xyz+=back*amt*st*(.03+.32*n*n)*${(off * 30).toFixed(3)};
+       vF=1.-smoothstep(-1.,.2,bk);vN=n;vB=st;vWN=wn;vV=cameraPosition-wp.xyz;
+       gl_Position=projectionMatrix*viewMatrix*wp;}`,
+    fragmentShader: `uniform float amt;varying float vF,vN,vB;varying vec3 vWN,vV;
+      void main(){float fr=1.-abs(dot(normalize(vWN),normalize(vV)));
+       vec3 hot=vec3(1.,.9,.7),mid=vec3(1.,.45,.1),cool=vec3(.9,.16,.04);
+       vec3 c=mix(mix(cool,mid,vN),hot,vF*.8);
+       float a=(.25+fr*fr*1.4)*(.35+vN*1.1)*(.5+vF*.9)*(1.-vB*.35);
+       gl_FragColor=vec4(c*a*amt*${gain.toFixed(2)},1.);}`
   });
-  B.fire = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 24), fireMat); B.fire.scale.set(.6, .55, 1.25); B.fire.position.z = .15; B.fire.visible = false; root.add(B.fire);
+  const fireIn = fireMatFor(.014, 1.1), fireOut = fireMatFor(.04, .5);
+  B.fireShells = []; const seenGeo = new Map();
+  root.traverse(o => {
+    if (!o.isMesh || !o.geometry || !o.geometry.attributes.normal || o.geometry.attributes.position.count < 24) return;
+    const m = o.material; if (!m || m.side === THREE.BackSide || m.isShaderMaterial || m.blending === THREE.AdditiveBlending) return;
+    let a = o; while (a && a !== root) { if (a === B.pack || a === B.scroll) return; a = a.parent; }
+    const key = o.parent; const set = seenGeo.get(key) || new Set(); if (set.has(o.geometry)) return; set.add(o.geometry); seenGeo.set(key, set);
+    for (const fm of (MOBILE ? [fireIn] : [fireIn, fireOut])) { const f = new THREE.Mesh(o.geometry, fm); f.frustumCulled = false; f.castShadow = f.receiveShadow = false; f.visible = false; f.renderOrder = 3; o.add(f); B.fireShells.push(f); }
+  });
+  B.fireU = fireU; B.fire = { visible: false };
   return B;
 }
 const bird = makeBird();
@@ -986,7 +1025,7 @@ function poseBird(dt, t) {
   const g = P.glow;
   B.glow.intensity = g * 1; B.aura.material.opacity = g * .18;
   for (const m of B.mats) m.emissive && m.emissive.setRGB(g * .035, g * .025, g * .01);
-  B.fire.visible = P.fire > .01; B.fire.material.uniforms.amt.value = P.fire; B.fire.material.uniforms.time.value = t;
+  { const on = P.fire > .01; if (on !== B.fire.visible) { B.fire.visible = on; for (const f of B.fireShells) f.visible = on; } B.fireU.amt.value = P.fire; B.fireU.time.value = t; if (on) B.root.getWorldDirection(B.fireU.back.value); }
 }
 
 /* ============================== particles ============================== */
@@ -1654,74 +1693,147 @@ function idleScene(dt) {
   look.set(0, .05, 0); fovNow = 30;
 }
 let idleFlutter = 0;
-// the written scroll, rebuilt in 3D where the form was, rolled up from the bottom and carried onto the pigeon's back
-const LF = { on: false, landed: true, t: 0 };
-const lfMat = new THREE.MeshStandardMaterial({ roughness: .9, side: THREE.DoubleSide, fog: false, emissive: C('#ffffff'), emissiveIntensity: .16 });
-lfMat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (!gl_FrontFacing) { diffuseColor.rgb = vec3(.78,.64,.42); totalEmissiveRadiance = vec3(.06,.045,.025); }'); };
+// ---- 3D scrolls: the one you write on (an invisible form sits exactly over it) and the one that opens at the end ----
+function paperMaterial(glow) {
+  const m = new THREE.MeshStandardMaterial({ roughness: .9, side: THREE.DoubleSide, fog: false, color: new THREE.Color(.1, .1, .1), emissive: C('#ffffff'), emissiveIntensity: glow });
+  m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (!gl_FrontFacing) { diffuseColor.rgb = vec3(.08,.064,.042); totalEmissiveRadiance = vec3(.4,.31,.19) * emissive.r; }'); };
+  return m;
+}
 const lfWood = new THREE.MeshStandardMaterial({ color: C('#7a4520'), roughness: .5, fog: false, emissive: C('#3a1c08'), emissiveIntensity: .6 });
 const lfKnob = new THREE.MeshStandardMaterial({ color: C('#d9a648'), roughness: .3, metalness: .6, fog: false, emissive: C('#5a3a10'), emissiveIntensity: .7 });
-const lfGroup = new THREE.Group(); lfGroup.visible = false; scene.add(lfGroup);
-const lfQZ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2), _lq = new THREE.Quaternion(), _lq2 = new THREE.Quaternion(), _lp = new THREE.Vector3(), _ls = new THREE.Vector3(), _lf = new THREE.Vector3();
-function drawLetterTex(el, L) {
-  const r = el.getBoundingClientRect(), S = Math.min(3, (devicePixelRatio || 1) * 1.5), c = document.createElement('canvas'); c.width = Math.round(r.width * S); c.height = Math.round(r.height * S);
-  const g = c.getContext('2d'); g.scale(S, S); const W = r.width, H = r.height, rel = e => { const q = e.getBoundingClientRect(); return { x: q.left - r.left, y: q.top - r.top, w: q.width, h: q.height }; };
+function makeScroll(glow) {
+  const S = { g: new THREE.Group(), inner: new THREE.Group(), mat: paperMaterial(glow), W: 0, H: 0, k: 1, cnv: document.createElement('canvas') };
+  S.g.add(S.inner); S.g.visible = false; scene.add(S.g);
+  S.tex = new THREE.CanvasTexture(S.cnv); S.tex.anisotropy = 4; S.tex.encoding = THREE.sRGBEncoding; S.mat.map = S.tex; S.mat.emissiveMap = S.tex;
+  S.build = (W, H) => {
+    if (Math.abs(W - S.W) < W * .004 && Math.abs(H - S.H) < H * .004) return;
+    S.inner.clear(); if (S.geo) S.geo.dispose(); S.W = W; S.H = H;
+    S.geo = new THREE.PlaneGeometry(W, H, 2, 140); S.base = Float32Array.from(S.geo.attributes.position.array);
+    S.paper = new THREE.Mesh(S.geo, S.mat); S.paper.frustumCulled = false;
+    S.r0 = W * .028; S.gap = W * .008; S.rodL = W * 1.08;
+    const rod = () => { const g = new THREE.Group(), m = new THREE.Mesh(new THREE.CylinderGeometry(S.r0 * .85, S.r0 * .85, S.rodL, 16), lfWood); m.rotation.z = Math.PI / 2; g.add(m);
+      for (const sx of [-1, 1]) { const kb = new THREE.Mesh(new THREE.SphereGeometry(S.r0 * 1.4, 14, 10), lfKnob); kb.position.x = sx * S.rodL / 2; g.add(kb); } return g; };
+    S.rodB = rod(); S.rodT = rod(); S.inner.add(S.paper, S.rodB, S.rodT);
+    S.g.traverse(o => o.layers.enable(1)); S.k = -1;
+  };
+  // k = 1 lies flat; k = 0 is rolled tight from the bottom edge up to the top rod
+  S.roll = k => {
+    const H = S.H, r0 = S.r0, gap = S.gap, TW = 2 * Math.PI, Lr = (1 - k) * H, p = -H / 2 + Lr;
+    const rAt = sv => r0 + gap * sv / (TW * (r0 + gap * .5)), Ro = rAt(Lr); S.Ro = Ro; S.Rf = rAt(H); S.p = p;
+    if (k !== S.k) { S.k = k; const pa = S.geo.attributes.position.array, b = S.base;
+      for (let i = 0; i < pa.length; i += 3) { const y0 = b[i + 1], d = p - y0;
+        if (d > 0) { const sv = y0 + H / 2, rr = rAt(sv), th = d / ((rr + Ro) / 2); pa[i + 1] = p - rr * Math.sin(th); pa[i + 2] = Ro - rr * Math.cos(th); } else { pa[i + 1] = y0; pa[i + 2] = 0; } }
+      S.geo.attributes.position.needsUpdate = true; S.geo.computeVertexNormals(); }
+    S.rodB.position.set(0, p, Ro); S.rodT.position.set(0, H / 2, lerp(r0, S.Rf, sm(.8, 1, 1 - k)));
+  };
+  // sit the flat sheet exactly over a box on screen, at depth D in front of the camera
+  S.place = (r, D) => {
+    camera.updateMatrixWorld(); const fwd = camera.getWorldDirection(_lf);
+    const at = (px, py, v) => { v.set(px / innerWidth * 2 - 1, -(py / innerHeight) * 2 + 1, .5).unproject(camera).sub(camera.position).normalize(); return v.multiplyScalar(D / v.dot(fwd)).add(camera.position); };
+    const cy = r.top + r.height / 2, cx = r.left + r.width / 2;
+    const W = at(r.left, cy, _lp).distanceTo(at(r.right, cy, _ls)), H = at(cx, r.top, _lp).distanceTo(at(cx, r.bottom, _ls));
+    S.build(W, H); at(cx, cy, S.g.position); S.g.quaternion.copy(camera.quaternion);
+  };
+  return S;
+}
+const _lq = new THREE.Quaternion(), _lq2 = new THREE.Quaternion(), _lp = new THREE.Vector3(), _ls = new THREE.Vector3(), _lf = new THREE.Vector3(), _lw = new THREE.Vector3();
+const lfQZ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2);
+const TEXS = Math.min(2.5, (devicePixelRatio || 1) * 1.25);
+function parchment(g, W, H) {
   g.fillStyle = '#f1e2bf'; g.fillRect(0, 0, W, H);
   let gr = g.createRadialGradient(W * .25, H * .2, 0, W * .25, H * .2, W * .7); gr.addColorStop(0, 'rgba(255,250,232,.7)'); gr.addColorStop(1, 'rgba(255,250,232,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
   gr = g.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, 'rgba(150,90,40,.18)'); gr.addColorStop(.05, 'rgba(150,90,40,0)'); gr.addColorStop(.95, 'rgba(150,90,40,0)'); gr.addColorStop(1, 'rgba(150,90,40,.18)'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
-  for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(120,80,30,${Math.random() * .05})`; g.fillRect(Math.random() * W, Math.random() * H, 1 + Math.random() * 2, 1 + Math.random() * 2); }
-  const ta = rel($('msg')); g.fillStyle = 'rgba(80,60,140,.16)'; for (let y = ta.y + 31; y < ta.y + ta.h; y += 32) g.fillRect(ta.x, y, ta.w, 1);
-  g.textBaseline = 'middle'; g.fillStyle = '#5a3c1c';
-  const pt = rel(el.querySelector('.field.to .pre')), pf = rel(el.querySelector('.field.from .pre')), it = rel($('to')), iF = rel($('from'));
-  g.font = 'italic 600 24px "Cormorant Garamond", serif'; g.fillText('Dear', pt.x, pt.y + pt.h / 2); g.fillText('From', pf.x, pf.y + pf.h / 2);
-  g.fillStyle = '#2a1c10'; g.font = 'italic 500 24px "Cormorant Garamond", serif'; g.fillText(L.to || '', it.x, it.y + it.h / 2); g.fillText(L.from || '', iF.x, iF.y + iF.h / 2);
-  g.font = 'italic 500 22px "Cormorant Garamond", serif'; let y = ta.y + 2 + 16; const maxY = ta.y + ta.h;
-  for (const para of (L.msg || '').split('\n')) { let line = ''; for (const w of para.split(' ')) { const tt = line ? line + ' ' + w : w; if (g.measureText(tt).width > ta.w && line) { if (y < maxY) g.fillText(line, ta.x, y); y += 32; line = w; } else line = tt; } if (y < maxY) g.fillText(line, ta.x, y); y += 32; }
-  const t = new THREE.CanvasTexture(c); t.anisotropy = 4; if (THREE.sRGBEncoding) t.encoding = THREE.sRGBEncoding; return { t, r };
+  gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(90,50,15,.22)'); gr.addColorStop(.06, 'rgba(90,50,15,0)'); gr.addColorStop(.94, 'rgba(90,50,15,0)'); gr.addColorStop(1, 'rgba(90,50,15,.24)'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  const rnd = rng(77); for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(120,80,30,${rnd() * .05})`; g.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 2, 1 + rnd() * 2); }
 }
-function startLetterFly(L) {
-  const el = document.querySelector('#compose .sheet'), { t: map, r } = drawLetterTex(el, L);
-  lfGroup.clear(); lfMat.map = map; lfMat.emissiveMap = map; lfMat.needsUpdate = true;
-  camera.updateMatrixWorld();
-  const D = 1.1, fwd = camera.getWorldDirection(new THREE.Vector3()), at = (px, py) => { const v = new THREE.Vector3(px / innerWidth * 2 - 1, -(py / innerHeight) * 2 + 1, .5).unproject(camera).sub(camera.position).normalize(); return v.multiplyScalar(D / v.dot(fwd)).add(camera.position); };
-  const W = at(r.left, r.top + r.height / 2).distanceTo(at(r.right, r.top + r.height / 2)), H = at(r.left + r.width / 2, r.top).distanceTo(at(r.left + r.width / 2, r.bottom));
-  const ndc = [(r.left + r.width / 2) / innerWidth * 2 - 1, -((r.top + r.height / 2) / innerHeight) * 2 + 1];
-  const geo = new THREE.PlaneGeometry(W, H, 2, 140), base = Float32Array.from(geo.attributes.position.array);
-  const paper = new THREE.Mesh(geo, lfMat); paper.frustumCulled = false;
-  const r0 = W * .03, gap = W * .009, Rf = r0 + gap * H / (2 * Math.PI * (r0 + gap)), rad = r0, rodL = W + W * .08;
-  const rod = (y) => { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.CylinderGeometry(r0 * .8, r0 * .8, rodL, 16), lfWood); m.rotation.z = Math.PI / 2; g.add(m);
-    for (const sx of [-1, 1]) { const k = new THREE.Mesh(new THREE.SphereGeometry(r0 * 1.35, 14, 10), lfKnob); k.position.x = sx * rodL / 2; g.add(k); } g.position.y = y; return g; };
-  const inner = new THREE.Group(); inner.add(paper); const rodB = rod(-H / 2), rodT = rod(H / 2); rodT.position.z = r0; inner.add(rodB, rodT);
-  inner.position.set(0, -H / 2, -Rf); lfGroup.add(inner);
-  Object.assign(LF, { on: true, landed: false, t: 0, W, H, D, ndc, rad, r0, gap, Rf, geo, base, rodB, rodT, inner, rodL });
-  lfGroup.visible = true; lfGroup.scale.setScalar(1); lfGroup.quaternion.copy(camera.quaternion);
-  sfx.rustle && sfx.rustle();
+function wrapLines(g, text, w) { const out = []; for (const para of (text || '').split('\n')) { let line = ''; for (const wd of para.split(' ')) { const tt = line ? line + ' ' + wd : wd; if (g.measureText(tt).width > w && line) { out.push(line); line = wd; } else line = tt; } out.push(line); } return out; }
+
+// ---- the writing scroll: redrawn from the live form whenever it changes ----
+const CS = makeScroll(.62); CS.dirty = true; CS.openT = 0;
+function drawCompose() {
+  const el = document.querySelector('#compose .sheet'), r = el.getBoundingClientRect(); if (r.width < 10) return;
+  const c = CS.cnv, w = Math.round(r.width * TEXS), h = Math.round(r.height * TEXS); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  const g = c.getContext('2d'); g.setTransform(TEXS, 0, 0, TEXS, 0, 0); const W = r.width, H = r.height;
+  const rel = e => { const q = e.getBoundingClientRect(); return { x: q.left - r.left, y: q.top - r.top, w: q.width, h: q.height }; };
+  parchment(g, W, H);
+  const taEl = $('msg'), ta = rel(taEl), st = taEl.scrollTop, cs = getComputedStyle(taEl), pl = parseFloat(cs.paddingLeft) || 0, pt = parseFloat(cs.paddingTop) || 0;
+  g.save(); g.beginPath(); g.rect(ta.x, ta.y, ta.w, ta.h); g.clip();
+  g.fillStyle = 'rgba(80,60,140,.16)'; for (let y = ta.y + 31 - (st % 32); y < ta.y + ta.h; y += 32) g.fillRect(ta.x, y, ta.w, 1);
+  g.fillStyle = '#2a1c10'; g.textBaseline = 'middle'; g.font = 'italic 500 22px "Cormorant Garamond", serif';
+  let y = ta.y + pt + 16 - st; for (const ln of wrapLines(g, taEl.value, taEl.clientWidth - pl - (parseFloat(cs.paddingRight) || 0))) { if (y > ta.y - 20 && y < ta.y + ta.h + 20) g.fillText(ln, ta.x + pl, y); y += 32; }
+  g.restore();
+  const pT = rel(el.querySelector('.field.to .pre')), pF = rel(el.querySelector('.field.from .pre')), iT = rel($('to')), iF = rel($('from'));
+  g.fillStyle = '#5a3c1c'; g.font = 'italic 600 24px "Cormorant Garamond", serif'; g.fillText('Dear', pT.x, pT.y + pT.h / 2); g.fillText('From', pF.x, pF.y + pF.h / 2);
+  g.fillStyle = '#2a1c10'; g.font = 'italic 500 24px "Cormorant Garamond", serif'; g.fillText($('to').value, iT.x, iT.y + iT.h / 2); g.fillText($('from').value, iF.x, iF.y + iF.h / 2);
+  g.strokeStyle = 'rgba(90,60,28,.3)'; g.setLineDash([4, 3]); g.lineWidth = 1; for (const q of [iT, iF]) { g.beginPath(); g.moveTo(q.x, q.y + q.h - .5); g.lineTo(q.x + q.w, q.y + q.h - .5); g.stroke(); } g.setLineDash([]);
+  CS.tex.needsUpdate = true; CS.dirty = false; CS.texW = r.width; CS.texH = r.height;
 }
-function updLetterFly(dt) {
+for (const id of ['to', 'msg', 'from']) { $(id).addEventListener('input', () => CS.dirty = true); $(id).addEventListener('scroll', () => CS.dirty = true); }
+if (document.fonts) document.fonts.ready.then(() => { CS.dirty = true; });
+
+const LF = { on: false, landed: true, t: 0 };
+function startLetterFly() { drawCompose(); Object.assign(LF, { on: true, landed: false, t: 0 }); sfx.rustle && sfx.rustle(); }
+function updWriteScroll(dt) {
+  const composing = !$('compose').hidden;
   if (bird.scroll) bird.scroll.visible = $('compose').hidden || LF.landed;
-  if (!LF.on) return;
+  if (!composing && !LF.on) { CS.g.visible = false; return; }
+  const el = document.querySelector('#compose .sheet'), r = el.getBoundingClientRect();
+  if (!LF.on) {
+    if (r.width < 10) { CS.g.visible = false; return; }
+    if (CS.dirty || Math.abs(r.width - (CS.texW || 0)) > .5 || Math.abs(r.height - (CS.texH || 0)) > .5) drawCompose();
+    CS.place(r, 1.1); CS.inner.position.set(0, 0, 0); CS.g.scale.setScalar(1);
+    CS.openT += dt; CS.roll(ease(clamp((CS.openT - .15) / .9, 0, 1))); CS.g.visible = true; return;
+  }
+  // sending: roll it up from the bottom, then carry it in an arc onto the pack, spinning as it goes
   LF.t += dt; const t = LF.t, ROLL = 1.15, HOLD = .2, FLY = 1.05;
-  // where the sheet sat on screen, kept in front of the slowly orbiting camera
-  camera.updateMatrixWorld(); const fwd = camera.getWorldDirection(_lf);
-  const v = _lp.set(LF.ndc[0], LF.ndc[1], .5).unproject(camera).sub(camera.position).normalize(); v.multiplyScalar(LF.D / v.dot(fwd)).add(camera.position);
-  const startPos = _ls.copy(v).add(tmpV.set(0, LF.H / 2, LF.Rf).applyQuaternion(camera.quaternion));
-  // roll it up from the bottom: the rolled part curls toward the viewer round a moving dowel, in a slight spiral
-  // a tight spiral: the bottom edge is the core, each turn sits a paper's gap further out
-  const k = ease(clamp(t / ROLL, 0, 1)), p = -LF.H / 2 + k * LF.H, pa = LF.geo.attributes.position.array, b = LF.base, r0 = LF.r0, gap = LF.gap, TW = 2 * Math.PI;
-  const Lr = p + LF.H / 2, rAt = sv => r0 + gap * sv / (TW * (r0 + gap * .5)), Ro = rAt(Lr);
-  for (let i = 0; i < pa.length; i += 3) { const y0 = b[i + 1], d = p - y0;
-    if (d > 0) { const sv = y0 + LF.H / 2, rr = rAt(sv), th = d / ((rr + Ro) / 2); pa[i + 1] = p - rr * Math.sin(th); pa[i + 2] = Ro - rr * Math.cos(th); } else { pa[i + 1] = y0; pa[i + 2] = 0; } }
-  LF.geo.attributes.position.needsUpdate = true; LF.geo.computeVertexNormals();
-  LF.rodB.position.set(0, p, Ro); LF.rodT.position.z = lerp(r0, LF.Rf, sm(.8, 1, k)); LF.rodT.position.y = LF.H / 2;
-  if (t < ROLL + HOLD) { lfGroup.position.copy(startPos); lfGroup.quaternion.copy(camera.quaternion); return; }
-  // then carry it in an arc onto the pack, spinning as it goes, and shrink the dowels into the end caps
+  if (t < ROLL + HOLD) { CS.place(r, 1.1); CS.roll(1 - ease(clamp(t / ROLL, 0, 1))); CS.inner.position.set(0, 0, 0);
+    LF.start = (LF.start || new THREE.Vector3()).copy(CS.g.position).add(_lw.set(0, CS.H / 2, CS.Rf).applyQuaternion(camera.quaternion)); LF.q0 = (LF.q0 || new THREE.Quaternion()).copy(camera.quaternion); return; }
+  CS.roll(0); CS.inner.position.set(0, -CS.H / 2, -CS.Rf);
   const f = clamp((t - ROLL - HOLD) / FLY, 0, 1), e = ease(f);
-  bird.scroll.getWorldPosition(tmpV); bird.scroll.getWorldQuaternion(_lq); const ws = bird.scroll.getWorldScale(_lp).x;
-  lfGroup.position.lerpVectors(startPos, tmpV, e); lfGroup.position.addScaledVector(camera.up, Math.sin(f * Math.PI) * .14);
-  _lq2.copy(_lq).multiply(lfQZ); lfGroup.quaternion.copy(camera.quaternion).slerp(_lq2, e);
-  lfGroup.scale.set(lerp(1, .11 * ws / LF.W, e), lerp(1, .027 * ws / LF.Rf, e), lerp(1, .027 * ws / LF.Rf, e));
-  LF.inner.rotation.x = 0; lfGroup.quaternion.multiply(_lq.setFromAxisAngle(tmpV.set(1, 0, 0), -e * TAU));
-  for (const r of [LF.rodB, LF.rodT]) r.scale.x = lerp(1, LF.W / LF.rodL, e);
-  if (f >= 1) { LF.on = false; LF.landed = true; lfGroup.visible = false; idleFlutter = .7; sfx.coo(.9); sfx.whoosh(.15); if (LF.done) LF.done(); }
+  bird.scroll.getWorldPosition(_lw); bird.scroll.getWorldQuaternion(_lq); const ws = bird.scroll.getWorldScale(_lp).x;
+  CS.g.position.lerpVectors(LF.start, _lw, e).addScaledVector(camera.up, Math.sin(f * Math.PI) * .14);
+  _lq2.copy(_lq).multiply(lfQZ); CS.g.quaternion.copy(LF.q0).slerp(_lq2, e).multiply(_lq.setFromAxisAngle(_lw.set(1, 0, 0), -e * TAU));
+  CS.g.scale.set(lerp(1, .11 * ws / CS.W, e), lerp(1, .027 * ws / CS.Rf, e), lerp(1, .027 * ws / CS.Rf, e));
+  for (const rd of [CS.rodB, CS.rodT]) rd.scale.x = lerp(1, CS.W / CS.rodL, e);
+  if (f >= 1) { LF.on = false; LF.landed = true; CS.g.visible = false; CS.g.scale.setScalar(1); for (const rd of [CS.rodB, CS.rodT]) rd.scale.x = 1; idleFlutter = .7; sfx.coo(.9); sfx.whoosh(.15); if (LF.done) LF.done(); }
+}
+
+// ---- the reading scroll: arrives rolled and sealed, the seal cracks, and it unrolls between its rods ----
+const FS = makeScroll(.62); FS.openAt = -1;
+{ const sc = cv(256, 256, (g, w) => { const gr = g.createRadialGradient(w * .4, w * .35, 4, w / 2, w / 2, w / 2); gr.addColorStop(0, '#e5484e'); gr.addColorStop(.6, '#a3131c'); gr.addColorStop(1, '#5e070c'); g.fillStyle = gr; g.fillRect(0, 0, w, w);
+    g.strokeStyle = 'rgba(60,0,6,.6)'; g.lineWidth = 10; g.beginPath(); g.arc(w / 2, w / 2, w * .36, 0, TAU); g.stroke();
+    g.font = '800 130px "Cormorant Garamond", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(40,0,4,.55)'; g.fillText('P', w / 2 + 4, w / 2 + 8); g.fillStyle = '#f2b8a0'; g.fillText('P', w / 2, w / 2 + 4); });
+  const sealTex = tex(sc); FS.sealMat = new THREE.MeshStandardMaterial({ map: sealTex, color: new THREE.Color(.25, .25, .25), roughness: .35, fog: false, emissive: C('#ffffff'), emissiveMap: sealTex, emissiveIntensity: .5, transparent: true });
+  FS.seal = new THREE.Group(); FS.halves = [];
+  for (const [a0, sx] of [[0, 1], [Math.PI, -1]]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.05, .28, 28, 1, false, a0, Math.PI), FS.sealMat); m.rotation.x = Math.PI / 2; const h = new THREE.Group(); h.add(m); h.userData.sx = sx; FS.seal.add(h); FS.halves.push(h); }
+  FS.g.add(FS.seal); FS.seal.traverse(o => o.layers.enable(1)); }
+function prepareReadScroll(L) {
+  const paper = document.querySelector('#scroll .paper'), wPx = paper.getBoundingClientRect().width || Math.min(554, innerWidth - 58), maxH = Math.min(innerHeight * .62, 720);
+  const c = FS.cnv, g = c.getContext('2d'), padX = Math.max(20, Math.min(42, innerWidth * .05)), padY = 30;
+  const date = (() => { try { return L.at ? new Date(L.at).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : ''; } catch (e) { return ''; } })();
+  let fs = Math.max(19, Math.min(27, innerWidth * .034)), lay;
+  for (; fs >= 14; fs -= 1) { g.font = `italic 500 ${fs}px "Cormorant Garamond", serif`; const lh = fs * 1.42, body = wrapLines(g, L.msg, wPx - padX * 2);
+    const hTot = padY + lh + 12 + body.length * lh + 12 + (L.from ? lh : 0) + (date ? 24 : 0) + padY; lay = { lh, body, hTot }; if (hTot <= maxH) break; }
+  const H = Math.max(200, Math.min(maxH, lay.hTot)); paper.style.height = H + 'px';
+  c.width = Math.round(wPx * TEXS); c.height = Math.round(H * TEXS); g.setTransform(TEXS, 0, 0, TEXS, 0, 0); parchment(g, wPx, H);
+  g.textBaseline = 'top'; g.fillStyle = '#2a1c10'; g.font = `italic 500 ${fs}px "Cormorant Garamond", serif`;
+  let y = padY; g.fillText('Dear ' + (L.to || 'friend') + ',', padX, y); y += lay.lh + 12;
+  for (const ln of lay.body) { g.fillText(ln, padX, y); y += lay.lh; } y += 12;
+  g.textAlign = 'right'; if (L.from) { g.font = `italic 700 ${fs}px "Cormorant Garamond", serif`; g.fillText('— ' + L.from, wPx - padX, y); y += lay.lh; }
+  if (date) { g.font = '13px Inter, sans-serif'; g.fillStyle = '#7a5f40'; g.fillText(date, wPx - padX, y + 4); } g.textAlign = 'left';
+  FS.tex.needsUpdate = true; FS.openAt = -1; FS.W = 0;
+  for (const h of FS.halves) { h.position.set(0, 0, 0); h.rotation.set(0, 0, 0); } FS.sealMat.opacity = 1;
+}
+function updReadScroll(dt) {
+  if ($('letter').hidden) { FS.g.visible = false; return; }
+  const r = document.querySelector('#scroll .paper').getBoundingClientRect(); if (r.width < 10) { FS.g.visible = false; return; }
+  FS.place(r, .7); FS.g.visible = true;
+  const ot = FS.openAt < 0 ? 0 : T - FS.openAt, k = FS.openAt < 0 ? 0 : ease(clamp((ot - .3) / 1.9, 0, 1));
+  FS.roll(k); FS.inner.position.y = -(FS.H / 2) * (1 - k);
+  // the seal rides on the front of the roll, pulsing gently until it's broken
+  const sr = FS.W * .075; FS.seal.scale.setScalar(sr); FS.seal.position.set(0, FS.inner.position.y + FS.p, FS.Ro * 2 + sr * .1);
+  if (FS.openAt < 0) { FS.sealMat.emissiveIntensity = .45 + .25 * (.5 + .5 * Math.sin(T * 3.5)); FS.seal.visible = true; }
+  else { const c = clamp(ot / .7, 0, 1); for (const h of FS.halves) { const sx = h.userData.sx; h.position.set(sx * c * 1.6, -c * c * 3, c * 1.2); h.rotation.set(c * 2 * sx, 0, sx * c * 1.4); } FS.sealMat.opacity = 1 - c; FS.seal.visible = c < 1; }
 }
 const perf = { ema: 1 / 60, t: 0, warm: 0 };
 function adaptScale(raw) {
@@ -1769,7 +1881,7 @@ function frame() {
     for (const f of FLARES) f(addFlare);
     for (; fi < 4; fi++) FL[fi].z = 0;
   }
-  updLetterFly(dt);
+  updWriteScroll(dt); updReadScroll(dt);
   if (composer) { const gu = grade.uniforms, lit = gu.sunVis.value > .001 || gu.fl.value.some(f => f.z > .001) || gu.ghost.value > 0;
     if (lit) renderBirdMask(); else if (perf.maskOn !== false) { const ca = renderer.getClearAlpha(); renderer.getClearColor(_cc); renderer.setRenderTarget(maskRT); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.setRenderTarget(null); renderer.setClearColor(_cc, ca); }
     perf.maskOn = lit; gu.tMask.value = maskRT.texture; composer.render(); } else renderer.render(scene, camera);
@@ -1801,15 +1913,16 @@ function showLetter() {
   try { $('lDate').textContent = L.at ? new Date(L.at).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : ''; } catch (e) { $('lDate').textContent = ''; }
   $('reply').textContent = viewer === 'sender' ? 'Back to my link' : 'Send one back';
   $('scroll').classList.remove('open'); $('sealHint').hidden = false; $('lBtns').hidden = true; $('letter').hidden = false;
+  prepareReadScroll(L);
 }
 $('seal').addEventListener('click', () => {
   initAudio(); sfx.crack(); setTimeout(() => sfx.unroll(), 120); setTimeout(() => sfx.chime(), 900);
-  $('scroll').classList.add('open'); $('sealHint').hidden = true;
-  setTimeout(() => { $('lBtns').hidden = false; }, 1800);
+  $('scroll').classList.add('open'); $('sealHint').hidden = true; FS.openAt = T;
+  setTimeout(() => { $('lBtns').hidden = false; }, 2200);
   music.ambient = true; if (A.ctx) music.ambNext = A.ctx.currentTime + 2.5;
 });
 $('skip').addEventListener('click', skip);
-$('mute').addEventListener('click', () => { A.on = !A.on; $('mute').textContent = 'Sound: ' + (A.on ? 'on' : 'off'); if (A.master) A.master.gain.setTargetAtTime(A.on ? .85 : 0, A.ctx.currentTime, .1); });
+$('mute').addEventListener('click', () => { A.on = !A.on; $('mute').textContent = A.on ? 'Sound' : 'Muted'; $('mute').setAttribute('aria-label', A.on ? 'Sound on' : 'Sound off'); if (A.master) A.master.gain.setTargetAtTime(A.on ? .85 : 0, A.ctx.currentTime, .1); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && mode === 'play') skip(); });
 
 /* ============================== letters: save, links, load ============================== */
@@ -1845,7 +1958,7 @@ async function sendLetter(e) {
   $('send').disabled = true; $('status').textContent = '';
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let landed = Promise.resolve();
-  if (!reduce) { landed = new Promise(res => { LF.done = res; }); startLetterFly(L); $('compose').classList.add('rolling'); } else { sfx.coo(.8); idleFlutter = 1.2; }
+  if (!reduce) { landed = new Promise(res => { LF.done = res; }); startLetterFly(); $('compose').classList.add('rolling'); } else { sfx.coo(.8); idleFlutter = 1.2; }
   const long = await encodeLetter(L);
   let short = '';
   try { const db = await within(getDB(), 6000); if (db) { const id = rid(); await within(db.doc('letters/' + id).set(L), 8000); short = 'p-' + id; } } catch (err) { short = ''; }
@@ -1894,7 +2007,7 @@ let replyTo = '';
 function toIdle() { mode = 'idle'; curCh = -1; document.body.classList.remove('cine'); $('skip').hidden = true; $('mute').hidden = true; $('letter').hidden = true; music.stop(); applyView(); }
 function showSent() { toIdle(); for (const id of ['compose', 'arrive', 'lost']) $(id).hidden = true; $('sent').hidden = false; applyView(); }
 function newLetter(pre) {
-  toIdle(); LF.landed = false; LF.on = false; lfGroup.visible = false; $('compose').classList.remove('rolling'); setHash(''); shortCode = '';
+  toIdle(); LF.landed = false; LF.on = false; CS.openT = 0; CS.dirty = true; $('compose').classList.remove('rolling'); setHash(''); shortCode = '';
   for (const id of ['sent', 'arrive', 'lost']) $(id).hidden = true;
   $('compose').hidden = false;
   replyTo = pre && pre.re || '';
