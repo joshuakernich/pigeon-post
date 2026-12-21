@@ -35,7 +35,8 @@ textarea{font:italic 500 22px/32px 'Cormorant Garamond',serif;resize:none;min-he
 .sheet::before{top:-11px}.sheet::after{bottom:-11px}
 .sheet:focus-within{box-shadow:0 0 0 2px rgba(232,190,110,.55),0 16px 36px rgba(0,0,0,.35)}
 #compose{background:transparent;border-color:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
-h1.logo{margin:0 0 6px;line-height:0}h1.logo img{display:block;width:100%;max-width:400px;height:auto;filter:drop-shadow(0 4px 14px rgba(0,0,0,.6))}
+#compose{width:min(540px,calc(100% - 32px))}
+h1.logo{margin:-6px -8px 4px;line-height:0}h1.logo img{display:block;width:calc(100% + 16px);max-width:none;height:auto;filter:drop-shadow(0 4px 14px rgba(0,0,0,.6))}
 #compose h1,#compose .lede,#compose #reline,#compose .kbd,#compose .fine{text-shadow:0 2px 14px rgba(0,0,0,.85),0 0 3px rgba(0,0,0,.6)}
 .sheet.d3{background:none!important;box-shadow:none!important}
 .sheet.d3::before,.sheet.d3::after{display:none}
@@ -293,7 +294,7 @@ const GradeShader = {
    // ink outlines: Sobel edges on log luminance darken the silhouettes and creases
    {vec2 e=px*1.3;float tl=L(vUv+vec2(-e.x,e.y)),t=L(vUv+vec2(0.,e.y)),tr=L(vUv+e),l=L(vUv-vec2(e.x,0.)),r=L(vUv+vec2(e.x,0.)),bl=L(vUv-e),b=L(vUv-vec2(0.,e.y)),br=L(vUv+vec2(e.x,-e.y));
     float gx=tr+2.*r+br-tl-2.*l-bl,gy=tl+2.*t+tr-bl-2.*b-br;float edge=smoothstep(.22,.6,sqrt(gx*gx+gy*gy));c*=1.-edge*ink;}
-   vec3 fx=vec3(0.);float mk=texture2D(tMask,vUv).r;
+   vec3 fx=vec3(0.);vec3 mm=texture2D(tMask,vUv).rgb;float mk=max(mm.r,mm.g);
    // light shafts: march toward the sun through bright pixels
    if(sunVis>.001){vec2 dl=(vUv-sunUV)/${Q.rays}.;vec2 uv=vUv;float dec=1.;vec3 acc=vec3(0.);float j=hash(vUv+fract(time))*.9;uv-=dl*j;
     for(int i=0;i<${Q.rays};i++){uv-=dl;acc+=bright(uv)*dec;dec*=${(Math.pow(.955, 40 / Q.rays)).toFixed(4)};}
@@ -321,7 +322,8 @@ const GradeShader = {
    // heavy film grain: coarse, animated, strongest in the mid-tones, with a little colour in it
    vec2 gp=floor(gl_FragCoord.xy/1.6);float ft=floor(time*24.);
    float gn=hash(gp+ft*13.1)+hash(gp*1.7+ft*7.3)-1.;vec3 gc=vec3(hash(gp+ft+.1),hash(gp+ft+.2),hash(gp+ft+.3))-.5;
-   c+=(gn*.11+gc*.035)*(.45+lum*(1.-lum)*2.2)*grain;
+   {vec3 pc=texture2D(tDiffuse,vUv).rgb;pc=pow(aces(pc*1.05),vec3(1./2.2));c=mix(c,pc,smoothstep(.2,.9,mm.g));}
+   c+=(gn*.11+gc*.035)*(.45+lum*(1.-lum)*2.2)*grain*(1.-mm.g*.85);
    gl_FragColor=vec4(c,1.);}`
 };
 if (THREE.EffectComposer && THREE.UnrealBloomPass && THREE.ShaderPass) {
@@ -411,7 +413,7 @@ function setEnv(a, b = a, k = 0) {
   m('rc', rim.color); rim.intensity = lerp(a.ri, b.ri, k) * 2.4;
   starMat.opacity = lerp(a.stars, b.stars, k);
   if (grade) grade.uniforms.exposure.value = lerp(a.exp, b.exp, k); else renderer.toneMappingExposure = lerp(a.exp, b.exp, k);
-  if (bloom) bloom.strength = lerp(a.bloom, b.bloom, k);
+  if (bloom) bloom.strength = lerp(a.bloom, b.bloom, k) * bloomMul;
   skyU.cloud.value = lerp(a.cl || 0, b.cl || 0, k);
   ATM.rays = lerp(a.rays || 0, b.rays || 0, k);
   if (a.dust) { moteU.col.value.copy(a.dust).lerp(b.dust || a.dust, k); moteU.op.value = lerp(a.dustA || 0, b.dustA || 0, k); }
@@ -944,11 +946,12 @@ sun.shadow.camera.updateProjectionMatrix();
 sun.shadow.bias = -.0004; sun.shadow.normalBias = .012; sun.shadow.radius = 3;
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
-const maskRT = new THREE.WebGLRenderTarget(256, 256, { depthBuffer: true }), maskMat = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, side: THREE.DoubleSide }), _cc = new THREE.Color();
+const maskRT = new THREE.WebGLRenderTarget(256, 256, { depthBuffer: true }), maskMat = new THREE.MeshBasicMaterial({ color: 0xff0000, fog: false, side: THREE.DoubleSide }), maskMat2 = new THREE.MeshBasicMaterial({ color: 0x00ff00, fog: false, side: THREE.DoubleSide }), _cc = new THREE.Color();
 function renderBirdMask() {
   const ca = renderer.getClearAlpha(); renderer.getClearColor(_cc);
   renderer.shadowMap.autoUpdate = false; camera.layers.set(1); scene.overrideMaterial = maskMat;
   renderer.setRenderTarget(maskRT); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(scene, camera);
+  const ac = renderer.autoClear; renderer.autoClear = false; camera.layers.set(2); scene.overrideMaterial = maskMat2; renderer.render(scene, camera); renderer.autoClear = ac;
   renderer.setRenderTarget(null); scene.overrideMaterial = null; camera.layers.set(0); renderer.shadowMap.autoUpdate = true; renderer.setClearColor(_cc, ca);
 }
 const _m1 = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _m3 = new THREE.Matrix4(), _v3 = new THREE.Vector3();
@@ -1714,7 +1717,7 @@ function makeScroll(glow) {
     const rod = () => { const g = new THREE.Group(), m = new THREE.Mesh(new THREE.CylinderGeometry(S.r0 * .85, S.r0 * .85, S.rodL, 16), lfWood); m.rotation.z = Math.PI / 2; g.add(m);
       for (const sx of [-1, 1]) { const kb = new THREE.Mesh(new THREE.SphereGeometry(S.r0 * 1.4, 14, 10), lfKnob); kb.position.x = sx * S.rodL / 2; g.add(kb); } return g; };
     S.rodB = rod(); S.rodT = rod(); S.inner.add(S.paper, S.rodB, S.rodT);
-    S.g.traverse(o => o.layers.enable(1)); S.k = -1;
+    S.g.traverse(o => o.layers.enable(2)); S.k = -1;
   };
   // k = 1 lies flat; k = 0 is rolled tight from the bottom edge up to the top rod
   S.roll = k => {
@@ -1759,12 +1762,12 @@ function drawCompose() {
   const taEl = $('msg'), ta = rel(taEl), st = taEl.scrollTop, cs = getComputedStyle(taEl), pl = parseFloat(cs.paddingLeft) || 0, pt = parseFloat(cs.paddingTop) || 0;
   g.save(); g.beginPath(); g.rect(ta.x, ta.y, ta.w, ta.h); g.clip();
   g.fillStyle = 'rgba(80,60,140,.16)'; for (let y = ta.y + 31 - (st % 32); y < ta.y + ta.h; y += 32) g.fillRect(ta.x, y, ta.w, 1);
-  g.fillStyle = '#2a1c10'; g.textBaseline = 'middle'; g.font = 'italic 500 22px "Cormorant Garamond", serif';
+  g.fillStyle = '#100905'; g.textBaseline = 'middle'; g.font = 'italic 500 22px "Cormorant Garamond", serif';
   let y = ta.y + pt + 16 - st; for (const ln of wrapLines(g, taEl.value, taEl.clientWidth - pl - (parseFloat(cs.paddingRight) || 0))) { if (y > ta.y - 20 && y < ta.y + ta.h + 20) g.fillText(ln, ta.x + pl, y); y += 32; }
   g.restore();
   const pT = rel(el.querySelector('.field.to .pre')), pF = rel(el.querySelector('.field.from .pre')), iT = rel($('to')), iF = rel($('from'));
-  g.fillStyle = '#5a3c1c'; g.font = 'italic 600 24px "Cormorant Garamond", serif'; g.fillText('Dear', pT.x, pT.y + pT.h / 2); g.fillText('From', pF.x, pF.y + pF.h / 2);
-  g.fillStyle = '#2a1c10'; g.font = 'italic 500 24px "Cormorant Garamond", serif'; g.fillText($('to').value, iT.x, iT.y + iT.h / 2); g.fillText($('from').value, iF.x, iF.y + iF.h / 2);
+  g.fillStyle = '#20140a'; g.font = 'italic 600 24px "Cormorant Garamond", serif'; g.fillText('Dear', pT.x, pT.y + pT.h / 2); g.fillText('From', pF.x, pF.y + pF.h / 2);
+  g.fillStyle = '#100905'; g.font = 'italic 500 24px "Cormorant Garamond", serif'; g.fillText($('to').value, iT.x, iT.y + iT.h / 2); g.fillText($('from').value, iF.x, iF.y + iF.h / 2);
   g.strokeStyle = 'rgba(90,60,28,.3)'; g.setLineDash([4, 3]); g.lineWidth = 1; for (const q of [iT, iF]) { g.beginPath(); g.moveTo(q.x, q.y + q.h - .5); g.lineTo(q.x + q.w, q.y + q.h - .5); g.stroke(); } g.setLineDash([]);
   CS.tex.needsUpdate = true; CS.dirty = false; CS.texW = r.width; CS.texH = r.height;
 }
@@ -1806,7 +1809,7 @@ const FS = makeScroll(.62); FS.openAt = -1;
   const sealTex = tex(sc); FS.sealMat = new THREE.MeshStandardMaterial({ map: sealTex, color: new THREE.Color(.25, .25, .25), roughness: .35, fog: false, emissive: C('#ffffff'), emissiveMap: sealTex, emissiveIntensity: .5, transparent: true });
   FS.seal = new THREE.Group(); FS.halves = [];
   for (const [a0, sx] of [[0, 1], [Math.PI, -1]]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.05, .28, 28, 1, false, a0, Math.PI), FS.sealMat); m.rotation.x = Math.PI / 2; const h = new THREE.Group(); h.add(m); h.userData.sx = sx; FS.seal.add(h); FS.halves.push(h); }
-  FS.g.add(FS.seal); FS.seal.traverse(o => o.layers.enable(1)); }
+  FS.g.add(FS.seal); FS.seal.traverse(o => o.layers.enable(2)); }
 function prepareReadScroll(L) {
   const paper = document.querySelector('#scroll .paper'), wPx = paper.getBoundingClientRect().width || Math.min(554, innerWidth - 58), maxH = Math.min(innerHeight * .62, 720);
   const c = FS.cnv, g = c.getContext('2d'), padX = Math.max(20, Math.min(42, innerWidth * .05)), padY = 30;
@@ -1816,7 +1819,7 @@ function prepareReadScroll(L) {
     const hTot = padY + lh + 12 + body.length * lh + 12 + (L.from ? lh : 0) + (date ? 24 : 0) + padY; lay = { lh, body, hTot }; if (hTot <= maxH) break; }
   const H = Math.max(200, Math.min(maxH, lay.hTot)); paper.style.height = H + 'px';
   c.width = Math.round(wPx * TEXS); c.height = Math.round(H * TEXS); g.setTransform(TEXS, 0, 0, TEXS, 0, 0); parchment(g, wPx, H);
-  g.textBaseline = 'top'; g.fillStyle = '#2a1c10'; g.font = `italic 500 ${fs}px "Cormorant Garamond", serif`;
+  g.textBaseline = 'top'; g.fillStyle = '#100905'; g.font = `italic 500 ${fs}px "Cormorant Garamond", serif`;
   let y = padY; g.fillText('Dear ' + (L.to || 'friend') + ',', padX, y); y += lay.lh + 12;
   for (const ln of lay.body) { g.fillText(ln, padX, y); y += lay.lh; } y += 12;
   g.textAlign = 'right'; if (L.from) { g.font = `italic 700 ${fs}px "Cormorant Garamond", serif`; g.fillText('— ' + L.from, wPx - padX, y); y += lay.lh; }
@@ -1835,6 +1838,7 @@ function updReadScroll(dt) {
   if (FS.openAt < 0) { FS.sealMat.emissiveIntensity = .45 + .25 * (.5 + .5 * Math.sin(T * 3.5)); FS.seal.visible = true; }
   else { const c = clamp(ot / .7, 0, 1); for (const h of FS.halves) { const sx = h.userData.sx; h.position.set(sx * c * 1.6, -c * c * 3, c * 1.2); h.rotation.set(c * 2 * sx, 0, sx * c * 1.4); } FS.sealMat.opacity = 1 - c; FS.seal.visible = c < 1; }
 }
+let bloomMul = 1;
 const perf = { ema: 1 / 60, t: 0, warm: 0, slow: 0, fast: 0, drops: 0 };
 function adaptScale(raw) {
   if (document.hidden || raw > .25) return;
@@ -1884,8 +1888,8 @@ function frame() {
     for (; fi < 4; fi++) FL[fi].z = 0;
   }
   updWriteScroll(dt); updReadScroll(dt);
-  if (grade) { const g = grade.uniforms.grain, tg = (!$('letter').hidden || !$('compose').hidden || LF.on) ? .3 : 1; g.value += (tg - g.value) * Math.min(1, dt * 3); }
-  if (composer) { const gu = grade.uniforms, lit = gu.sunVis.value > .001 || gu.fl.value.some(f => f.z > .001) || gu.ghost.value > 0;
+  if (grade) { const g = grade.uniforms.grain, tg = (!$('letter').hidden || !$('compose').hidden || LF.on) ? .3 : 1; g.value += (tg - g.value) * Math.min(1, dt * 3); bloomMul += ((tg < 1 ? .25 : 1) - bloomMul) * Math.min(1, dt * 3); }
+  if (composer) { const gu = grade.uniforms, lit = gu.sunVis.value > .001 || gu.fl.value.some(f => f.z > .001) || gu.ghost.value > 0 || CS.g.visible || FS.g.visible;
     if (lit) renderBirdMask(); else if (perf.maskOn !== false) { const ca = renderer.getClearAlpha(); renderer.getClearColor(_cc); renderer.setRenderTarget(maskRT); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.setRenderTarget(null); renderer.setClearColor(_cc, ca); }
     perf.maskOn = lit; gu.tMask.value = maskRT.texture; composer.render(); } else renderer.render(scene, camera);
 }
