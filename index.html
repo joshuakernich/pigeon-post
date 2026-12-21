@@ -1835,14 +1835,16 @@ function updReadScroll(dt) {
   if (FS.openAt < 0) { FS.sealMat.emissiveIntensity = .45 + .25 * (.5 + .5 * Math.sin(T * 3.5)); FS.seal.visible = true; }
   else { const c = clamp(ot / .7, 0, 1); for (const h of FS.halves) { const sx = h.userData.sx; h.position.set(sx * c * 1.6, -c * c * 3, c * 1.2); h.rotation.set(c * 2 * sx, 0, sx * c * 1.4); } FS.sealMat.opacity = 1 - c; FS.seal.visible = c < 1; }
 }
-const perf = { ema: 1 / 60, t: 0, warm: 0 };
+const perf = { ema: 1 / 60, t: 0, warm: 0, slow: 0, fast: 0, drops: 0 };
 function adaptScale(raw) {
   if (document.hidden || raw > .25) return;
-  perf.warm += raw; if (perf.warm < 2) return;            // ignore the first moments while shaders compile
-  perf.ema += (raw - perf.ema) * .05; perf.t += raw; if (perf.t < 1.5) return; perf.t = 0;
-  const lo = Math.max(.6, PRMAX * .5); let next = PR;
-  if (perf.ema > 1 / 42) next = Math.max(lo, PR * .85); else if (perf.ema < 1 / 57) next = Math.min(PRMAX, PR * 1.07);
-  if (Math.abs(next - PR) > .02) { PR = next; resize(); }
+  perf.warm += raw; if (perf.warm < 3) return;            // ignore the first seconds while things settle
+  perf.ema += (Math.min(raw, .1) - perf.ema) * .03; perf.t += raw; if (perf.t < 1) return; perf.t = 0;
+  // resizing rebuilds every render target, so change only after a sustained trend, in decisive steps
+  if (perf.ema > 1 / 40) { perf.slow++; perf.fast = 0; } else if (perf.ema < 1 / 58) { perf.fast++; perf.slow = 0; } else { perf.slow = perf.fast = 0; }
+  const lo = Math.max(.6, PRMAX * .5);
+  if (perf.slow >= 3 && PR > lo + .01) { PR = Math.max(lo, PR * .8); perf.slow = 0; perf.drops++; resize(); }
+  else if (perf.fast >= 12 * (perf.drops + 1) && PR < PRMAX - .01) { PR = Math.min(PRMAX, PR * 1.12); perf.fast = 0; resize(); }
 }
 function frame() {
   requestAnimationFrame(frame);
@@ -2053,11 +2055,25 @@ function draftState() { return { draft: { to: $('to').value, msg: $('msg').value
 if (hot && hot.snapshot) hot.snapshot(draftState);
 for (const f of document.querySelectorAll('.field')) f.addEventListener('mousedown', e => { if (e.target !== f.querySelector('input')) { e.preventDefault(); f.querySelector('input').focus(); } });
 for (const id of ['to', 'msg', 'from']) $(id).addEventListener('input', () => { try { sessionStorage.setItem('pp-draft', JSON.stringify(draftState().draft)); } catch (e) {} });
+function warmUp() {
+  try {
+    const keep = [];
+    const show = o => { keep.push([o, o.visible]); o.visible = true; };
+    for (const k in sets) show(sets[k]); show(earth); show(backdrop);
+    for (const f of bird.fireShells) show(f);
+    if (!CS.W) CS.build(.3, .3); if (!FS.W) FS.build(.3, .3); show(CS.g); show(FS.g);
+    scene.traverse(o => { if (o.isMesh || o.isPoints || o.isLine) { keep.push([o, o.visible]); o.visible = true; } });
+    renderer.compile(scene, camera);
+    if (composer) { renderBirdMask(); composer.render(); } else renderer.render(scene, camera);
+    for (let i = keep.length - 1; i >= 0; i--) keep[i][0].visible = keep[i][1];
+  } catch (e) { console.warn('warm-up skipped', e); }
+}
 function start(data) {
   let d = data && data.draft;
   if (!d) { try { d = JSON.parse(sessionStorage.getItem('pp-draft') || 'null'); } catch (e) {} }
   selfHash = location.hash.slice(1);
   mode = 'idle'; resize(); route(d);
+  warmUp();
   setTimeout(() => $('load').classList.add('gone'), 200);
 }
 resize();
