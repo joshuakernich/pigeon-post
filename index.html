@@ -1679,7 +1679,7 @@ function fadeTo(color, up, down) { fadeEl.style.transition = 'none'; fadeEl.styl
 let capTimer = 0;
 function caption(t, s, big, dur = 3600, flash) { $('capT').textContent = t; $('capS').textContent = s || ''; const c = $('cap'); c.classList.toggle('title', !!big);
   c.classList.remove('flash', 'on'); void c.offsetWidth; c.style.setProperty('--d', dur / 1000 + 's');
-  if (flash) { c.classList.add('flash'); clearTimeout(capTimer); capTimer = setTimeout(() => c.classList.remove('flash'), dur); return; }
+  if (flash) { c.classList.add('flash'); clearTimeout(capTimer); capTimer = setTimeout(() => { c.style.transition = 'none'; c.classList.remove('flash'); void c.offsetWidth; c.style.transition = ''; }, dur); return; }
   c.classList.add('on'); clearTimeout(capTimer); capTimer = setTimeout(() => c.classList.remove('on'), dur); }
 
 function idleScene(dt) {
