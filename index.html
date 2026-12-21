@@ -928,8 +928,8 @@ const POSE0 = { fold: 0, flap: 1, freq: 5, amp: 1, dihedral: .1, legs: 0, tail: 
 const pose = Object.assign({}, POSE0);
 function poseBird(dt, t) {
   const P = pose, B = bird;
-  // slow, deliberate strokes: half the beat rate, a long powerful downstroke and a quicker folded upstroke
-  B.phase += dt * Math.max(1.4, P.freq * .5) * TAU * (P.flap > .02 ? 1 : 0);
+  // slow, deliberate strokes: a third of the beat rate, a long powerful downstroke and a quicker folded upstroke
+  B.phase += dt * Math.max(1, P.freq * .33) * TAU * (P.flap > .02 ? 1 : 0);
   const ps = B.phase + .32 * Math.sin(B.phase);
   const s = Math.sin(ps), c = Math.cos(ps), f = P.fold, fl = P.flap * (1 - f);
   if (B.prevC > 0 && c <= 0 && fl > .3) sfx.flap(P.flapVol * fl);
