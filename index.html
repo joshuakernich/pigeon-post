@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pigeon Post</title>
 <meta name="claude:search" content="Pigeon Post: write a letter and a 3D carrier pigeon flies it on a cinematic journey over a golden sea, through a storm, past the moon and a ringed planet, through a warp, back through re-entry fire to a friend's window at night. The friend opens a link, watches the flight with music and sound, breaks a wax seal and unrolls the letter, then can send one back. Like an animated e-card or a message in a bottle.">
+<link rel="preload" as="image" href="img/logo.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -34,6 +35,7 @@ textarea{font:italic 500 22px/32px 'Cormorant Garamond',serif;resize:none;min-he
 .sheet::before{top:-11px}.sheet::after{bottom:-11px}
 .sheet:focus-within{box-shadow:0 0 0 2px rgba(232,190,110,.55),0 16px 36px rgba(0,0,0,.35)}
 #compose{background:transparent;border-color:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+h1.logo{margin:0 0 6px;line-height:0}h1.logo img{display:block;width:100%;max-width:400px;height:auto;filter:drop-shadow(0 4px 14px rgba(0,0,0,.6))}
 #compose h1,#compose .lede,#compose #reline,#compose .kbd,#compose .fine{text-shadow:0 2px 14px rgba(0,0,0,.85),0 0 3px rgba(0,0,0,.6)}
 .sheet.d3{background:none!important;box-shadow:none!important}
 .sheet.d3::before,.sheet.d3::after{display:none}
@@ -144,7 +146,7 @@ body.cine #bars::before,body.cine #bars::after{height:9vh}
 <button id="mute" hidden aria-label="Sound on">Sound</button>
 
 <section id="compose" class="panel" hidden>
-  <h1>Pigeon Post</h1>
+  <h1 class="logo"><img src="img/logo.webp" alt="Pigeon Post" width="1000" height="333"></h1>
   <p id="reline" hidden></p>
   <form id="form">
     <div class="sheet d3">
