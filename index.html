@@ -1940,12 +1940,27 @@ const B32 = 'abcdefghijklmnopqrstuvwxyz234567';
 function b32(bytes) { let out = '', bits = 0, val = 0; for (const b of bytes) { val = (val << 8) | b; bits += 8; while (bits >= 5) { out += B32[(val >>> (bits - 5)) & 31]; bits -= 5; } val &= (1 << bits) - 1; } if (bits > 0) out += B32[(val << (5 - bits)) & 31]; return out; }
 function unb32(s) { const out = []; let bits = 0, val = 0; for (const ch of s) { const i = B32.indexOf(ch); if (i < 0) continue; val = (val << 5) | i; bits += 5; if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; val &= (1 << bits) - 1; } } return new Uint8Array(out); }
 async function pipe(u8, stream) { return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(stream)).arrayBuffer()); }
+// links: z<deflated> or r<raw>, base64url of [minutes since 2025 as varint][to␟from␟re␟msg]
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', EPOCH = Date.UTC(2025, 0, 1);
+function b64(bytes) { let out = '', bits = 0, val = 0; for (const b of bytes) { val = (val << 8) | b; bits += 8; while (bits >= 6) { out += B64[(val >>> (bits - 6)) & 63]; bits -= 6; } val &= (1 << bits) - 1; } if (bits > 0) out += B64[(val << (6 - bits)) & 63]; return out; }
+function unb64(s) { const out = []; let bits = 0, val = 0; for (const ch of s) { const i = B64.indexOf(ch); if (i < 0) continue; val = (val << 6) | i; bits += 6; if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; val &= (1 << bits) - 1; } } return new Uint8Array(out); }
 async function encodeLetter(L) {
-  const raw = new TextEncoder().encode(JSON.stringify({ t: L.to, f: L.from, m: L.msg, d: L.at, r: L.re || undefined }));
-  try { if (window.CompressionStream) return 'l-' + b32(await pipe(raw, new CompressionStream('deflate-raw'))); } catch (e) {}
-  return 'u-' + b32(raw);
+  const head = []; let n = Math.max(0, Math.round((L.at - EPOCH) / 60000));
+  do { head.push((n & 127) | (n > 127 ? 128 : 0)); n = Math.floor(n / 128); } while (n > 0);
+  const text = new TextEncoder().encode([L.to, L.from, L.re || '', L.msg].join('\x1f'));
+  const raw = new Uint8Array(head.length + text.length); raw.set(head); raw.set(text, head.length);
+  let z = null;
+  try { if (window.CompressionStream) z = await pipe(raw, new CompressionStream('deflate-raw')); } catch (e) {}
+  return z && z.length < raw.length ? 'z' + b64(z) : 'r' + b64(raw);
 }
 async function decodeLetter(h) {
+  if (h[0] === 'z' || h[0] === 'r') {
+    let bytes = unb64(h.slice(1));
+    if (h[0] === 'z') bytes = await pipe(bytes, new DecompressionStream('deflate-raw'));
+    let n = 0, k = 0, mul = 1; for (; k < bytes.length; k++) { n += (bytes[k] & 127) * mul; mul *= 128; if (!(bytes[k] & 128)) { k++; break; } }
+    const [to, from, re, ...rest] = new TextDecoder().decode(bytes.slice(k)).split('\x1f');
+    return clean({ to, from, re, msg: rest.join('\x1f'), at: EPOCH + n * 60000 });
+  }
   let bytes = unb32(h.slice(2));
   if (h[0] === 'l') bytes = await pipe(bytes, new DecompressionStream('deflate-raw'));
   const o = JSON.parse(new TextDecoder().decode(bytes));
@@ -2045,7 +2060,7 @@ async function route(draft) {
     } catch (e) { showLost('This short link needs you to be signed in to Claude and to have access to this page. Ask the sender for the self-contained link, or sign in and open it again.'); }
     return;
   }
-  if (/^[lu]-/.test(h)) {
+  if (/^[lu]-/.test(h) || /^[zr][A-Za-z0-9_-]{4,}$/.test(h)) {
     try { shortCode = ''; showArrive(await decodeLetter(h)); } catch (e) { showLost('This link is damaged, perhaps cut short when it was copied. Ask the sender to send it again.'); }
     return;
   }
