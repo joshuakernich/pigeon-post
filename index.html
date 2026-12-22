@@ -45,6 +45,16 @@ h1.logo{margin:-6px -8px 4px;line-height:0}h1.logo img{display:block;width:calc(
 .sheet.d3 textarea{scrollbar-width:none}.sheet.d3 textarea::-webkit-scrollbar{display:none}
 .sheet.d3 ::selection{background:rgba(120,80,30,.25)}
 #compose.rolling .sheet *{caret-color:transparent}
+/* one long page between the handles: everything on it scrolls together and slips under them */
+#compose{--ta:192px}
+#compose .sheet{padding:9px 0}
+#ink{height:calc(var(--ta) + 120px);padding:17px 24px 13px;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent 0,#000 7px,#000 calc(100% - 7px),transparent);mask-image:linear-gradient(transparent 0,#000 7px,#000 calc(100% - 7px),transparent)}
+#ink::-webkit-scrollbar{display:none}
+#compose #msg{min-height:var(--ta);height:var(--ta);overflow:hidden}
+.sheet.d3.inked input,.sheet.d3.inked textarea{color:#100905;-webkit-text-fill-color:#100905}
+.sheet.d3.inked .pre{color:#20140a}
+.sheet.d3.inked input{border-bottom-color:rgba(90,60,28,.3)}
+.sheet.d3.inked textarea{background-image:repeating-linear-gradient(transparent 0 31px,rgba(80,60,140,.16) 31px 32px)}
 .scroll.d3{filter:none}
 .scroll.d3 .rod,.scroll.d3 .paper{opacity:0}
 .scroll.d3 .paper{max-height:none!important;transition:none;overflow:hidden}
@@ -54,12 +64,12 @@ h1.logo{margin:-6px -8px 4px;line-height:0}h1.logo img{display:block;width:calc(
 #compose.rolling>*:not(form),#compose.rolling form>*:not(.sheet){opacity:0;transition:opacity .25s}
 .sheet input,.sheet textarea{background:transparent;color:#2a1c10;border:0;border-radius:0;padding:0;margin:0;outline:none}
 .sheet textarea{width:100%;background-image:repeating-linear-gradient(transparent 0 31px,rgba(80,60,140,.16) 31px 32px);background-attachment:local;padding-top:2px}
-.field{display:flex;align-items:baseline;gap:8px;cursor:text}
-.field .pre{font:italic 600 24px/1.2 'Cormorant Garamond',serif;color:#5a3c1c;user-select:none;white-space:nowrap}
-.field input{flex:1;font:italic 500 24px/1.3 'Cormorant Garamond',serif;padding:4px 0;border-bottom:1px dashed rgba(90,60,28,.25)}
+.field{position:relative;display:flex;align-items:center;gap:8px;cursor:text}
+.field .pre{padding:7px 0 1px;font:italic 600 24px/28px 'Cormorant Garamond',serif;color:#5a3c1c;user-select:none;white-space:nowrap}
+.field input{flex:1;height:36px;font:italic 500 24px/28px 'Cormorant Garamond',serif;padding:7px 0 0;border-bottom:1px dashed rgba(90,60,28,.25)}
 .field.to{margin-bottom:10px}.field.from{justify-content:flex-end;margin-top:8px}.field.from input{flex:0 1 200px}
 .sheet input::placeholder,.sheet textarea::placeholder{color:rgba(90,60,28,.4)}
-#count{position:absolute;left:24px;bottom:22px;font:12px 'Inter',sans-serif;color:#8a6a45;opacity:0;transition:opacity .3s}
+#count{position:absolute;left:0;bottom:-13px;font:11px/13px 'Inter',sans-serif;color:#8a6a45;opacity:0;transition:opacity .3s}
 #count.near{opacity:1}
 .kbd{font-size:12px;color:var(--soft);text-align:center;margin:10px 0 0}
 .primary:disabled{opacity:.45;cursor:default;filter:none}
@@ -131,11 +141,20 @@ body.cine #bars::before,body.cine #bars::after{height:9vh}
 #lBtns[hidden],.hint[hidden]{display:none}
 @media(max-width:760px){
  .panel,.panel.center{left:12px;right:12px;width:auto;top:auto;bottom:12px;transform:none;max-height:66vh;padding:20px}
+ #compose.panel:not(.typing){max-height:calc(100% - 20px);padding:4px 20px 8px}
+ #compose:not(.typing){--ta:128px}
  h1{font-size:36px}
  textarea{min-height:128px}
  .lede{display:none}
  .kbd{display:none}
 }
+/* phone keyboard up: pin the letter inside the part of the screen that is still visible, so the browser has no reason to scroll */
+#compose.typing{top:var(--vvt,0px);bottom:auto;transform:none;max-height:var(--vvh,50vh);padding-top:6px;padding-bottom:6px}
+#compose.typing h1.logo,#compose.typing .fine:empty{display:none}
+#compose.typing .sheet{margin-bottom:20px}
+#compose.typing{--ta:clamp(64px,calc(var(--vvh,50vh) - 256px),192px)}
+#compose.typing #ink{height:clamp(96px,calc(var(--vvh,50vh) - 136px),312px)}
+@media(max-width:760px) and (max-height:620px){h1.logo img{width:62%;margin:0 auto}#compose:not(.typing){--ta:96px}}
 @media(prefers-reduced-motion:reduce){#seal{animation:none}#letter{animation:none}}
 </style>
 </head>
@@ -151,12 +170,11 @@ body.cine #bars::before,body.cine #bars::after{height:9vh}
   <h1 class="logo"><img src="img/logo.webp" alt="Pigeon Post" width="1000" height="333"></h1>
   <p id="reline" hidden></p>
   <form id="form">
-    <div class="sheet d3">
+    <div class="sheet d3"><div id="ink">
       <div class="field to"><span class="pre" aria-hidden="true">Dear</span><input id="to" maxlength="40" aria-label="Dear (their name)" autocomplete="off" spellcheck="false"></div>
       <textarea id="msg" maxlength="600" rows="6" aria-label="Your letter" required></textarea>
-      <div class="field from"><span class="pre" aria-hidden="true">From</span><input id="from" maxlength="40" aria-label="From (your name)" autocomplete="off" spellcheck="false"></div>
-      <span id="count" aria-live="polite">0 / 600</span>
-    </div>
+      <div class="field from"><span class="pre" aria-hidden="true">From</span><input id="from" maxlength="40" aria-label="From (your name)" autocomplete="off" spellcheck="false"><span id="count" aria-live="polite">0 / 600</span></div>
+    </div></div>
     <button id="send" class="primary" type="submit" disabled>Send It</button>
     <p id="kbd" hidden></p>
   </form>
@@ -2173,18 +2191,19 @@ function audioFrame(ch, lt) {
 let mode = 'loading', t0 = 0, curCh = -1, T = 0, letter = null, viewer = 'friend', shortCode = '';
 const clock = new THREE.Clock();
 const now = () => A.ctx ? A.ctx.currentTime : performance.now() / 1000;
+const glEl = $('gl'), viewW = () => glEl.clientWidth || innerWidth, viewH = () => glEl.clientHeight || innerHeight;
 function resize() {
-  const w = innerWidth, h = innerHeight; renderer.setPixelRatio(PR); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  const w = viewW(), h = viewH(); renderer.setPixelRatio(PR); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
   pts.material.uniforms.pr.value = PR;
   if (composer) { if (composer.setPixelRatio) composer.setPixelRatio(PR); composer.setSize(w, h); bloom.resolution.set(w / Q.bloomDiv, h / Q.bloomDiv); grade.uniforms.px.value.set(1 / (w * PR), 1 / (h * PR)); maskRT.setSize(Math.ceil(w * PR / 3), Math.ceil(h * PR / 3)); }
   applyView();
 }
 function applyView() {
-  const w = innerWidth, h = innerHeight;
+  const w = viewW(), h = viewH();
   if (mode !== 'idle') { camera.clearViewOffset(); return; }
   const side = !$('compose').hidden || !$('sent').hidden;
   if (side && w > 760) camera.setViewOffset(w, h, -w * .2, 0, w, h);
-  else camera.setViewOffset(w, h, 0, h * (w > 760 ? .16 : .22), w, h);
+  else camera.setViewOffset(w, h, 0, h * (w > 760 ? .16 : .27), w, h);
 }
 addEventListener('resize', resize);
 const fadeEl = $('fade');
@@ -2242,7 +2261,7 @@ function makeScroll(glow) {
   // sit the flat sheet exactly over a box on screen, at depth D in front of the camera
   S.place = (r, D) => {
     camera.updateMatrixWorld(); const fwd = camera.getWorldDirection(_lf);
-    const at = (px, py, v) => { v.set(px / innerWidth * 2 - 1, -(py / innerHeight) * 2 + 1, .5).unproject(camera).sub(camera.position).normalize(); return v.multiplyScalar(D / v.dot(fwd)).add(camera.position); };
+    const vb = glEl.getBoundingClientRect(), at = (px, py, v) => { v.set((px - vb.left) / vb.width * 2 - 1, -((py - vb.top) / vb.height) * 2 + 1, .5).unproject(camera).sub(camera.position).normalize(); return v.multiplyScalar(D / v.dot(fwd)).add(camera.position); };
     const cy = r.top + r.height / 2, cx = r.left + r.width / 2;
     const W = at(r.left, cy, _lp).distanceTo(at(r.right, cy, _ls)), H = at(cx, r.top, _lp).distanceTo(at(cx, r.bottom, _ls));
     S.build(W, H); at(cx, cy, S.g.position); S.g.quaternion.copy(camera.quaternion);
@@ -2259,7 +2278,7 @@ function parchment(g, W, H) {
   gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(90,50,15,.22)'); gr.addColorStop(.06, 'rgba(90,50,15,0)'); gr.addColorStop(.94, 'rgba(90,50,15,0)'); gr.addColorStop(1, 'rgba(90,50,15,.24)'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
   const rnd = rng(77); for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(120,80,30,${rnd() * .05})`; g.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 2, 1 + rnd() * 2); }
 }
-function wrapLines(g, text, w) { const out = []; for (const para of (text || '').split('\n')) { let line = ''; for (const wd of para.split(' ')) { const tt = line ? line + ' ' + wd : wd; if (g.measureText(tt).width > w && line) { out.push(line); line = wd; } else line = tt; } out.push(line); } return out; }
+function wrapLines(g, text, w) { const out = []; for (const para of (text || '').split('\n')) { let line = ''; for (let wd of para.split(' ')) { while (wd.length > 1 && g.measureText(wd).width > w) { if (line) { out.push(line); line = ''; } let n = wd.length - 1; while (n > 1 && g.measureText(wd.slice(0, n)).width > w) n--; out.push(wd.slice(0, n)); wd = wd.slice(n); } const tt = line ? line + ' ' + wd : wd; if (g.measureText(tt).width > w && line) { out.push(line); line = wd; } else line = tt; } out.push(line); } return out; }
 
 // ---- the writing scroll: redrawn from the live form whenever it changes ----
 const CS = makeScroll(.62); CS.dirty = true; CS.openT = 0;
@@ -2269,23 +2288,42 @@ function drawCompose() {
   const g = c.getContext('2d'); g.setTransform(TEXS, 0, 0, TEXS, 0, 0); const W = r.width, H = r.height;
   const rel = e => { const q = e.getBoundingClientRect(); return { x: q.left - r.left, y: q.top - r.top, w: q.width, h: q.height }; };
   parchment(g, W, H);
+  CS.tex.needsUpdate = true; CS.dirty = false; CS.texW = r.width; CS.texH = r.height;
+  if (CS.inked) return; // flat: the form's own text shows, so the caret always sits on it
   const taEl = $('msg'), ta = rel(taEl), st = taEl.scrollTop, cs = getComputedStyle(taEl), pl = parseFloat(cs.paddingLeft) || 0, pt = parseFloat(cs.paddingTop) || 0;
-  g.save(); g.beginPath(); g.rect(ta.x, ta.y, ta.w, ta.h); g.clip();
+  const box = rel($('ink')); g.save(); g.beginPath(); g.rect(0, box.y, W, box.h); g.clip();
   g.fillStyle = 'rgba(80,60,140,.16)'; for (let y = ta.y + 31 - (st % 32); y < ta.y + ta.h; y += 32) g.fillRect(ta.x, y, ta.w, 1);
   g.fillStyle = '#100905'; g.textBaseline = 'middle'; g.font = 'italic 500 22px "Cormorant Garamond", serif';
   let y = ta.y + pt + 16 - st; for (const ln of wrapLines(g, taEl.value, taEl.clientWidth - pl - (parseFloat(cs.paddingRight) || 0))) { if (y > ta.y - 20 && y < ta.y + ta.h + 20) g.fillText(ln, ta.x + pl, y); y += 32; }
-  g.restore();
   const pT = rel(el.querySelector('.field.to .pre')), pF = rel(el.querySelector('.field.from .pre')), iT = rel($('to')), iF = rel($('from'));
   g.fillStyle = '#20140a'; g.font = 'italic 600 24px "Cormorant Garamond", serif'; g.fillText('Dear', pT.x, pT.y + pT.h / 2); g.fillText('From', pF.x, pF.y + pF.h / 2);
   g.fillStyle = '#100905'; g.font = 'italic 500 24px "Cormorant Garamond", serif'; g.fillText($('to').value, iT.x, iT.y + iT.h / 2); g.fillText($('from').value, iF.x, iF.y + iF.h / 2);
-  g.strokeStyle = 'rgba(90,60,28,.3)'; g.setLineDash([4, 3]); g.lineWidth = 1; for (const q of [iT, iF]) { g.beginPath(); g.moveTo(q.x, q.y + q.h - .5); g.lineTo(q.x + q.w, q.y + q.h - .5); g.stroke(); } g.setLineDash([]);
-  CS.tex.needsUpdate = true; CS.dirty = false; CS.texW = r.width; CS.texH = r.height;
+  g.strokeStyle = 'rgba(90,60,28,.3)'; g.setLineDash([4, 3]); g.lineWidth = 1; for (const q of [iT, iF]) { g.beginPath(); g.moveTo(q.x, q.y + q.h - .5); g.lineTo(q.x + q.w, q.y + q.h - .5); g.stroke(); } g.setLineDash([]); g.restore();
 }
-for (const id of ['to', 'msg', 'from']) { $(id).addEventListener('input', () => CS.dirty = true); $(id).addEventListener('scroll', () => CS.dirty = true); }
+function setInk(on) { if (CS.inked === on) return; CS.inked = on; CS.dirty = true; document.querySelector('#compose .sheet').classList.toggle('inked', on); }
+for (const id of ['to', 'msg', 'from']) { for (const ev of ['input', 'scroll']) $(id).addEventListener(ev, () => { if (!CS.inked) CS.dirty = true; }); }
 if (document.fonts) document.fonts.ready.then(() => { CS.dirty = true; });
 
+// ---- phone keyboards: lay the letter out inside the visible part of the screen before the browser scrolls to it ----
+const TOUCH = matchMedia('(pointer: coarse)').matches, vv = window.visualViewport;
+const inField = () => ['to', 'msg', 'from'].includes((document.activeElement || {}).id);
+let kbH = 0;
+function fitKeyboard() {
+  const c = $('compose'); if (!c.classList.contains('typing') || c.classList.contains('rolling')) return;
+  if (scrollX || scrollY) scrollTo(0, 0);
+  const full = viewH(), up = vv && vv.height < full * .8; if (up) kbH = vv.height;
+  c.style.setProperty('--vvt', (vv ? Math.max(0, vv.offsetTop) : 0) + 'px'); c.style.setProperty('--vvh', (up ? vv.height : kbH || full * .5) + 'px');
+}
+function setTyping(on) { $('compose').classList.toggle('typing', on); fitKeyboard(); }
+if (TOUCH) {
+  $('form').addEventListener('focusin', () => { if (inField()) setTyping(true); });
+  $('form').addEventListener('focusout', () => setTimeout(() => { if (!inField() && !$('compose').classList.contains('rolling')) setTyping(false); }, 250));
+  if (vv) for (const ev of ['resize', 'scroll']) vv.addEventListener(ev, fitKeyboard);
+  addEventListener('scroll', fitKeyboard);
+}
+
 const LF = { on: false, landed: true, t: 0 };
-function startLetterFly() { drawCompose(); Object.assign(LF, { on: true, landed: false, t: 0 }); sfx.rustle && sfx.rustle(); }
+function startLetterFly() { setInk(false); drawCompose(); Object.assign(LF, { on: true, landed: false, t: 0 }); sfx.rustle && sfx.rustle(); }
 function updWriteScroll(dt) {
   const composing = !$('compose').hidden;
   if (bird.scroll) bird.scroll.visible = $('compose').hidden || LF.landed;
@@ -2293,6 +2331,7 @@ function updWriteScroll(dt) {
   const el = document.querySelector('#compose .sheet'), r = el.getBoundingClientRect();
   if (!LF.on) {
     if (r.width < 10) { CS.g.visible = false; return; }
+    setInk(CS.openT > 1.05);
     if (CS.dirty || Math.abs(r.width - (CS.texW || 0)) > .5 || Math.abs(r.height - (CS.texH || 0)) > .5) drawCompose();
     CS.place(r, 1.1); CS.inner.position.set(0, 0, 0); CS.g.scale.setScalar(1);
     CS.openT += dt; CS.roll(ease(clamp((CS.openT - .15) / .9, 0, 1))); CS.g.visible = true; return;
@@ -2489,9 +2528,11 @@ async function sendLetter(e) {
   if (!L.msg) { $('msg').focus(); return; }
   initAudio();
   $('send').disabled = true; $('status').textContent = '';
+  const wasTyping = $('compose').classList.contains('typing');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let landed = Promise.resolve();
   if (!reduce) { landed = new Promise(res => { LF.done = res; }); startLetterFly(); $('compose').classList.add('rolling'); } else { sfx.coo(.8); idleFlutter = 1.2; }
+  if (wasTyping && document.activeElement) document.activeElement.blur();
   const long = await encodeLetter(L);
   let short = '';
   try { const db = await within(getDB(), 6000); if (db) { const id = rid(); await within(db.doc('letters/' + id).set(L), 8000); short = 'p-' + id; } } catch (err) { short = ''; }
@@ -2506,7 +2547,7 @@ async function sendLetter(e) {
     ? 'Your friend needs to be signed in to Claude, and this page needs to be shared with them, for the short link to open.'
     : 'The whole letter travels inside the link, so anyone can open it. Nothing is stored anywhere else.';
   setHash(short || long); setTimeout(() => setJourney(L, 'sender'), 300);
-  $('compose').hidden = true; $('sent').hidden = false; applyView();
+  $('compose').hidden = true; setTyping(false); $('sent').hidden = false; applyView();
   try { sessionStorage.removeItem('pp-draft'); } catch (err) {}
 }
 async function copyFrom(inputId, btn) {
@@ -2518,7 +2559,21 @@ async function copyFrom(inputId, btn) {
 $('copy').addEventListener('click', e => copyFrom('link', e.currentTarget));
 $('copy2').addEventListener('click', e => copyFrom('link2', e.currentTarget));
 $('form').addEventListener('submit', sendLetter);
-function updCount() { const n = $('msg').value.length; $('count').textContent = n + ' / 600'; $('count').classList.toggle('near', n > 480); $('send').disabled = !$('msg').value.trim(); }
+// the message box is always as tall as its words, so the page scrolls rather than the box
+const inkEl = $('ink'), mirror = document.createElement('div'); mirror.setAttribute('aria-hidden', 'true');
+mirror.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;white-space:pre-wrap;overflow-wrap:break-word;padding-top:2px;box-sizing:border-box;font:italic 500 22px/32px "Cormorant Garamond",serif';
+function growMsg() { const m = $('msg'); if (!m.clientWidth) return; const st = inkEl.scrollTop; m.style.height = ''; const h = m.scrollHeight; if (h > m.clientHeight) m.style.height = h + 'px'; m.scrollTop = 0; inkEl.scrollTop = st; }
+function revealCaret() {
+  const f = document.activeElement; if (!inkEl.contains(f)) return;
+  const b = inkEl.getBoundingClientRect(), q = f.getBoundingClientRect(); let top = q.top - b.top + inkEl.scrollTop, h = q.height;
+  if (f.id === 'msg') { mirror.style.width = f.clientWidth + 'px'; mirror.textContent = f.value.slice(0, f.selectionEnd) + '\u200b'; inkEl.parentNode.appendChild(mirror); top += mirror.offsetHeight - 32; h = 32; mirror.remove(); }
+  const pad = 14; if (top - pad < inkEl.scrollTop) inkEl.scrollTop = top - pad; else if (top + h + pad > inkEl.scrollTop + inkEl.clientHeight) inkEl.scrollTop = top + h + pad - inkEl.clientHeight;
+}
+$('msg').addEventListener('input', () => { growMsg(); revealCaret(); }); $('msg').addEventListener('scroll', () => { $('msg').scrollTop = 0; });
+inkEl.addEventListener('scroll', () => { if (!CS.inked) CS.dirty = true; });
+new ResizeObserver(() => { growMsg(); revealCaret(); }).observe(inkEl);
+if (document.fonts) document.fonts.ready.then(growMsg);
+function updCount() { growMsg(); const n = $('msg').value.length; $('count').textContent = n + ' / 600'; $('count').classList.toggle('near', n > 480); $('send').disabled = !$('msg').value.trim(); }
 $('msg').addEventListener('input', updCount);
 $('form').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (!$('send').disabled) $('form').requestSubmit(); } });
 $('to').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('msg').focus(); } });
@@ -2540,14 +2595,14 @@ let replyTo = '', replyTz = '';
 function toIdle() { mode = 'idle'; curCh = -1; document.body.classList.remove('cine'); $('skip').hidden = true; $('mute').hidden = true; $('letter').hidden = true; music.stop(); applyView(); }
 function showSent() { toIdle(); for (const id of ['compose', 'arrive', 'lost']) $(id).hidden = true; $('sent').hidden = false; applyView(); }
 function newLetter(pre) {
-  toIdle(); LF.landed = false; LF.on = false; CS.openT = 0; CS.dirty = true; $('compose').classList.remove('rolling'); setHash(''); shortCode = '';
+  toIdle(); LF.landed = false; LF.on = false; CS.openT = 0; CS.dirty = true; $('compose').classList.remove('rolling'); setTyping(false); setHash(''); shortCode = '';
   for (const id of ['sent', 'arrive', 'lost']) $(id).hidden = true;
-  $('compose').hidden = false;
+  $('compose').hidden = false; $('ink').scrollTop = 0;
   replyTo = pre && pre.re || ''; replyTz = pre && pre.tz || '';
   $('to').value = pre ? pre.to || '' : ''; $('from').value = pre ? pre.from || '' : ''; $('msg').value = '';
   $('reline').hidden = true;
   updCount(); applyView();
-  setTimeout(() => (pre ? $('msg') : $('to')).focus({ preventScroll: true }), 50);
+  if (!TOUCH) setTimeout(() => (pre ? $('msg') : $('to')).focus({ preventScroll: true }), 50);
 }
 function showArrive(L) {
   letter = L; toIdle(); setTimeout(() => setJourney(L, 'friend'), 300);
