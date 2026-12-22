@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pigeon Post</title>
 <meta name="claude:search" content="Pigeon Post: write a letter and a 3D carrier pigeon flies it on a cinematic journey unique to that letter, crossing a world map and places such as deserts, reefs, lantern festivals, storms and ringed planets, to a friend's window. The friend opens a link, watches the flight with music and sound, breaks a wax seal and unrolls the letter, then can send one back. Like an animated e-card or a message in a bottle.">
-<link rel="preload" as="image" href="img/logo.webp">
+<link rel="preload" as="image" href="img/logo-inked.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--ink:#f6f0e6;--soft:#c9c3d8;--gold:#f4b942;--glass:rgba(11,13,36,.74);--line:rgba(255,255,255,.14)}
 *{box-sizing:border-box;min-width:0}
@@ -25,7 +25,7 @@ h2{font:600 34px/1.05 'Cormorant Garamond',serif;margin:0 0 10px;color:var(--gol
 .small{color:var(--soft);margin:0 0 6px;font-size:15px}
 label{display:block;font-weight:500;font-size:14px;color:var(--soft);margin-bottom:12px}
 input,textarea{display:block;width:100%;margin-top:5px;font:16px/1.4 'Inter',sans-serif;color:#2a1c10;background:#f1e4c6;border:0;border-radius:10px;padding:11px 13px}
-textarea{font:italic 500 22px/32px 'Cormorant Garamond',serif;resize:none;min-height:192px}
+textarea{font:italic 700 22px/32px 'Cormorant Garamond',serif;resize:none;min-height:192px}
 .row{display:flex;gap:12px;align-items:flex-end}
 .sheet{position:relative;background:#f3e6c8;background-image:linear-gradient(90deg,rgba(150,90,40,.12),transparent 4%,transparent 96%,rgba(150,90,40,.12)),radial-gradient(ellipse at 20% 0%,rgba(255,252,240,.7),transparent 60%);border-radius:6px 6px 14px 14px;padding:18px 22px 14px;margin:0 0 16px;box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 16px 36px rgba(0,0,0,.35);color:#2a1c10;transition:box-shadow .3s}
 .sheet{border-radius:2px;margin:16px 8px 26px;padding:26px 24px 22px;background-color:#f1e2bf;background-image:linear-gradient(180deg,rgba(90,50,15,.28),rgba(90,50,15,0) 22px,rgba(90,50,15,0) calc(100% - 22px),rgba(90,50,15,.3)),linear-gradient(90deg,rgba(150,90,40,.16),transparent 5%,transparent 95%,rgba(150,90,40,.16)),radial-gradient(ellipse at 25% 20%,rgba(255,250,232,.75),transparent 60%),radial-gradient(ellipse at 80% 85%,rgba(170,110,50,.14),transparent 55%)}
@@ -36,7 +36,7 @@ textarea{font:italic 500 22px/32px 'Cormorant Garamond',serif;resize:none;min-he
 .sheet:focus-within{box-shadow:0 0 0 2px rgba(232,190,110,.55),0 16px 36px rgba(0,0,0,.35)}
 #compose{background:transparent;border-color:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 #compose{width:min(540px,calc(100% - 32px))}
-h1.logo{margin:-6px -8px 4px;line-height:0}h1.logo img{display:block;width:calc(100% + 16px);max-width:none;height:auto;filter:drop-shadow(0 4px 14px rgba(0,0,0,.6))}
+h1.logo{margin:-4px 0 6px;line-height:0}h1.logo img{display:block;width:100%;margin:0 auto;height:auto;filter:drop-shadow(0 4px 8px rgba(20,10,4,.4))}
 #compose h1,#compose .lede,#compose #reline,#compose .kbd,#compose .fine{text-shadow:0 2px 14px rgba(0,0,0,.85),0 0 3px rgba(0,0,0,.6)}
 .sheet.d3{background:none!important;box-shadow:none!important}
 .sheet.d3::before,.sheet.d3::after{display:none}
@@ -47,7 +47,7 @@ h1.logo{margin:-6px -8px 4px;line-height:0}h1.logo img{display:block;width:calc(
 #compose.rolling .sheet *{caret-color:transparent}
 /* one long page between the handles: everything on it scrolls together and slips under them */
 #compose{--ta:192px}
-#compose .sheet{padding:9px 0}
+#compose .sheet{padding:11px 0}
 #ink{height:calc(var(--ta) + 120px);padding:17px 24px 13px;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent 0,#000 7px,#000 calc(100% - 7px),transparent);mask-image:linear-gradient(transparent 0,#000 7px,#000 calc(100% - 7px),transparent)}
 #ink::-webkit-scrollbar{display:none}
 #compose #msg{min-height:var(--ta);height:var(--ta);overflow:hidden}
@@ -72,9 +72,12 @@ h1.logo{margin:-6px -8px 4px;line-height:0}h1.logo img{display:block;width:calc(
 #count{position:absolute;left:0;bottom:-13px;font:11px/13px 'Inter',sans-serif;color:#8a6a45;opacity:0;transition:opacity .3s}
 #count.near{opacity:1}
 .kbd{font-size:12px;color:var(--soft);text-align:center;margin:10px 0 0}
-.primary:disabled{opacity:.45;cursor:default;filter:none}
+.ic{width:1.2em;height:1.2em;flex:none;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#send,.linkbtns button{display:inline-flex;align-items:center;justify-content:center;gap:9px}button[hidden]{display:none!important}
+.primary:disabled{background:#a98547!important;color:rgba(34,22,10,.6)!important;cursor:default;filter:none}
 .primary,.btns button,.link button,#lostNew{min-height:46px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--ink);padding:10px 20px;font-weight:700}
-.primary{background:var(--gold)!important;color:#22160a!important;border-color:transparent!important;width:100%;font-size:17px}
+.primary{background:var(--gold)!important;color:#22160a!important;width:100%;font-size:17px}
+.primary,.btns button,.link button,.linkbtns button,#lostNew{border:3.5px solid #0b0a12!important}
 .primary:hover{filter:brightness(1.08)}
 .big{font-size:19px;min-height:56px;margin-top:10px}
 .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
@@ -130,19 +133,20 @@ body.cine #bars::before,body.cine #bars::after{height:9vh}
 .in{padding:26px clamp(20px,5vw,42px) 30px;font:italic 500 clamp(22px,3.4vw,27px)/1.42 'Cormorant Garamond',serif;opacity:0;transition:opacity 1.2s 1.2s}
 .open .in{opacity:1}
 .in p{margin:0 0 12px}
-#lMsg{white-space:pre-wrap;overflow-wrap:anywhere}
+#lMsg{font-weight:700;white-space:pre-wrap;overflow-wrap:anywhere}
 #lFrom{text-align:right;font-weight:700}
 #lDate{text-align:right;font:13px 'Inter',sans-serif;color:#7a5f40}
 #seal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:80px;height:80px;border-radius:50%;border:0;background:radial-gradient(circle at 38% 32%,#e5484e,#a3131c 55%,#5e070c);box-shadow:0 4px 0 #4a0508,0 10px 26px rgba(0,0,0,.55),inset 0 0 0 6px rgba(0,0,0,.12);color:#f6cdb2;font:800 32px 'Cormorant Garamond',serif;z-index:3;transition:transform .6s,opacity .6s;animation:pulse 1.8s infinite}
 @keyframes pulse{50%{box-shadow:0 4px 0 #4a0508,0 10px 40px rgba(244,185,66,.65),inset 0 0 0 6px rgba(0,0,0,.12)}}
 .open #seal{opacity:0;transform:translate(-50%,-50%) scale(1.7) rotate(30deg);pointer-events:none}
 .hint{margin:0;color:#f1dfb8;font-weight:500}
-#lBtns{width:min(580px,100%);margin:0}
+#lBtns{width:min(580px,100%);margin:0}#lBtns button{background:rgba(38,32,44,.82)}
 #lBtns[hidden],.hint[hidden]{display:none}
 @media(max-width:760px){
  .panel,.panel.center{left:12px;right:12px;width:auto;top:auto;bottom:12px;transform:none;max-height:66vh;padding:20px}
  #compose.panel:not(.typing){max-height:calc(100% - 20px);padding:4px 20px 8px}
  #compose:not(.typing){--ta:128px}
+ h1.logo{margin-top:0}h1.logo img{width:96%}
  h1{font-size:36px}
  textarea{min-height:128px}
  .lede{display:none}
@@ -152,9 +156,9 @@ body.cine #bars::before,body.cine #bars::after{height:9vh}
 #compose.typing{top:var(--vvt,0px);bottom:auto;transform:none;max-height:var(--vvh,50vh);padding-top:6px;padding-bottom:6px}
 #compose.typing h1.logo,#compose.typing .fine:empty{display:none}
 #compose.typing .sheet{margin-bottom:20px}
-#compose.typing{--ta:clamp(64px,calc(var(--vvh,50vh) - 256px),192px)}
-#compose.typing #ink{height:clamp(96px,calc(var(--vvh,50vh) - 136px),312px)}
-@media(max-width:760px) and (max-height:620px){h1.logo img{width:62%;margin:0 auto}#compose:not(.typing){--ta:96px}}
+#compose.typing{--ta:clamp(64px,calc(var(--vvh,50vh) - 260px),192px)}
+#compose.typing #ink{height:clamp(96px,calc(var(--vvh,50vh) - 140px),312px)}
+@media(max-width:760px) and (max-height:620px){h1.logo img{width:66%}#compose:not(.typing){--ta:96px}}
 @media(prefers-reduced-motion:reduce){#seal{animation:none}#letter{animation:none}}
 </style>
 </head>
@@ -167,7 +171,7 @@ body.cine #bars::before,body.cine #bars::after{height:9vh}
 <button id="mute" hidden aria-label="Sound on">Sound</button>
 
 <section id="compose" class="panel" hidden>
-  <h1 class="logo"><img src="img/logo.webp" alt="Pigeon Post" width="1000" height="333"></h1>
+  <h1 class="logo"><img src="img/logo-inked.webp" alt="Pigeon Post" width="1100" height="367"></h1>
   <p id="reline" hidden></p>
   <form id="form">
     <div class="sheet d3"><div id="ink">
@@ -175,7 +179,7 @@ body.cine #bars::before,body.cine #bars::after{height:9vh}
       <textarea id="msg" maxlength="600" rows="6" aria-label="Your letter" required></textarea>
       <div class="field from"><span class="pre" aria-hidden="true">From</span><input id="from" maxlength="40" aria-label="From (your name)" autocomplete="off" spellcheck="false"><span id="count" aria-live="polite">0 / 600</span></div>
     </div></div>
-    <button id="send" class="primary" type="submit" disabled>Send It</button>
+    <button id="send" class="primary" type="submit" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z"/></svg><span>Send</span></button>
     <p id="kbd" hidden></p>
   </form>
   <p class="fine" id="status"></p>
@@ -185,9 +189,9 @@ body.cine #bars::before,body.cine #bars::after{height:9vh}
   <h2>Your pigeon is ready</h2>
   <b id="sentTo" hidden></b>
   <textarea id="link" class="linkbox" readonly rows="2" aria-label="Link to send" spellcheck="false"></textarea>
-  <div class="linkbtns"><button id="copy">Copy link</button><button id="share" hidden>Share…</button></div>
+  <div class="linkbtns"><button id="copy"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5.5 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v.5"/></svg><span>Copy link</span></button><button id="share" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg><span>Share…</span></button></div>
   <p id="linkNote" hidden></p>
-  <details id="longWrap"><summary>Self-contained link</summary><p class="fine">Longer, but it carries the whole letter inside it, so it works even when the short one can't be looked up.</p><div class="link"><input id="link2" readonly aria-label="Self-contained link"><button id="copy2">Copy</button></div></details>
+  <details id="longWrap"><summary>Self-contained link</summary><p class="fine">Longer, but it carries the whole letter inside it, so it works even when the short one can't be looked up.</p><div class="link"><input id="link2" readonly aria-label="Self-contained link"><button id="copy2"><span>Copy</span></button></div></details>
   <div class="btns"><button id="preview" class="primary">Watch the flight</button><button id="again">Write another</button></div>
 </section>
 
@@ -1182,15 +1186,15 @@ const wallMat = std('#a8978a', 1, { map: tex(stoneCanvas(), true, [1, 1]) });
   const wall = new THREE.Mesh(brickUV(new THREE.BoxGeometry(7, 6, .6).translate(0, 2.68, 1.3)).translate(0, -2.68, -1.3), wallMat); wall.position.set(0, 2.68, 1.3); dawn.add(wall);
   const tower = new THREE.Mesh(brickUV(new THREE.BoxGeometry(6.6, 60, 6).translate(0, -30.72, 3.6)).translate(0, 30.72, -3.6), wallMat); tower.position.set(0, -30.72, 3.6); dawn.add(tower);
   const arch = new THREE.Shape(); arch.moveTo(-.6, 0); arch.lineTo(-.6, 1.4); arch.absarc(0, 1.4, .6, Math.PI, 0, true); arch.lineTo(.6, 0); arch.lineTo(-.6, 0);
-  const win = new THREE.Mesh(new THREE.ShapeGeometry(arch, 16), new THREE.MeshBasicMaterial({ color: C('#ffb45a').multiplyScalar(2.2), fog: false }));
+  const win = new THREE.Mesh(new THREE.ShapeGeometry(arch, 16), new THREE.MeshBasicMaterial({ color: C('#ff9a38').multiplyScalar(.95), fog: false }));
   win.position.set(1.7, -.3, .99); win.rotation.y = Math.PI; dawn.add(win);
   const lamp = new THREE.PointLight(C('#ffb45a'), .6, 4, 2); lamp.position.set(1.7, .6, .6); dawn.add(lamp);
-  clouds(dawn, 110, m => { m.position.set(rr(-420, 420), rr(-34, -24), rr(-700, 80)); const s = rr(50, 130); m.scale.set(s, s * .45, 1); m.material.color = C('#ffd2c0'); m.material.opacity = .9; });
-  const peakMat = std('#2c2442', 1, { flatShading: true });
+  clouds(dawn, 110, m => { m.position.set(rr(-420, 420), rr(-34, -24), rr(-700, 80)); const s = rr(50, 130); m.scale.set(s, s * .45, 1); m.material.color = C('#4a5c94'); m.material.opacity = .8; });
+  const peakMat = std('#1c2448', 1, { flatShading: true });
   for (let i = 0; i < 9; i++) { const pk = new THREE.Mesh(new THREE.ConeGeometry(rr(25, 50), rr(60, 120), 5), peakMat); pk.position.set(rr(-350, 350), -40, rr(-650, -250)); pk.rotation.y = R() * 3; dawn.add(pk); }
 }
 const dawnBirds = flock(dawn, 18, { x: [-60, 20], y: [6, 20], z: [-150, -70], s: 1.6 });
-const dawnMist = clouds(dawn, 30, m => { m.position.set(rr(-60, 60), rr(-18, -11), rr(-160, -20)); const s = rr(14, 34); m.scale.set(s, s * .3, 1); m.material.color = C('#ffcbb0'); m.material.opacity = .22; });
+const dawnMist = clouds(dawn, 30, m => { m.position.set(rr(-60, 60), rr(-18, -11), rr(-160, -20)); const s = rr(14, 34); m.scale.set(s, s * .3, 1); m.material.color = C('#5f74b4'); m.material.opacity = .2; });
 const looseF = [];
 { const FG = featherGeo(); for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(FG, bird.FM.c); m.scale.set(.6, 1, .16); m.visible = false; dawn.add(m); looseF.push({ m, ox: rr(-.3, .3), oz: rr(-.2, .3), ph: R() * 6 }); } }
 function dawnTravel(lt) { if (lt < 4) return 0; if (lt < 5.5) return 6 * (lt - 4) ** 2; return 13.5 + 18 * (lt - 5.5); }
@@ -1794,9 +1798,13 @@ inSpace('station', { title: 'The Last Outpost', build(g) {
 }, tick(lt, dt, b) { runShots(lt, [[0, this.len, [4, .7, 2.2], [2.9, .5, -.4], [-2.5, .5, -1], 48]]); b.o.position.set(-24, 3, lerp(-52, 30, lt / this.len)); b.o.rotation.z += dt * .12; b.o.rotation.y = .5; pose.roll = Math.sin(lt * .9) * .2; } });
 
 /* ============================== the fixed points of every journey, and the first two wonders ============================== */
-LIB.dawn = { id: 'dawn', len: 8, cam: 1.4, mus: 'dawn', wind: .1, tags: [], envs: [ENV.dawn], title: 'The Departure', enter() { only('dawn'); earth.visible = false; backdrop.visible = false; setSun(.25, .1, -1); },
+// the ledge is a clear moonlit night; the lit window behind the pigeon is the only warm thing in it
+ENV.ledge = env('night', { cl: .3, rays: .3, dust: '#a8bcff', dustA: .4, hz: .015, top: '#050a26', mid: '#1c3164', bot: '#0c1430', sunI: .5, fog: '#1b2a56', fogD: .0022, hs: '#8fa6e8', hg: '#262a4a', hi: .62, lc: '#b9ccff', li: 1.35, rc: '#ffb870', ri: .8, stars: 1, exp: 1.12, bloom: .8 });
+{ const m = new THREE.Mesh(new THREE.CircleGeometry(34, 48), new THREE.MeshBasicMaterial({ map: moonTex, color: new THREE.Color(1.15, 1.2, 1.3), fog: false })); m.position.set(-1, .085, .4).normalize().multiplyScalar(900); m.lookAt(0, 0, 0); dawn.add(m);
+  const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: C('#8fb0ff'), blending: THREE.AdditiveBlending, transparent: true, opacity: .45, depthWrite: false, fog: false })); gl.position.copy(m.position).multiplyScalar(1.01); gl.scale.setScalar(260); dawn.add(gl); }
+LIB.dawn = { id: 'dawn', len: 8, cam: 1.4, mus: 'dawn', wind: .1, tags: [], envs: [ENV.ledge], title: 'The Departure', enter() { only('dawn'); earth.visible = false; backdrop.visible = false; setSun(.25, .1, -1); },
     update(lt, dt) {
-      setEnv(ENV.dawn); flyFlock(dawnBirds, lt + 20, 3); moteU.flow.value.set(.4, .1, lt > 4 ? 18 : 1);
+      setEnv(ENV.ledge); flyFlock(dawnBirds, lt + 20, 3); moteU.flow.value.set(.4, .1, lt > 4 ? 18 : 1);
       dawn.position.set(0, -2.6 * sm(4, 8, lt), dawnTravel(lt));
       if (lt < 3.4) { pose.fold = 1; pose.flap = 0; pose.legs = 1; pose.headYaw = [0, .7, .7, -.5, -.5, .15][Math.floor(lt / .6) % 6] * .8; pose.headPitch = -.1; }
       else if (lt < 4) { pose.fold = 1 - .35 * sm(3.5, 4, lt); pose.flap = 0; pose.legs = 1; pose.crouch = .06 * sm(3.4, 3.9, lt); pose.pitch = -.15 * sm(3.4, 3.9, lt); pose.tail = .6; }
@@ -2216,7 +2224,7 @@ function caption(t, s, big, dur = 3600, flash) { $('capT').textContent = t; $('c
 
 function idleScene(dt) {
   if (curCh !== -2) { only('dawn'); earth.visible = false; backdrop.visible = false; setSun(.25, .1, -1); dawn.position.set(0, 0, 0); looseF.forEach(f => f.m.visible = false); curCh = -2; }
-  setEnv(ENV.dawn);
+  setEnv(ENV.ledge);
   pose.fold = 1; pose.flap = 0; pose.legs = 1;
   const k = Math.floor(T / 1.4) % 7; pose.headYaw = [0, .5, .5, -.4, 0, .2, -.6][k] * .9; pose.headPitch = k === 4 ? .25 : -.08;
   if (idleFlutter > 0) { idleFlutter -= dt; pose.fold = .3; pose.flap = 1; pose.freq = 9; pose.amp = .7; pose.flapVol = .6; pose.tail = 1; pose.y = .04 * Math.sin(T * 20); }
@@ -2233,30 +2241,36 @@ function paperMaterial(glow) {
 }
 const lfWood = new THREE.MeshStandardMaterial({ color: C('#7a4520'), roughness: .5, fog: false, emissive: C('#3a1c08'), emissiveIntensity: .6 });
 const lfKnob = new THREE.MeshStandardMaterial({ color: C('#d9a648'), roughness: .3, metalness: .6, fog: false, emissive: C('#5a3a10'), emissiveIntensity: .7 });
+const lfInk = new THREE.MeshBasicMaterial({ color: C('#0b0a12'), side: THREE.BackSide, fog: false }), lfInk2 = new THREE.MeshBasicMaterial({ color: C('#0b0a12'), side: THREE.DoubleSide, fog: false });
 function makeScroll(glow) {
   const S = { g: new THREE.Group(), inner: new THREE.Group(), mat: paperMaterial(glow), W: 0, H: 0, k: 1, cnv: document.createElement('canvas') };
   S.g.add(S.inner); S.g.visible = false; scene.add(S.g);
   S.tex = new THREE.CanvasTexture(S.cnv); S.tex.anisotropy = 4; S.tex.encoding = THREE.sRGBEncoding; S.mat.map = S.tex; S.mat.emissiveMap = S.tex;
   S.build = (W, H) => {
     if (Math.abs(W - S.W) < W * .004 && Math.abs(H - S.H) < H * .004) return;
-    S.inner.clear(); if (S.geo) S.geo.dispose(); S.W = W; S.H = H;
+    S.inner.traverse(o => { if (o.geometry) o.geometry.dispose(); }); S.inner.clear(); S.W = W; S.H = H; const ik = S.ink || W * .009;
     S.geo = new THREE.PlaneGeometry(W, H, 2, 140); S.base = Float32Array.from(S.geo.attributes.position.array);
     S.paper = new THREE.Mesh(S.geo, S.mat); S.paper.frustumCulled = false;
+    // ink: a black strip down each side that curls with the paper, and a black shell around each rod and knob
+    S.edges = [-1, 1].map(sx => { const g = new THREE.PlaneGeometry(ik, H, 1, 140); g.translate(sx * (W + ik) / 2, 0, 0); const m = new THREE.Mesh(g, lfInk2); m.frustumCulled = false; m.userData.base = Float32Array.from(g.attributes.position.array); return m; });
     S.r0 = W * .028; S.gap = W * .008; S.rodL = W * 1.08;
     const rod = () => { const g = new THREE.Group(), m = new THREE.Mesh(new THREE.CylinderGeometry(S.r0 * .85, S.r0 * .85, S.rodL, 16), lfWood); m.rotation.z = Math.PI / 2; g.add(m);
-      for (const sx of [-1, 1]) { const kb = new THREE.Mesh(new THREE.SphereGeometry(S.r0 * 1.4, 14, 10), lfKnob); kb.position.x = sx * S.rodL / 2; g.add(kb); } return g; };
-    S.rodB = rod(); S.rodT = rod(); S.inner.add(S.paper, S.rodB, S.rodT);
+      const mi = new THREE.Mesh(new THREE.CylinderGeometry(S.r0 * .85 + ik, S.r0 * .85 + ik, S.rodL, 16), lfInk); mi.rotation.z = Math.PI / 2; g.add(mi);
+      for (const sx of [-1, 1]) { const kb = new THREE.Mesh(new THREE.SphereGeometry(S.r0 * 1.4, 14, 10), lfKnob); kb.position.x = sx * S.rodL / 2; g.add(kb); const ki = new THREE.Mesh(new THREE.SphereGeometry(S.r0 * 1.4 + ik, 18, 12), lfInk); ki.position.x = kb.position.x; g.add(ki); } return g; };
+    S.rodB = rod(); S.rodT = rod(); S.curl = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, W + ik * 2, 28), lfInk); S.curl.rotation.z = Math.PI / 2; S.ik = ik;
+    S.inner.add(S.paper, ...S.edges, S.curl, S.rodB, S.rodT);
     S.g.traverse(o => o.layers.enable(2)); S.k = -1;
   };
   // k = 1 lies flat; k = 0 is rolled tight from the bottom edge up to the top rod
   S.roll = k => {
     const H = S.H, r0 = S.r0, gap = S.gap, TW = 2 * Math.PI, Lr = (1 - k) * H, p = -H / 2 + Lr;
     const rAt = sv => r0 + gap * sv / (TW * (r0 + gap * .5)), Ro = rAt(Lr); S.Ro = Ro; S.Rf = rAt(H); S.p = p;
-    if (k !== S.k) { S.k = k; const pa = S.geo.attributes.position.array, b = S.base;
+    if (k !== S.k) { S.k = k; const bend = (pa, b) => {
       for (let i = 0; i < pa.length; i += 3) { const y0 = b[i + 1], d = p - y0;
-        if (d > 0) { const sv = y0 + H / 2, rr = rAt(sv), th = d / ((rr + Ro) / 2); pa[i + 1] = p - rr * Math.sin(th); pa[i + 2] = Ro - rr * Math.cos(th); } else { pa[i + 1] = y0; pa[i + 2] = 0; } }
+        if (d > 0) { const sv = y0 + H / 2, rr = rAt(sv), th = d / ((rr + Ro) / 2); pa[i + 1] = p - rr * Math.sin(th); pa[i + 2] = Ro - rr * Math.cos(th); } else { pa[i + 1] = y0; pa[i + 2] = 0; } } };
+      bend(S.geo.attributes.position.array, S.base); for (const e of S.edges) { bend(e.geometry.attributes.position.array, e.userData.base); e.geometry.attributes.position.needsUpdate = true; }
       S.geo.attributes.position.needsUpdate = true; S.geo.computeVertexNormals(); }
-    S.rodB.position.set(0, p, Ro); S.rodT.position.set(0, H / 2, lerp(r0, S.Rf, sm(.8, 1, 1 - k)));
+    S.rodB.position.set(0, p, Ro); S.curl.position.copy(S.rodB.position); S.curl.scale.set(Ro + S.ik, 1, Ro + S.ik); S.curl.visible = Lr > H * .01; S.rodT.position.set(0, H / 2, lerp(r0, S.Rf, sm(.8, 1, 1 - k)));
   };
   // sit the flat sheet exactly over a box on screen, at depth D in front of the camera
   S.place = (r, D) => {
@@ -2264,7 +2278,7 @@ function makeScroll(glow) {
     const vb = glEl.getBoundingClientRect(), at = (px, py, v) => { v.set((px - vb.left) / vb.width * 2 - 1, -((py - vb.top) / vb.height) * 2 + 1, .5).unproject(camera).sub(camera.position).normalize(); return v.multiplyScalar(D / v.dot(fwd)).add(camera.position); };
     const cy = r.top + r.height / 2, cx = r.left + r.width / 2;
     const W = at(r.left, cy, _lp).distanceTo(at(r.right, cy, _ls)), H = at(cx, r.top, _lp).distanceTo(at(cx, r.bottom, _ls));
-    S.build(W, H); at(cx, cy, S.g.position); S.g.quaternion.copy(camera.quaternion);
+    S.ink = W / r.width * (innerWidth > 760 ? 4.5 : 3.6); S.build(W, H); at(cx, cy, S.g.position); S.g.quaternion.copy(camera.quaternion);
   };
   return S;
 }
@@ -2293,7 +2307,7 @@ function drawCompose() {
   const taEl = $('msg'), ta = rel(taEl), st = taEl.scrollTop, cs = getComputedStyle(taEl), pl = parseFloat(cs.paddingLeft) || 0, pt = parseFloat(cs.paddingTop) || 0;
   const box = rel($('ink')); g.save(); g.beginPath(); g.rect(0, box.y, W, box.h); g.clip();
   g.fillStyle = 'rgba(80,60,140,.16)'; for (let y = ta.y + 31 - (st % 32); y < ta.y + ta.h; y += 32) g.fillRect(ta.x, y, ta.w, 1);
-  g.fillStyle = '#100905'; g.textBaseline = 'middle'; g.font = 'italic 500 22px "Cormorant Garamond", serif';
+  g.fillStyle = '#100905'; g.textBaseline = 'middle'; g.font = 'italic 700 22px "Cormorant Garamond", serif';
   let y = ta.y + pt + 16 - st; for (const ln of wrapLines(g, taEl.value, taEl.clientWidth - pl - (parseFloat(cs.paddingRight) || 0))) { if (y > ta.y - 20 && y < ta.y + ta.h + 20) g.fillText(ln, ta.x + pl, y); y += 32; }
   const pT = rel(el.querySelector('.field.to .pre')), pF = rel(el.querySelector('.field.from .pre')), iT = rel($('to')), iF = rel($('from'));
   g.fillStyle = '#20140a'; g.font = 'italic 600 24px "Cormorant Garamond", serif'; g.fillText('Dear', pT.x, pT.y + pT.h / 2); g.fillText('From', pF.x, pF.y + pF.h / 2);
@@ -2356,25 +2370,26 @@ const FS = makeScroll(.62); FS.openAt = -1;
     g.strokeStyle = 'rgba(60,0,6,.6)'; g.lineWidth = 10; g.beginPath(); g.arc(w / 2, w / 2, w * .36, 0, TAU); g.stroke();
     g.font = '800 130px "Cormorant Garamond", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(40,0,4,.55)'; g.fillText('P', w / 2 + 4, w / 2 + 8); g.fillStyle = '#f2b8a0'; g.fillText('P', w / 2, w / 2 + 4); });
   const sealTex = tex(sc); FS.sealMat = new THREE.MeshStandardMaterial({ map: sealTex, color: new THREE.Color(.25, .25, .25), roughness: .35, fog: false, emissive: C('#ffffff'), emissiveMap: sealTex, emissiveIntensity: .5, transparent: true });
+  FS.sealInk = lfInk.clone(); FS.sealInk.transparent = true;
   FS.seal = new THREE.Group(); FS.halves = [];
-  for (const [a0, sx] of [[0, 1], [Math.PI, -1]]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.05, .28, 28, 1, false, a0, Math.PI), FS.sealMat); m.rotation.x = Math.PI / 2; const h = new THREE.Group(); h.add(m); h.userData.sx = sx; FS.seal.add(h); FS.halves.push(h); }
+  for (const [a0, sx] of [[0, 1], [Math.PI, -1]]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.05, .28, 28, 1, false, a0, Math.PI), FS.sealMat); m.rotation.x = Math.PI / 2; const mi = new THREE.Mesh(m.geometry, FS.sealInk); mi.scale.set(1.1, 1.1, 1.1); m.add(mi); const h = new THREE.Group(); h.add(m); h.userData.sx = sx; FS.seal.add(h); FS.halves.push(h); }
   FS.g.add(FS.seal); FS.seal.traverse(o => o.layers.enable(2)); }
 function prepareReadScroll(L) {
   const paper = document.querySelector('#scroll .paper'), wPx = paper.getBoundingClientRect().width || Math.min(554, innerWidth - 58), maxH = Math.min(innerHeight * .62, 720);
   const c = FS.cnv, g = c.getContext('2d'), padX = Math.max(20, Math.min(42, innerWidth * .05)), padY = 30;
   const date = (() => { try { return L.at ? new Date(L.at).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : ''; } catch (e) { return ''; } })();
   let fs = Math.max(19, Math.min(27, innerWidth * .034)), lay;
-  for (; fs >= 14; fs -= 1) { g.font = `italic 500 ${fs}px "Cormorant Garamond", serif`; const lh = fs * 1.42, body = wrapLines(g, L.msg, wPx - padX * 2);
+  for (; fs >= 14; fs -= 1) { g.font = `italic 700 ${fs}px "Cormorant Garamond", serif`; const lh = fs * 1.42, body = wrapLines(g, L.msg, wPx - padX * 2);
     const hTot = padY + lh + 12 + body.length * lh + 12 + (L.from ? lh : 0) + (date ? 24 : 0) + padY; lay = { lh, body, hTot }; if (hTot <= maxH) break; }
   const H = Math.max(200, Math.min(maxH, lay.hTot)); paper.style.height = H + 'px';
   c.width = Math.round(wPx * TEXS); c.height = Math.round(H * TEXS); g.setTransform(TEXS, 0, 0, TEXS, 0, 0); parchment(g, wPx, H);
   g.textBaseline = 'top'; g.fillStyle = '#100905'; g.font = `italic 500 ${fs}px "Cormorant Garamond", serif`;
   let y = padY; g.fillText('Dear ' + (L.to || 'friend') + ',', padX, y); y += lay.lh + 12;
-  for (const ln of lay.body) { g.fillText(ln, padX, y); y += lay.lh; } y += 12;
+  g.font = `italic 700 ${fs}px "Cormorant Garamond", serif`; for (const ln of lay.body) { g.fillText(ln, padX, y); y += lay.lh; } y += 12;
   g.textAlign = 'right'; if (L.from) { g.font = `italic 700 ${fs}px "Cormorant Garamond", serif`; g.fillText('— ' + L.from, wPx - padX, y); y += lay.lh; }
   if (date) { g.font = '13px Inter, sans-serif'; g.fillStyle = '#7a5f40'; g.fillText(date, wPx - padX, y + 4); } g.textAlign = 'left';
   FS.tex.needsUpdate = true; FS.openAt = -1; FS.W = 0;
-  for (const h of FS.halves) { h.position.set(0, 0, 0); h.rotation.set(0, 0, 0); } FS.sealMat.opacity = 1;
+  for (const h of FS.halves) { h.position.set(0, 0, 0); h.rotation.set(0, 0, 0); } FS.sealInk.opacity = FS.sealMat.opacity = 1;
 }
 function updReadScroll(dt) {
   if ($('letter').hidden) { FS.g.visible = false; return; }
@@ -2385,7 +2400,7 @@ function updReadScroll(dt) {
   // the seal rides on the front of the roll, pulsing gently until it's broken
   const sr = FS.W * .075; FS.seal.scale.setScalar(sr); FS.seal.position.set(0, FS.inner.position.y + FS.p, FS.Ro * 2 + sr * .1);
   if (FS.openAt < 0) { FS.sealMat.emissiveIntensity = .45 + .25 * (.5 + .5 * Math.sin(T * 3.5)); FS.seal.visible = true; }
-  else { const c = clamp(ot / .7, 0, 1); for (const h of FS.halves) { const sx = h.userData.sx; h.position.set(sx * c * 1.6, -c * c * 3, c * 1.2); h.rotation.set(c * 2 * sx, 0, sx * c * 1.4); } FS.sealMat.opacity = 1 - c; FS.seal.visible = c < 1; }
+  else { const c = clamp(ot / .7, 0, 1); for (const h of FS.halves) { const sx = h.userData.sx; h.position.set(sx * c * 1.6, -c * c * 3, c * 1.2); h.rotation.set(c * 2 * sx, 0, sx * c * 1.4); } FS.sealInk.opacity = FS.sealMat.opacity = 1 - c; FS.seal.visible = c < 1; }
 }
 let bloomMul = 1;
 const perf = { ema: 1 / 60, t: 0, warm: 0, slow: 0, fast: 0, drops: 0 };
@@ -2551,17 +2566,18 @@ async function sendLetter(e) {
   try { sessionStorage.removeItem('pp-draft'); } catch (err) {}
 }
 async function copyFrom(inputId, btn) {
+  const lab = btn.querySelector('span'), was = btn.dataset.label || (btn.dataset.label = lab.textContent);
   const v = $(inputId).value;
-  try { await navigator.clipboard.writeText(v); btn.textContent = 'Copied ✓'; }
-  catch (e) { $(inputId).select(); btn.textContent = 'Press ⌘C'; }
-  setTimeout(() => btn.textContent = 'Copy', 2200);
+  try { await navigator.clipboard.writeText(v); lab.textContent = 'Copied'; }
+  catch (e) { $(inputId).select(); lab.textContent = 'Press ⌘C'; }
+  setTimeout(() => lab.textContent = was, 2200);
 }
 $('copy').addEventListener('click', e => copyFrom('link', e.currentTarget));
 $('copy2').addEventListener('click', e => copyFrom('link2', e.currentTarget));
 $('form').addEventListener('submit', sendLetter);
 // the message box is always as tall as its words, so the page scrolls rather than the box
 const inkEl = $('ink'), mirror = document.createElement('div'); mirror.setAttribute('aria-hidden', 'true');
-mirror.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;white-space:pre-wrap;overflow-wrap:break-word;padding-top:2px;box-sizing:border-box;font:italic 500 22px/32px "Cormorant Garamond",serif';
+mirror.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;white-space:pre-wrap;overflow-wrap:break-word;padding-top:2px;box-sizing:border-box;font:italic 700 22px/32px "Cormorant Garamond",serif';
 function growMsg() { const m = $('msg'); if (!m.clientWidth) return; const st = inkEl.scrollTop; m.style.height = ''; const h = m.scrollHeight; if (h > m.clientHeight) m.style.height = h + 'px'; m.scrollTop = 0; inkEl.scrollTop = st; }
 function revealCaret() {
   const f = document.activeElement; if (!inkEl.contains(f)) return;
@@ -2572,7 +2588,7 @@ function revealCaret() {
 $('msg').addEventListener('input', () => { growMsg(); revealCaret(); }); $('msg').addEventListener('scroll', () => { $('msg').scrollTop = 0; });
 inkEl.addEventListener('scroll', () => { if (!CS.inked) CS.dirty = true; });
 new ResizeObserver(() => { growMsg(); revealCaret(); }).observe(inkEl);
-if (document.fonts) document.fonts.ready.then(growMsg);
+if (document.fonts) { document.fonts.load('italic 700 22px "Cormorant Garamond"').then(() => { growMsg(); CS.dirty = true; }).catch(() => {}); document.fonts.ready.then(growMsg); }
 function updCount() { growMsg(); const n = $('msg').value.length; $('count').textContent = n + ' / 600'; $('count').classList.toggle('near', n > 480); $('send').disabled = !$('msg').value.trim(); }
 $('msg').addEventListener('input', updCount);
 $('form').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (!$('send').disabled) $('form').requestSubmit(); } });
