@@ -1972,12 +1972,11 @@ function buildMap(from, to, L, r) {
   M.pins = []; const add = (p, c, nm, z, up) => { const m = new THREE.Mesh(pin(c), vcSoft); m.position.copy(p); m.frustumCulled = false; M.map.add(m); const s = label(nm, 'near ' + z.name); s.position.copy(p); s.center.set(.5, up ? -.75 : 1.35); M.map.add(s); M.pins.push({ m, s }); };
   const south = to && !hop ? dy > 0 : ya < 0 || !hop; add(A0, '#c8202a', L.from || 'Sender', from, !south); if (to) add(B0, '#2468b8', L.to || 'You', to, hop ? !south : south);
   M.shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: puffTex, color: 0x000000, transparent: true, opacity: .5, depthWrite: false, fog: false })); M.g.add(M.shadow);
-  const km = to ? 6371 * Math.acos(clamp(Math.sin(from.lat * .01745) * Math.sin(to.lat * .01745) + Math.cos(from.lat * .01745) * Math.cos(to.lat * .01745) * Math.cos((to.lon - from.lon) * .01745), -1, 1)) : 0;
-  return !to ? 'Into the Unknown' : hop ? 'Once Around the World' : km < 1500 ? 'Not So Far Away' : km > 11000 ? 'The Far Side of the World' : 'The Long Way Round';
 }
 function mapFrame(leg, lt) {
     const M = mapSet, len = LIB[MAPS[leg]].len, G = M.leg; setEnv(ENV.mapRoom); moteU.flow.value.set(.4, .2, .5);
-    const s = lerp(G[leg], G[leg + 1], ease(clamp((lt - (leg ? .3 : .9)) / (len - (leg ? 1.5 : 2)), 0, 1))), k = sm(leg ? .2 : .7, len - 1.6, lt), P = M.path.getPointAt(s), tn = M.path.getTangentAt(clamp(s, .001, .999));
+    // the bird never settles: it is still at full speed when the picture fades
+    const u = clamp(lt / len, 0, 1), s = lerp(G[leg], G[leg + 1], leg ? u : u * u * (1.7 - .7 * u)), k = sm(leg ? 0 : .5, len + .3, lt), P = M.path.getPointAt(s), tn = M.path.getTangentAt(clamp(s, .001, .999));
     const th = Math.tan(camera.fov * Math.PI / 360), fit = b => Math.max(17, (b.max.x - b.min.x) / 2 / (th * camera.aspect * .56), (b.max.z - b.min.z) / 2 / (th * .42));
     // a tall screen can't hold the whole world, so there the camera travels with the pigeon
     const ride = M.hop && camera.aspect < .9, c1 = ride ? P : M.box[leg].getCenter(_v3), D = ride ? lerp([13, 36, 36][leg], [36, 36, 27][leg], k) : lerp(leg ? fit(M.box[leg - 1]) : 13, fit(M.box[leg]), k), size = clamp(D / 17, .9, 2.4);
@@ -2033,7 +2032,7 @@ function setJourney(L, who) {
   const from = zoneOf(L.tz), to = who === 'sender' ? zoneOf(L.tzTo) : zoneOf(myZone), key = JSON.stringify([L, who]); if (key === journeyKey) return; journeyKey = key;
   const { seq, r } = planJourney(L), force = PARAMS.get('scenes'); if (force) seq.splice(1, seq.length - 2, ...force.split(',').filter(k => LIB[k] && !MAPS.includes(k)));
   if (from && (to || who === 'sender')) {
-    LIB.map.title = buildMap(from, to, L, rng(hash32(L.to + L.msg + L.from))); LIB.map2.title = to ? 'Halfway There' : 'Further Still'; LIB.map3.title = to ? 'Nearly There' : 'Somewhere Out There';
+    buildMap(from, to, L, rng(hash32(L.to + L.msg + L.from)));
     // the middle look falls between two places, never straight after the climb into space
     let m = Math.floor(seq.length / 2); while (m > 2 && seq[m - 1] === 'rise') m--; seq.splice(seq.length - 1, 0, 'map3'); seq.splice(m, 0, 'map2'); seq.splice(1, 0, 'map');
   }
@@ -2057,7 +2056,7 @@ const warmRT = new THREE.WebGLRenderTarget(32, 32);
 /* ============================== audio ============================== */
 const A = { ctx: null, on: true };
 function initAudio() {
-  if (A.ctx) { if (A.ctx.state === 'suspended') A.ctx.resume(); return; }
+  if (A.ctx) { if (A.ctx.state !== 'running') A.ctx.resume(); return; }
   try {
     const c = new (window.AudioContext || window.webkitAudioContext)(); A.ctx = c;
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; comp.attack.value = .01; comp.release.value = .25; comp.connect(c.destination);
@@ -2122,7 +2121,7 @@ const SEC = {
 const BEAT = 60 / 92;
 const music = {
   next: 0, running: false, ambient: false, ambNext: 0, lastLead: 0,
-  start() { this.running = true; this.ambient = false; this.lastLead = 0; this.next = Math.max(0, Math.ceil((A.ctx.currentTime - t0) / BEAT)); },
+  start() { this.running = true; this.ambient = false; this.lastLead = 0; this.next = Math.max(0, Math.ceil((clk - t0) / BEAT)); },
   stop() { this.running = false; },
   pan(p) { const c = A.ctx; if (!c.createStereoPanner) return null; const n = c.createStereoPanner(); n.pan.value = p; return n; },
   // seven detuned saws per note, spread across the stereo field, through a slowly opening filter
@@ -2151,8 +2150,8 @@ const music = {
   bell(m, t, vol) { const c = A.ctx, f = mtof(m), car = c.createOscillator(), mod = c.createOscillator(), mg = c.createGain(), g = c.createGain();
     car.frequency.value = f; mod.frequency.value = f * 3.5; mg.gain.setValueAtTime(f * 1.8, t); mg.gain.exponentialRampToValueAtTime(1, t + 1.2); mod.connect(mg); mg.connect(car.frequency);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * .1, t + .005); g.gain.exponentialRampToValueAtTime(.0001, t + 1.8); car.connect(g); g.connect(A.mus); g.connect(A.dly); car.start(t); mod.start(t); car.stop(t + 1.9); mod.stop(t + 1.9); },
-  boom(v = 1) { if (!A.ctx || !A.on) return; const t = A.ctx.currentTime + .02; tone('sine', 70, t, 2.4, .9 * v, A.mus, { f2: 28, glide: 1.6 }); noiseHit(t, 2.5, { type: 'lowpass', f: 1800, f2: 120, vol: .35 * v, dest: A.mus, brown: true }); noiseHit(t, 3, { type: 'highpass', f: 5000, vol: .08 * v, dest: A.mus }); },
-  riser() { if (!A.ctx || !A.on) return; const t = A.ctx.currentTime; noiseHit(t, 5.8, { type: 'bandpass', f: 300, f2: 7000, q: 3, a: 5, vol: .25, dest: A.mus }); tone('sawtooth', mtof(50), t, 5.8, .05, A.dly, { f2: mtof(74), glide: 5.6, lp: 600, lp2: 5000, a: 4 }); },
+  boom(v = 1) { if (!sfx.ok()) return; const t = A.ctx.currentTime + .02; tone('sine', 70, t, 2.4, .9 * v, A.mus, { f2: 28, glide: 1.6 }); noiseHit(t, 2.5, { type: 'lowpass', f: 1800, f2: 120, vol: .35 * v, dest: A.mus, brown: true }); noiseHit(t, 3, { type: 'highpass', f: 5000, vol: .08 * v, dest: A.mus }); },
+  riser() { if (!sfx.ok()) return; const t = A.ctx.currentTime; noiseHit(t, 5.8, { type: 'bandpass', f: 300, f2: 7000, q: 3, a: 5, vol: .25, dest: A.mus }); tone('sawtooth', mtof(50), t, 5.8, .05, A.dly, { f2: mtof(74), glide: 5.6, lp: 600, lp2: 5000, a: 4 }); },
   beat(n, t) {
     const time = n * BEAT; let ch = CH[0]; for (const c of CH) if (time >= c.t) ch = c; if (!ch) return;
     if (time >= END + 4) return;
@@ -2174,13 +2173,13 @@ const music = {
   },
   tick() {
     if (!A.ctx) return;
-    const now = A.ctx.currentTime;
-    if (this.running && A.on) while (t0 + this.next * BEAT < now + .3) { const t = t0 + this.next * BEAT; if (t >= now - .05) this.beat(this.next, t); this.next++; }
+    if (sndStill > 1) return; const now = A.ctx.currentTime, z = t0 + sndOff;
+    if (this.running && A.on) while (z + this.next * BEAT < now + .3) { const t = z + this.next * BEAT; if (t >= now - .05) this.beat(this.next, t); this.next++; }
     if (this.ambient && A.on) while (this.ambNext < now + .3) { const ns = [62, 66, 69, 74, 76, 78, 81]; this.bell(ns[(Math.random() * ns.length) | 0] + 12, this.ambNext, .25); if (Math.random() < .3) this.pad(CHD.D, this.ambNext, 6, .25, 1200); this.ambNext += BEAT * 2; }
   }
 };
 const sfx = {
-  ok() { return A.ctx && A.on; },
+  ok() { return A.ctx && A.on && sndStill < 1; },
   flap(v) { if (!this.ok() || v < .05) return; const t = A.ctx.currentTime; noiseHit(t, .3, { type: 'bandpass', f: 380 + Math.random() * 160, f2: 220, q: .8, a: .06, vol: .26 * v }); tone('sine', 110, t, .2, .12 * v, A.fx, { f2: 60, a: .03 }); },
   whoosh(v = .4) { if (!this.ok()) return; const t = A.ctx.currentTime, p = Math.random() < .5 ? -1 : 1; noiseHit(t, .9, { type: 'bandpass', f: 250, f2: 2200, q: 1.5, a: .5, vol: v * .5, pan: -p, pan2: p }); },
   thunder(delay) { if (!this.ok()) return; const c = A.ctx, t = c.currentTime, d = Math.min(delay, .35), p = Math.random() < .5 ? -.5 : .5;
@@ -2211,7 +2210,7 @@ const sfx = {
   chime() { if (!this.ok()) return; const t = A.ctx.currentTime; [74, 78, 81, 86, 90].forEach((m, i) => music.bell(m, t + .3 + i * .14, .7)); }
 };
 function audioFrame(ch, lt) {
-  if (!A.ctx) return;
+  if (!A.ctx || sndStill > 1) return;
   const t = A.ctx.currentTime, set = (o, g, f) => { o.g.gain.setTargetAtTime(A.on ? g : 0, t, .4); if (f) o.fl.frequency.setTargetAtTime(f, t, .4); };
   const id = mode === 'idle' ? 'idle' : ch;
   const W = { idle: [.04, 500], dawn: [lt > 4 ? .18 : .05, lt > 4 ? 700 : 400], storm: [.32, 900], rise: [.3 * (1 - sm(2, 5, lt)), 1100], fall: [.12, 500], city: [lt < 9 ? .1 : .03, 450] }[id] || [CUR ? CUR.wind : 0, 650], wet = id !== 'idle' && CUR && CUR.tags.includes('water');
@@ -2223,7 +2222,19 @@ function audioFrame(ch, lt) {
 /* ============================== main loop ============================== */
 let mode = 'loading', t0 = 0, curCh = -1, T = 0, letter = null, viewer = 'friend', shortCode = '';
 const clock = new THREE.Clock();
-const now = () => A.ctx ? A.ctx.currentTime : performance.now() / 1000;
+// The flight runs on its own clock, never the audio one: phones stop the audio clock when they sleep and may not start it again until a touch.
+// It pauses while the page is asleep and carries on from the same moment.
+let clk = 0, sndOff = 0, sndLast = -1, sndStill = 0;
+const now = () => clk;
+function keepTime(raw) {
+  const awake = raw < 1; if (awake) clk += raw; if (!A.ctx) return;
+  const c = A.ctx.currentTime; if (c === sndLast) sndStill += awake ? raw : 0; else sndStill = 0; sndLast = c;
+  if (Math.abs(c - clk - sndOff) > .08) sndOff = c - clk;
+}
+function wakeSound() { if (!A.ctx || document.hidden) return; const go = () => { const p = A.ctx.resume(); if (p && p.catch) p.catch(() => {}); }; if (A.ctx.state !== 'running') go(); else if (sndStill > 1) { const p = A.ctx.suspend(); if (p && p.then) p.then(go, go); go(); } }
+document.addEventListener('visibilitychange', () => { if (!A.ctx) return; if (document.hidden) { const p = A.ctx.suspend(); if (p && p.catch) p.catch(() => {}); } else wakeSound(); });
+for (const e of ['pageshow', 'focus']) addEventListener(e, wakeSound);
+for (const e of ['pointerdown', 'touchend', 'keydown']) addEventListener(e, wakeSound, { passive: true, capture: true });
 const glEl = $('gl'), viewW = () => glEl.clientWidth || innerWidth, viewH = () => glEl.clientHeight || innerHeight;
 function resize() {
   const w = viewW(), h = viewH(); renderer.setPixelRatio(PR); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
@@ -2240,6 +2251,7 @@ function applyView() {
 }
 addEventListener('resize', resize);
 const fadeEl = $('fade');
+let dipOn = false; const soft = j => j > 0 && j < CH.length && (MAPS.includes(CH[j].id) || MAPS.includes(CH[j - 1].id));
 function fadeTo(color, up, down) { fadeEl.style.transition = 'none'; fadeEl.style.background = color; fadeEl.style.opacity = '0'; void fadeEl.offsetWidth; fadeEl.style.transition = `opacity ${up}s`; fadeEl.style.opacity = '1'; setTimeout(() => { fadeEl.style.transition = `opacity ${down}s`; fadeEl.style.opacity = '0'; }, up * 1000 + 60); }
 let capTimer = 0;
 function caption(t, s, big, dur = 3600, flash) { $('capT').textContent = t; $('capS').textContent = s || ''; const c = $('cap'); c.classList.toggle('title', !!big); c.classList.toggle('long', t.length > 16);
@@ -2439,7 +2451,7 @@ function adaptScale(raw) {
   if (perf.slow >= 3 && PR > lo + .01) { PR = Math.max(lo, PR * .8); perf.slow = 0; perf.drops++; resize(); }
   else if (perf.fast >= 12 * (perf.drops + 1) && PR < PRMAX - .01) { PR = Math.min(PRMAX, PR * 1.12); perf.fast = 0; resize(); }
 }
-function frame() { requestAnimationFrame(frame); if (!frozen) tick(clock.getDelta()); }
+function frame() { requestAnimationFrame(frame); if (frozen) return; const raw = clock.getDelta(); keepTime(raw); tick(raw < 1 ? raw : .016); }
 let frozen = false;
 function tick(raw, at) {
   const dt = Math.min(raw, .05); T += dt; adaptScale(raw);
@@ -2451,7 +2463,10 @@ function tick(raw, at) {
     if (mode === 'play' && t >= END) finishFlight();
     t = clamp(t, 0, END + 40);
     let i = 0; for (let k = 0; k < CH.length; k++) if (t >= CH[k].t) i = k;
-    if (i !== curCh) { curCh = i; CUR = CH[i]; shotKey = ''; readyScene(CUR); CUR.enter(); if (mode === 'play' && i > 0) { caption(CUR.title, '', false, 2900, true); if (CUR.id !== 'fall') sfx.whoosh(.5); if (CUR.fade) fadeTo(CUR.fade, .12, .9); } }
+    if (i !== curCh) { curCh = i; CUR = CH[i]; shotKey = ''; readyScene(CUR); CUR.enter(); if (mode === 'play' && i > 0) { if (CUR.title) caption(CUR.title, '', false, 2900, true); if (CUR.id !== 'fall') sfx.whoosh(.5); if (CUR.fade && !soft(i)) fadeTo(CUR.fade, .12, .9); } }
+    // in and out of the map the picture dips through dark while both scenes keep moving
+    let dip = 0; for (const j of [i, i + 1]) if (soft(j)) { const d = t - CH[j].t; dip = Math.max(dip, d < 0 ? sm(-.7, -.04, d) : 1 - sm(.04, .8, d)); }
+    if (dip > 0 || dipOn) { dipOn = dip > 0; fadeEl.style.transition = 'none'; fadeEl.style.background = '#070510'; fadeEl.style.opacity = dip; }
     lt = t - CH[i].t; chId = CH[i].id;
     CH[i].update(lt, dt);
   }
@@ -2478,7 +2493,7 @@ function tick(raw, at) {
     for (; fi < 4; fi++) FL[fi].z = 0;
   }
   updWriteScroll(dt); updReadScroll(dt);
-  if (grade) { const g = grade.uniforms.grain, tg = (!$('letter').hidden || !$('compose').hidden || LF.on) ? .3 : 1; g.value += (tg - g.value) * Math.min(1, dt * 3); bloomMul += ((tg < 1 ? .25 : 1) - bloomMul) * Math.min(1, dt * 3); }
+  if (grade) { const g = grade.uniforms.grain, calm = (!$('letter').hidden || !$('compose').hidden || LF.on), tg = calm ? .18 : .5; g.value += (tg - g.value) * Math.min(1, dt * 3); bloomMul += ((calm ? .25 : 1) - bloomMul) * Math.min(1, dt * 3); }
   if (composer) { const gu = grade.uniforms, lit = gu.sunVis.value > .001 || gu.fl.value.some(f => f.z > .001) || gu.ghost.value > 0 || CS.g.visible || FS.g.visible;
     if (lit) renderBirdMask(); else if (perf.maskOn !== false) { const ca = renderer.getClearAlpha(); renderer.getClearColor(_cc); renderer.setRenderTarget(maskRT); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.setRenderTarget(null); renderer.setClearColor(_cc, ca); }
     perf.maskOn = lit; gu.tMask.value = maskRT.texture; composer.render(); } else renderer.render(scene, camera);
@@ -2705,6 +2720,7 @@ function start(data) {
 }
 // ?debug: step any scene to any moment, for checking places without watching whole flights
 if (PARAMS.has('debug')) window.__pp = { LIB, planJourney, zoneOf, ZONES, sets, get CH() { return CH; }, encodeLetter, decodeLetter, renderer, camera, freeze(v) { frozen = v; },
+  state() { return { mode, t: +(now() - t0).toFixed(1), at: CUR && CUR.id, snd: A.ctx && A.ctx.state, st: A.ctx && +A.ctx.currentTime.toFixed(1), still: +sndStill.toFixed(1), off: +sndOff.toFixed(1) }; },
   shoot(L, who, id, lt, envI, shotI) { frozen = true; mode = 'play'; A.on = false; for (const k of ['compose', 'sent', 'arrive', 'lost', 'letter']) $(k).hidden = true; applyView(); CS.g.visible = false; setJourney(L, who); const i = CH.findIndex(c => c.id === id), c = CH[i]; readyScene(c); if (envI !== undefined) c.env = c.envs[envI % c.envs.length]; if (shotI !== undefined) c.shots = SHOTS[shotI % SHOTS.length]; curCh = -1; clearParticles(); perf.warm = 0; const n = 24; for (let k = n; k >= 0; k--) tick(.04, c.t + Math.max(.01, lt - k * .04)); return c.title; } };
 resize();
 requestAnimationFrame(frame);
