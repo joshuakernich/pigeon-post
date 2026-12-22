@@ -58,15 +58,20 @@ h1.logo{margin:-4px 0 6px;line-height:0}h1.logo img{display:block;width:100%;mar
 .scroll.d3{filter:none}
 .scroll.d3 .rod,.scroll.d3 .paper{opacity:0}
 .scroll.d3 .paper{max-height:none!important;transition:none;overflow:hidden}
-.scroll.d3 #seal{opacity:0;animation:none}
+.scroll.d3 #seal{background:none;color:transparent;box-shadow:none;animation:sealGlow 1.7s ease-in-out infinite}
+.scroll.d3 #seal::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:3px solid #ffb45a;opacity:0;animation:sealRing 1.7s ease-out infinite}
+.scroll.d3.open #seal{opacity:0;animation:none}
+@keyframes sealGlow{0%,100%{box-shadow:0 0 10px 3px rgba(255,120,60,.35)}45%{box-shadow:0 0 30px 12px rgba(255,140,60,.85)}}
+@keyframes sealRing{0%,30%{transform:scale(1);opacity:0}40%{opacity:.9}100%{transform:scale(1.75);opacity:0}}
+@media(prefers-reduced-motion:reduce){.scroll.d3 #seal{animation:none;box-shadow:0 0 24px 9px rgba(255,140,60,.7)}.scroll.d3 #seal::after{animation:none}}
 #letter.d3{background:radial-gradient(ellipse at center,rgba(8,10,30,0),rgba(4,5,16,.55))}
 #compose.rolling{background:transparent!important;border-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;pointer-events:none}
 #compose.rolling>*:not(form),#compose.rolling form>*:not(.sheet){opacity:0;transition:opacity .25s}
 .sheet input,.sheet textarea{background:transparent;color:#2a1c10;border:0;border-radius:0;padding:0;margin:0;outline:none}
 .sheet textarea{width:100%;background-image:repeating-linear-gradient(transparent 0 31px,rgba(80,60,140,.16) 31px 32px);background-attachment:local;padding-top:2px}
 .field{position:relative;display:flex;align-items:center;gap:8px;cursor:text}
-.field .pre{padding:7px 0 1px;font:italic 600 24px/28px 'Cormorant Garamond',serif;color:#5a3c1c;user-select:none;white-space:nowrap}
-.field input{flex:1;height:36px;font:italic 500 24px/28px 'Cormorant Garamond',serif;padding:7px 0 0;border-bottom:1px dashed rgba(90,60,28,.25)}
+.field .pre{padding:7px 0 1px;font:italic 700 24px/28px 'Cormorant Garamond',serif;color:#5a3c1c;user-select:none;white-space:nowrap}
+.field input{flex:1;height:36px;font:italic 700 24px/28px 'Cormorant Garamond',serif;padding:7px 0 0;border-bottom:1px dashed rgba(90,60,28,.25)}
 .field.to{margin-bottom:10px}.field.from{justify-content:flex-end;margin-top:8px}.field.from input{flex:0 1 200px}
 .sheet input::placeholder,.sheet textarea::placeholder{color:rgba(90,60,28,.4)}
 #count{position:absolute;left:0;bottom:-13px;font:11px/13px 'Inter',sans-serif;color:#8a6a45;opacity:0;transition:opacity .3s}
@@ -130,12 +135,12 @@ body.cine #bars::before,body.cine #bars::after{height:9vh}
 .rod::before{left:-14px}.rod::after{right:-14px}
 .paper{width:calc(100% - 26px);max-height:0;overflow:hidden;background:#efe0bd;background-image:linear-gradient(90deg,rgba(110,70,25,.22),transparent 7%,transparent 93%,rgba(110,70,25,.22)),radial-gradient(ellipse at 30% 20%,rgba(255,250,235,.6),transparent 60%),radial-gradient(ellipse at 80% 90%,rgba(150,100,40,.18),transparent 55%);color:#2a1c10;transition:max-height 2s cubic-bezier(.3,.75,.2,1)}
 .open .paper{max-height:min(62vh,720px);overflow:auto}
-.in{padding:26px clamp(20px,5vw,42px) 30px;font:italic 500 clamp(22px,3.4vw,27px)/1.42 'Cormorant Garamond',serif;opacity:0;transition:opacity 1.2s 1.2s}
+.in{padding:26px clamp(20px,5vw,42px) 30px;font:italic 700 clamp(22px,3.4vw,27px)/1.42 'Cormorant Garamond',serif;opacity:0;transition:opacity 1.2s 1.2s}
 .open .in{opacity:1}
 .in p{margin:0 0 12px}
 #lMsg{font-weight:700;white-space:pre-wrap;overflow-wrap:anywhere}
 #lFrom{text-align:right;font-weight:700}
-#lDate{text-align:right;font:13px 'Inter',sans-serif;color:#7a5f40}
+#lDate{text-align:right;font:700 13px 'Inter',sans-serif;color:#5c4326}
 #seal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:80px;height:80px;border-radius:50%;border:0;background:radial-gradient(circle at 38% 32%,#e5484e,#a3131c 55%,#5e070c);box-shadow:0 4px 0 #4a0508,0 10px 26px rgba(0,0,0,.55),inset 0 0 0 6px rgba(0,0,0,.12);color:#f6cdb2;font:800 32px 'Cormorant Garamond',serif;z-index:3;transition:transform .6s,opacity .6s;animation:pulse 1.8s infinite}
 @keyframes pulse{50%{box-shadow:0 4px 0 #4a0508,0 10px 40px rgba(244,185,66,.65),inset 0 0 0 6px rgba(0,0,0,.12)}}
 .open #seal{opacity:0;transform:translate(-50%,-50%) scale(1.7) rotate(30deg);pointer-events:none}
@@ -2347,8 +2352,8 @@ function drawCompose() {
   g.fillStyle = '#100905'; g.textBaseline = 'middle'; g.font = 'italic 700 22px "Cormorant Garamond", serif';
   let y = ta.y + pt + 16 - st; for (const ln of wrapLines(g, taEl.value, taEl.clientWidth - pl - (parseFloat(cs.paddingRight) || 0))) { if (y > ta.y - 20 && y < ta.y + ta.h + 20) g.fillText(ln, ta.x + pl, y); y += 32; }
   const pT = rel(el.querySelector('.field.to .pre')), pF = rel(el.querySelector('.field.from .pre')), iT = rel($('to')), iF = rel($('from'));
-  g.fillStyle = '#20140a'; g.font = 'italic 600 24px "Cormorant Garamond", serif'; g.fillText('Dear', pT.x, pT.y + pT.h / 2); g.fillText('From', pF.x, pF.y + pF.h / 2);
-  g.fillStyle = '#100905'; g.font = 'italic 500 24px "Cormorant Garamond", serif'; g.fillText($('to').value, iT.x, iT.y + iT.h / 2); g.fillText($('from').value, iF.x, iF.y + iF.h / 2);
+  g.fillStyle = '#20140a'; g.font = 'italic 700 24px "Cormorant Garamond", serif'; g.fillText('Dear', pT.x, pT.y + pT.h / 2); g.fillText('From', pF.x, pF.y + pF.h / 2);
+  g.fillStyle = '#100905'; g.font = 'italic 700 24px "Cormorant Garamond", serif'; g.fillText($('to').value, iT.x, iT.y + iT.h / 2); g.fillText($('from').value, iF.x, iF.y + iF.h / 2);
   g.strokeStyle = 'rgba(90,60,28,.3)'; g.setLineDash([4, 3]); g.lineWidth = 1; for (const q of [iT, iF]) { g.beginPath(); g.moveTo(q.x, q.y + q.h - .5); g.lineTo(q.x + q.w, q.y + q.h - .5); g.stroke(); } g.setLineDash([]); g.restore();
 }
 function setInk(on) { if (CS.inked === on) return; CS.inked = on; CS.dirty = true; document.querySelector('#compose .sheet').classList.toggle('inked', on); }
@@ -2403,15 +2408,23 @@ function updWriteScroll(dt) {
 
 // ---- the reading scroll: arrives rolled and sealed, the seal cracks, and it unrolls between its rods ----
 const FS = makeScroll(.62); FS.openAt = -1;
-{ const sc = cv(256, 256, (g, w) => { const gr = g.createRadialGradient(w * .4, w * .35, 4, w / 2, w / 2, w / 2); gr.addColorStop(0, '#e5484e'); gr.addColorStop(.6, '#a3131c'); gr.addColorStop(1, '#5e070c'); g.fillStyle = gr; g.fillRect(0, 0, w, w);
-    g.strokeStyle = 'rgba(60,0,6,.6)'; g.lineWidth = 10; g.beginPath(); g.arc(w / 2, w / 2, w * .36, 0, TAU); g.stroke();
-    g.font = '800 130px "Cormorant Garamond", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(40,0,4,.55)'; g.fillText('P', w / 2 + 4, w / 2 + 8); g.fillStyle = '#f2b8a0'; g.fillText('P', w / 2, w / 2 + 4); });
-  const sealTex = tex(sc); FS.sealMat = new THREE.MeshStandardMaterial({ map: sealTex, color: new THREE.Color(.25, .25, .25), roughness: .35, fog: false, emissive: C('#ffffff'), emissiveMap: sealTex, emissiveIntensity: .5, transparent: true });
+// the sender's initial, pressed into red wax
+const initialOf = L => { const c = Array.from((L && L.from || '').trim()); return (c.find(x => /[\p{L}\p{N}]/u.test(x)) || c[0] || 'P').toUpperCase(); };
+function drawSeal(ch) {
+  const c = FS.sealCnv, g = c.getContext('2d'), w = c.width; g.clearRect(0, 0, w, w); const gr = g.createRadialGradient(w * .38, w * .32, 6, w / 2, w / 2, w * .54); gr.addColorStop(0, '#ff3b34'); gr.addColorStop(.5, '#d80f14'); gr.addColorStop(1, '#8c0408'); g.fillStyle = gr; g.fillRect(0, 0, w, w);
+  g.lineWidth = w * .035; g.strokeStyle = '#7a0307'; g.beginPath(); g.arc(w / 2, w / 2, w * .385, 0, TAU); g.stroke(); g.lineWidth = w * .012; g.strokeStyle = '#ff7a68'; g.beginPath(); g.arc(w / 2, w / 2 + 2, w * .41, .25, Math.PI - .25); g.stroke();
+  let fs = w * .62; g.font = `700 ${fs}px "Cormorant Garamond", serif`; const mw = g.measureText(ch).width; if (mw > w * .56) { fs *= w * .56 / mw; g.font = `700 ${fs}px "Cormorant Garamond", serif`; }
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic'; const m = g.measureText(ch), y = w / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2, x = w / 2 + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2;
+  g.fillStyle = '#5c0205'; g.fillText(ch, x + 3, y + 5); g.fillStyle = '#ffe3c8'; g.fillText(ch, x, y); if (FS.sealMat) FS.sealMat.map.needsUpdate = true;
+}
+{ FS.sealCnv = cv(256, 256, () => {}); drawSeal('P');
+  FS.sealMat = new THREE.MeshBasicMaterial({ map: tex(FS.sealCnv), fog: false, transparent: true });
   FS.sealInk = lfInk.clone(); FS.sealInk.transparent = true;
   FS.seal = new THREE.Group(); FS.halves = [];
-  for (const [a0, sx] of [[0, 1], [Math.PI, -1]]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.05, .28, 28, 1, false, a0, Math.PI), FS.sealMat); m.rotation.x = Math.PI / 2; const mi = new THREE.Mesh(m.geometry, FS.sealInk); mi.scale.set(1.1, 1.1, 1.1); m.add(mi); const h = new THREE.Group(); h.add(m); h.userData.sx = sx; FS.seal.add(h); FS.halves.push(h); }
+  for (const [a0, sx] of [[0, 1], [Math.PI, -1]]) { const geo = new THREE.CylinderGeometry(1, 1.05, .28, 28, 1, false, a0, Math.PI), gp = geo.attributes.position; for (let i = 0; i < gp.count; i++) geo.attributes.uv.setXY(i, gp.getX(i) * .475 + .5, .5 - gp.getZ(i) * .475); const m = new THREE.Mesh(geo, FS.sealMat); m.rotation.x = Math.PI / 2; const mi = new THREE.Mesh(m.geometry, FS.sealInk); mi.scale.set(1.1, 1.1, 1.1); m.add(mi); const h = new THREE.Group(); h.add(m); h.userData.sx = sx; FS.seal.add(h); FS.halves.push(h); }
   FS.g.add(FS.seal); FS.seal.traverse(o => o.layers.enable(2)); }
 function prepareReadScroll(L) {
+  drawSeal(initialOf(L)); $('seal').textContent = initialOf(L);
   const paper = document.querySelector('#scroll .paper'), wPx = paper.getBoundingClientRect().width || Math.min(554, innerWidth - 58), maxH = Math.min(innerHeight * .62, 720);
   const c = FS.cnv, g = c.getContext('2d'), padX = Math.max(20, Math.min(42, innerWidth * .05)), padY = 30;
   const date = (() => { try { return L.at ? new Date(L.at).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : ''; } catch (e) { return ''; } })();
@@ -2420,11 +2433,11 @@ function prepareReadScroll(L) {
     const hTot = padY + lh + 12 + body.length * lh + 12 + (L.from ? lh : 0) + (date ? 24 : 0) + padY; lay = { lh, body, hTot }; if (hTot <= maxH) break; }
   const H = Math.max(200, Math.min(maxH, lay.hTot)); paper.style.height = H + 'px';
   c.width = Math.round(wPx * TEXS); c.height = Math.round(H * TEXS); g.setTransform(TEXS, 0, 0, TEXS, 0, 0); parchment(g, wPx, H);
-  g.textBaseline = 'top'; g.fillStyle = '#100905'; g.font = `italic 500 ${fs}px "Cormorant Garamond", serif`;
+  g.textBaseline = 'top'; g.fillStyle = '#100905'; g.font = `italic 700 ${fs}px "Cormorant Garamond", serif`;
   let y = padY; g.fillText('Dear ' + (L.to || 'friend') + ',', padX, y); y += lay.lh + 12;
   g.font = `italic 700 ${fs}px "Cormorant Garamond", serif`; for (const ln of lay.body) { g.fillText(ln, padX, y); y += lay.lh; } y += 12;
   g.textAlign = 'right'; if (L.from) { g.font = `italic 700 ${fs}px "Cormorant Garamond", serif`; g.fillText('— ' + L.from, wPx - padX, y); y += lay.lh; }
-  if (date) { g.font = '13px Inter, sans-serif'; g.fillStyle = '#7a5f40'; g.fillText(date, wPx - padX, y + 4); } g.textAlign = 'left';
+  if (date) { g.font = '700 13px Inter, sans-serif'; g.fillStyle = '#5c4326'; g.fillText(date, wPx - padX, y + 4); } g.textAlign = 'left';
   FS.tex.needsUpdate = true; FS.openAt = -1; FS.W = 0;
   for (const h of FS.halves) { h.position.set(0, 0, 0); h.rotation.set(0, 0, 0); } FS.sealInk.opacity = FS.sealMat.opacity = 1;
 }
@@ -2436,7 +2449,7 @@ function updReadScroll(dt) {
   FS.roll(k); FS.inner.position.y = -(FS.H / 2) * (1 - k);
   // the seal rides on the front of the roll, pulsing gently until it's broken
   const sr = FS.W * .075; FS.seal.scale.setScalar(sr); FS.seal.position.set(0, FS.inner.position.y + FS.p, FS.Ro * 2 + sr * .1);
-  if (FS.openAt < 0) { FS.sealMat.emissiveIntensity = .45 + .25 * (.5 + .5 * Math.sin(T * 3.5)); FS.seal.visible = true; }
+  if (FS.openAt < 0) { const pu = .5 + .5 * Math.sin(T * 3.7); FS.sealMat.color.setScalar(.78 + .22 * pu); FS.seal.scale.setScalar(sr * (1 + .05 * pu)); FS.seal.visible = true; }
   else { const c = clamp(ot / .7, 0, 1); for (const h of FS.halves) { const sx = h.userData.sx; h.position.set(sx * c * 1.6, -c * c * 3, c * 1.2); h.rotation.set(c * 2 * sx, 0, sx * c * 1.4); } FS.sealInk.opacity = FS.sealMat.opacity = 1 - c; FS.seal.visible = c < 1; }
 }
 let bloomMul = 1;
