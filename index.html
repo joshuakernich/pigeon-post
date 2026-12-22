@@ -1917,7 +1917,7 @@ function drawMap(lon0, y0, span) {
     for (let la = -75; la <= 75; la += st) { g.beginPath(); g.moveTo(0, Y(miller(la))); g.lineTo(N, Y(miller(la))); g.stroke(); }
     // land: ripples of ink in the water, then the ground, then a firm coast
     const fill = new Path2D(), line = new Path2D();
-    for (const p of coastline()) for (const off of [-360, 0, 360]) {
+    for (const p of coastline()) for (const off of [-720, -360, 0, 360, 720]) {
       let lo = 1e9, hi = -1e9; for (let i = 0; i < p.length; i += 2) { const x = p[i] - lon0 + off; if (x < lo) lo = x; if (x > hi) hi = x; } if (hi < -span / 2 - 5 || lo > span / 2 + 5) continue;
       for (let i = 0; i < p.length; i += 2) { const x = X(p[i] - lon0 + off), y = Y(miller(p[i + 1])), seam = v => Math.abs(Math.abs(v) % 360 - 180) < .6, edge = i && ((seam(p[i]) && seam(p[i - 2])) || p[i + 1] < -84); if (i) { fill.lineTo(x, y); edge ? line.moveTo(x, y) : line.lineTo(x, y); } else { fill.moveTo(x, y); line.moveTo(x, y); } } fill.closePath();
     }
@@ -1925,7 +1925,7 @@ function drawMap(lon0, y0, span) {
     g.fillStyle = '#c69a56'; g.fill(fill); g.save(); g.clip(fill); for (let i = 0; i < 500; i++) { const x = R() * N, y = R() * N, r = N * (.01 + R() * .05), gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, R() < .5 ? 'rgba(96,84,34,.2)' : 'rgba(240,206,140,.22)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); } g.strokeStyle = 'rgba(80,46,16,.3)'; g.lineWidth = 9 * u; g.stroke(line); g.restore();
     g.strokeStyle = '#4a2a12'; g.lineWidth = 2.1 * u; g.stroke(line);
     g.fillStyle = 'rgba(70,84,84,.62)'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `italic 600 ${24 * u}px "Cormorant Garamond", serif`; try { g.letterSpacing = 5 * u + 'px'; } catch (e) {}
-    for (const [n, lo, la, small] of OCEANS) { if (small && span > 130) continue; const x = X(wrapLon(lo - lon0)), y = Y(miller(la)); if (x > 0 && x < N && y > 0 && y < N) g.fillText(n, x, y); }
+    for (const [n, lo, la, small] of OCEANS) { if (small && span > 130) continue; for (const o of [-360, 0, 360]) { const x = X(wrapLon(lo - lon0) + o), y = Y(miller(la)); if (x > 0 && x < N && y > 0 && y < N) g.fillText(n, x, y); } }
   });
 }
 const mapSet = { g: null };
@@ -1938,36 +1938,43 @@ function label(name, near) {
 }
 function buildMap(from, to, L, r) {
   const M = mapSet; if (!M.g) M.g = S('map'); M.g.traverse(o => { if (o.material && o.material.map && o.material.map !== puffTex) { o.material.map.dispose(); o.material.dispose(); } if (o.geometry && !o.isSprite && o !== M.shadow) o.geometry.dispose(); }); M.g.clear();
-  const ya = miller(from.lat), dx = to ? wrapLon(to.lon - from.lon) : 0, dy = to ? miller(to.lat) - ya : 0, d = Math.hypot(dx, dy), hop = to && d < 1.2;
-  const span = to ? clamp(d * 2.1, 40, 250) * 1.35 : 120, u = MAPW / span, lon0 = from.lon + dx / 2, y0 = ya + dy / 2; M.hop = hop; M.open = !to;
+  const ya = miller(from.lat), dx0 = to ? wrapLon(to.lon - from.lon) : 0, dy = to ? miller(to.lat) - ya : 0, hop = to && Math.hypot(dx0, dy) < 1.2;
+  // both in the same place: go right round the world and come home from the other side
+  const dir = r() < .5 ? -1 : 1, dx = hop ? 360 * dir : dx0, d = Math.hypot(dx, dy);
+  const span = hop ? 500 : to ? clamp(d * 2.1, 40, 250) * 1.35 : 120, u = MAPW / span, bulge = ya > 0 ? -(ya * .5 + 38) : -ya * .5 + 38, lon0 = from.lon + dx / 2, y0 = ya + (hop ? bulge / 2 : dy / 2); M.hop = hop; M.open = !to;
   M.map = new THREE.Group(); M.g.add(M.map);
   const pl = new THREE.Mesh(new THREE.PlaneGeometry(MAPW, MAPW).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tex(drawMap(lon0, y0, span)), fog: false, color: new THREE.Color(.62, .6, .58) })); M.map.add(pl);
   const desk = new THREE.Mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: C('#1c0f08'), fog: false, depthWrite: false })); desk.position.y = -.3; desk.renderOrder = -5; pl.renderOrder = -4; M.map.add(desk);
-  const A0 = new THREE.Vector3(-dx / 2 * u, 0, dy / 2 * u), B0 = new THREE.Vector3(dx / 2 * u, 0, -dy / 2 * u), len = A0.distanceTo(B0), pts = [];
-  if (hop) { const a0 = r() * TAU, rad = 5; for (let i = 0; i <= 60; i++) { const a = a0 + i / 60 * TAU; pts.push(new THREE.Vector3(A0.x + (Math.cos(a) - Math.cos(a0)) * rad, 0, A0.z + (Math.sin(a) - Math.sin(a0)) * rad)); } }
+  const zA = (hop ? bulge / 2 : dy / 2) * u, A0 = new THREE.Vector3(-dx / 2 * u, 0, zA), B0 = new THREE.Vector3(dx / 2 * u, 0, hop ? zA : -zA), len = A0.distanceTo(B0), pts = [];
+  if (hop) { for (let i = 0; i <= 80; i++) { const t = i / 80; pts.push(new THREE.Vector3(lerp(A0.x, B0.x, t), 0, zA - bulge * u * (Math.sin(t * Math.PI) + .16 * Math.sin(t * TAU * 2)))); } }
   else { const E_ = to ? B0 : new THREE.Vector3(Math.cos(r() * TAU) * 24, 0, (r() < .5 ? -1 : 1) * 15), l2 = A0.distanceTo(E_), n = new THREE.Vector3(E_.z - A0.z, 0, A0.x - E_.x).normalize(); if (n.z > 0) n.negate(); const m = A0.clone().add(E_).multiplyScalar(.5).addScaledVector(n, l2 * .2); const q = new THREE.QuadraticBezierCurve3(A0, m, E_); pts.push(...q.getPoints(60)); }
-  M.path = new THREE.CatmullRomCurve3(pts); M.len = M.path.getLength(); M.box = new THREE.Box3().setFromPoints(to ? pts : pts.slice(0, 36));
+  M.path = new THREE.CatmullRomCurve3(pts); M.len = M.path.getLength();
+  // three looks at the same map: each ends further along the route, framed on the ground covered so far
+  M.leg = to ? [0, .34, .67, .985] : [0, .3, .55, 1]; M.box = (to ? [.34, .67, 1] : [.3, .55, .6]).map(e => { const q = []; for (let i = 0; i <= 24; i++) q.push(M.path.getPointAt(e * i / 24)); return new THREE.Box3().setFromPoints(q); });
   const nd = Math.max(6, Math.round(M.len / .85)); M.dash = new THREE.InstancedMesh(new THREE.BoxGeometry(.17, .03, .5), new THREE.MeshBasicMaterial({ color: C('#a01c14'), fog: false }), nd); M.nd = nd; M.dash.frustumCulled = false;
   for (let i = 0; i < nd; i++) { const t = (i + .5) / nd, p = M.path.getPointAt(t), tn = M.path.getTangentAt(t); dummy.position.set(p.x, .04, p.z); dummy.scale.set(1, 1, Math.min(1, M.len / nd / .85)); dummy.rotation.set(0, Math.atan2(tn.x, tn.z), 0); dummy.updateMatrix(); M.dash.setMatrixAt(i, dummy.matrix); } dummy.scale.set(1, 1, 1); dummy.rotation.set(0, 0, 0); M.map.add(M.dash);
   const pin = c => model(part(G3.cone(10), '#c8a050', [0, .5, 0], [.09, 1, .09], [Math.PI, 0, 0]), part(G3.sph(16, 12), c, [0, 1.2, 0], .36));
   M.pins = []; const add = (p, c, nm, z, up) => { const m = new THREE.Mesh(pin(c), vcSoft); m.position.copy(p); m.frustumCulled = false; M.map.add(m); const s = label(nm, 'near ' + z.name); s.position.copy(p); s.center.set(.5, up ? -.75 : 1.35); M.map.add(s); M.pins.push({ m, s }); };
-  const south = to && !hop ? dy > 0 : true; add(A0, '#c8202a', L.from || 'Sender', from, !south); if (to) add(B0, '#2468b8', L.to || 'You', to, south); if (hop) M.pins[1].m.visible = false;
+  const south = to && !hop ? dy > 0 : ya < 0 || !hop; add(A0, '#c8202a', L.from || 'Sender', from, !south); if (to) add(B0, '#2468b8', L.to || 'You', to, hop ? !south : south);
   M.shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: puffTex, color: 0x000000, transparent: true, opacity: .5, depthWrite: false, fog: false })); M.g.add(M.shadow);
   const km = to ? 6371 * Math.acos(clamp(Math.sin(from.lat * .01745) * Math.sin(to.lat * .01745) + Math.cos(from.lat * .01745) * Math.cos(to.lat * .01745) * Math.cos((to.lon - from.lon) * .01745), -1, 1)) : 0;
-  return !to ? 'Into the Unknown' : hop ? 'Just Around the Corner' : km < 1500 ? 'Not So Far Away' : km > 11000 ? 'The Far Side of the World' : 'The Long Way Round';
+  return !to ? 'Into the Unknown' : hop ? 'Once Around the World' : km < 1500 ? 'Not So Far Away' : km > 11000 ? 'The Far Side of the World' : 'The Long Way Round';
 }
-LIB.map = { id: 'map', envs: [null], len: 7, cam: 1, mus: 'dawn', wind: .08, tags: [], enter() { only('map'); earth.visible = false; backdrop.visible = false; setSun(-.5, .9, .35); sfx.rustle(); },
-  update(lt, dt) {
-    const M = mapSet; setEnv(ENV.mapRoom); moteU.flow.value.set(.4, .2, .5);
-    const s = ease(clamp((lt - .9) / 4.3, 0, 1)) * (M.open ? 1 : .985), k = sm(.7, 4.2, lt), P = M.path.getPointAt(s), tn = M.path.getTangentAt(clamp(s, .001, .999));
-    const c = M.box.getCenter(_v3), sx = (M.box.max.x - M.box.min.x) / 2, sz = (M.box.max.z - M.box.min.z) / 2, th = Math.tan(camera.fov * Math.PI / 360);
-    const fit = Math.max(17, sx / (th * camera.aspect * .56), sz / (th * .42)), D = lerp(13, fit, k), size = clamp(D / 17, .9, 2.4);
+function mapFrame(leg, lt) {
+    const M = mapSet, len = LIB[MAPS[leg]].len, G = M.leg; setEnv(ENV.mapRoom); moteU.flow.value.set(.4, .2, .5);
+    const s = lerp(G[leg], G[leg + 1], ease(clamp((lt - (leg ? .3 : .9)) / (len - (leg ? 1.5 : 2)), 0, 1))), k = sm(leg ? .2 : .7, len - 1.6, lt), P = M.path.getPointAt(s), tn = M.path.getTangentAt(clamp(s, .001, .999));
+    const th = Math.tan(camera.fov * Math.PI / 360), fit = b => Math.max(17, (b.max.x - b.min.x) / 2 / (th * camera.aspect * .56), (b.max.z - b.min.z) / 2 / (th * .42));
+    // a tall screen can't hold the whole world, so there the camera travels with the pigeon
+    const ride = M.hop && camera.aspect < .9, c1 = ride ? P : M.box[leg].getCenter(_v3), D = ride ? lerp([13, 36, 36][leg], [36, 36, 27][leg], k) : lerp(leg ? fit(M.box[leg - 1]) : 13, fit(M.box[leg]), k), size = clamp(D / 17, .9, 2.4);
     pose.size = size; pose.yaw = Math.atan2(-tn.x, -tn.z); pose.freq = 5; pose.amp = .9; pose.flapVol = .4; pose.y = .1 * Math.sin(lt * 2);
     M.map.position.set(-P.x, -2.1 * size, -P.z); M.dash.count = Math.floor(s * M.nd); M.shadow.position.set(.5 * size, -2.1 * size + .06, .4 * size); M.shadow.scale.setScalar(size);
-    const fx = lerp(0, c.x - P.x, k), fz = lerp(0, c.z - P.z, k), fy = lerp(-.8, -2.1 * size, k);
+    const c0x = leg && !ride ? (M.box[leg - 1].min.x + M.box[leg - 1].max.x) / 2 : P.x, c0z = leg && !ride ? (M.box[leg - 1].min.z + M.box[leg - 1].max.z) / 2 : P.z;
+    const fx = lerp(c0x, c1.x, k) - P.x, fz = lerp(c0z, c1.z, k) - P.z, fy = leg ? -2.1 * size : lerp(-.8, -2.1 * size, k);
     look.set(fx, fy, fz); camera.position.set(fx, fy + D * .86, fz + D * .51); fovNow = 40;
-    const ls = Math.min(1, camera.aspect * 1.15) * .1 * th / .364; M.pins.forEach((p, i) => { p.m.scale.setScalar(D / 17); const a = i ? sm(3.4, 4.2, lt) : sm(.1, .6, lt); p.s.scale.set(ls * 640 / 190, ls, 1); p.s.material.opacity = a; });
-  } };
+    const ls = Math.min(1, camera.aspect * 1.15) * .1 * th / .364; M.pins.forEach((p, i) => { p.m.scale.setScalar(D / 17); const a = i ? (leg === 2 ? sm(len - 2.6, len - 1.8, lt) : 0) : leg ? 1 : sm(.1, .6, lt); p.s.scale.set(ls * 640 / 190, ls, 1); p.s.material.opacity = a; });
+}
+const MAPS = ['map', 'map2', 'map3'];
+MAPS.forEach((id, leg) => { LIB[id] = { id, envs: [null], len: [5.6, 4.6, 5.6][leg], cam: 1, mus: 'dawn', wind: .08, tags: [], enter() { only('map'); earth.visible = false; backdrop.visible = false; setSun(-.5, .9, .35); sfx.rustle(); }, update(lt) { mapFrame(leg, lt); } }; });
 
 /* ============================== the journey ============================== */
 ENV.mapRoom = env('dawn', { cl: 0, rays: 0, sunI: 0, hz: .004, fog: '#2a1a0c', top: '#1c0f08', mid: '#1c0f08', bot: '#1c0f08', hs: '#ffe8c8', hg: '#a07848', hi: 1, li: 1.6, ri: .3, dustA: .25, bloom: .25 });
@@ -2009,11 +2016,14 @@ function planJourney(L) {
 let journeyKey = '';
 function setJourney(L, who) {
   const from = zoneOf(L.tz), to = who === 'sender' ? zoneOf(L.tzTo) : zoneOf(myZone), key = JSON.stringify([L, who]); if (key === journeyKey) return; journeyKey = key;
-  const { seq, r } = planJourney(L), force = PARAMS.get('scenes'); if (force) seq.splice(1, seq.length - 2, ...force.split(',').filter(k => LIB[k]));
-  if (from && (to || who === 'sender') && !seq.includes('map')) seq.splice(1, 0, 'map');
-  if (seq.includes('map')) { if (from) LIB.map.title = buildMap(from, to, L, r); else seq.splice(seq.indexOf('map'), 1); }
-  let t = 0, sp = 0, ls = -1; CH = seq.map((id, i) => { const c = LIB[id]; c.t = t; t += c.len;
-    const night = c.envs.find(e => e === v3env.moon); c.env = seq[i + 1] === 'city' && night ? night : c.envs[Math.floor(r() * c.envs.length)];
+  const { seq, r } = planJourney(L), force = PARAMS.get('scenes'); if (force) seq.splice(1, seq.length - 2, ...force.split(',').filter(k => LIB[k] && !MAPS.includes(k)));
+  if (from && (to || who === 'sender')) {
+    LIB.map.title = buildMap(from, to, L, rng(hash32(L.to + L.msg + L.from))); LIB.map2.title = to ? 'Halfway There' : 'Further Still'; LIB.map3.title = to ? 'Nearly There' : 'Somewhere Out There';
+    // the middle look falls between two places, never straight after the climb into space
+    let m = Math.floor(seq.length / 2); while (m > 2 && seq[m - 1] === 'rise') m--; seq.splice(seq.length - 1, 0, 'map3'); seq.splice(m, 0, 'map2'); seq.splice(1, 0, 'map');
+  }
+  let t = 0, sp = 0, ls = -1; CH = seq.map((id, i) => { const c = LIB[id]; if (id === 'map2' || id === 'map3') c.mus = LIB[seq[i - 1]].mus; c.t = t; t += c.len;
+    const night = c.envs.find(e => e === v3env.moon); c.env = seq.slice(i + 1).find(q => !MAPS.includes(q)) === 'city' && night ? night : c.envs[Math.floor(r() * c.envs.length)];
     let q = Math.floor(r() * SHOTS.length); if (q === ls) q = (q + 1) % SHOTS.length; ls = q; c.shots = SHOTS[q]; if (c.sp) { c.spT = sp; sp += c.len; } else sp = 0;
     c.fade = i === 0 || id === 'rise' || id === 'fall' ? '' : seq[i - 1] === 'rise' ? '#ffffff' : '#000'; return c; });
   END = CH[CH.length - 1].t + 11;
@@ -2022,7 +2032,7 @@ function setJourney(L, who) {
 }
 function readyScene(c) {
   if (c.ready) return; c.ready = true; if (c.build) c.build();
-  const g = sets[c.id]; if (!g) return; const keep = Object.keys(sets).map(k => [sets[k], sets[k].visible]);
+  const g = sets[MAPS.includes(c.id) ? 'map' : c.id]; if (!g) return; const keep = Object.keys(sets).map(k => [sets[k], sets[k].visible]);
   try { only(c.id); const cl = []; g.traverse(o => { if (o.frustumCulled) { o.frustumCulled = false; cl.push(o); } }); renderer.setRenderTarget(warmRT); renderer.render(scene, camera); renderer.setRenderTarget(null); for (const o of cl) o.frustumCulled = true; } catch (e) { renderer.setRenderTarget(null); }
   for (const [s, v] of keep) s.visible = v;
 }
