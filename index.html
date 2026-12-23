@@ -3319,14 +3319,14 @@ function luthier() {
       for (let k = 0; k < o.n; k++) { const ff = f * Math.pow(2, gs() * o.det / 1200), P = sr / ff - o.damp, D = Math.floor(P), fr = P - D, line = new Float32Array(D + 1), lag = k ? Math.random() * o.late * sr | 0 : 0, pn = o.n > 1 ? (k / (o.n - 1) - .5) * 1.4 : 0, gl = Math.sqrt(.5 - pn * .5), gr = Math.sqrt(.5 + pn * .5), t60 = o.ring * Math.pow(220 / f, .42), g = Math.pow(10, -3 / (ff * t60));
         let lo = 0; for (let i = 0; i <= D; i++) { lo += ((Math.random() * 2 - 1) - lo) * o.pick; line[i] = lo; } { const c = Math.max(1, D * o.at | 0), q = line.slice(); let av = 0; for (let i = 0; i <= D; i++) { line[i] = q[i] - q[(i + D + 1 - c) % (D + 1)]; av += line[i]; } av /= D + 1; let e = 0; for (let i = 0; i <= D; i++) { line[i] -= av; e += line[i] * line[i]; } e = 1 / Math.sqrt(e / (D + 1) + 1e-9); for (let i = 0; i <= D; i++) line[i] *= e; }
         let w = 0, last = 0; for (let i = 0; i < N - lag; i++) { const a = line[w], b = line[(w + 1) % (D + 1)], x = a + (b - a) * (1 - fr); const y = (x * (1 - o.damp) + last * o.damp) * g; last = x; line[w] = y; w = (w + 1) % (D + 1); L[i + lag] += x * gl; R[i + lag] += x * gr; } }
-      const th = Math.min(190, f); for (const d of [L, R]) { if (o.knock) for (let i = 0; i < sr * .12; i++) { const t = i / sr; d[i] += (Math.sin(TAU * th * t) + (Math.random() - .5) * .6) * o.knock * Math.exp(-t * 48); } body(d, m); biquad(d, 'hp', f * .6, .7); const A_ = sr * .002 | 0; for (let i = 0; i < A_; i++) d[i] *= i / A_; for (let i = 0; i < sr * .08; i++) d[N - 1 - i] *= i / (sr * .08); }
+      const th = Math.min(190, f); for (const d of [L, R]) { if (o.knock) for (let i = 0; i < sr * .12; i++) { const t = i / sr; d[i] += (Math.sin(TAU * th * t) + (Math.random() - .5) * .6) * o.knock * Math.exp(-t * 48); } body(d, m); biquad(d, 'hp', f * .6, .7); if (o.lp) biquad(d, 'lp', o.lp, .6); const A_ = sr * (o.att || .002) | 0; for (let i = 0; i < A_; i++) d[i] *= .5 - .5 * Math.cos(Math.PI * i / A_); for (let i = 0; i < sr * .08; i++) d[N - 1 - i] *= i / (sr * .08); }
       let pk = 0; for (const d of [L, R]) for (const v of d) pk = Math.max(pk, Math.abs(v)); for (const d of [L, R]) for (let i = 0; i < N; i++) d[i] *= .8 / pk; send(kind, m, [L, R]); };
     // a kettledrum: the head's own uneven set of tones under a felt thud
     const drum = m => { const f = hz(m), N = sr * 2.2 | 0, d = new Float32Array(N); let lo = 0; for (let i = 0; i < N; i++) { const t = i / sr; let v = 0; for (const [r, a, k] of [[1, 1, 2.1], [1.504, .62, 2.8], [1.742, .3, 4.5], [2, .34, 4], [2.245, .22, 6], [2.494, .16, 7]]) v += a * Math.sin(TAU * f * r * (t + .012 * (1 - Math.exp(-t * 30)))) * Math.exp(-t * k); lo += (Math.random() * 2 - 1 - lo) * .12; d[i] = v * .4 + lo * 2.4 * Math.exp(-t * 55); } for (let i = 0; i < 40; i++) d[i] *= i / 40; let pk = 0; for (const v of d) pk = Math.max(pk, Math.abs(v)); for (let i = 0; i < N; i++) d[i] *= .85 / pk * Math.min(1, (N - i) / (sr * .2)); send('drum', m, [d, d.slice()]); };
     // a rolled cymbal, swelling up and away
     { const N = sr * 3.4 | 0, ch = [0, 1].map(() => { const d = new Float32Array(N); for (let i = 0; i < N; i++) { const t = i / sr, e = t < 2 ? Math.pow(t / 2, 2.6) : Math.exp(-(t - 2) * 2.6); d[i] = (Math.random() * 2 - 1) * e * (.8 + .2 * Math.sin(t * 95)); } biquad(d, 'hp', 3200, .7); biquad(d, 'pk', 6400, 1.2, 6); return d; }); level(ch, .1); send('swell', 60, ch); }
     const bow = few ? 5 : 8; for (let m = 36; m <= 93; m += step) section('bow', m, m < 52 ? bow - 1 : bow, { det: 7, vib: m < 52 ? 9 : 13, bow: .05, soft: .85 });
-    for (let m = 36; m <= 90; m += step) plucked('pizz', m, { n: few ? 3 : 5, det: 5, late: .016, ring: 1.15, pick: .62, at: .17, damp: .34, len: m < 55 ? 1.5 : 1, knock: .5 });
+    for (let m = 36; m <= 90; m += step) plucked('pizz', m, { n: few ? 3 : 5, det: 5, late: .02, ring: 1.5, pick: .24, at: .3, damp: .46, len: m < 55 ? 1.6 : 1.15, knock: .14, att: .007, lp: m < 55 ? 1500 : 2300 });
     for (let m = 48; m <= 98; m += step + 1) plucked('harp', m, { n: 1, det: 0, late: 0, ring: 3.6, pick: .3, at: .38, damp: .16, len: 2.4, knock: .12 });
     for (let m = 41; m <= 69; m += step + 1) section('horn', m, few ? 2 : 4, { det: 5, vib: 2, bow: .012, soft: .9, lp: f => 420 + f * 2.6 });
     for (const m of [38, 43]) drum(m); self.postMessage({ done: 1 });
@@ -3448,7 +3448,7 @@ const music = {
   // short and off the string
   spic(m, t, vol, seat = 'cellos') { this.bow(m, t, .07, vol, seat, { a: .012, r: .13, bright: 4200 }); },
   hit(kind, m, t, vol, seat) { const q = this.note(kind, m); if (!q) return; const g = A.ctx.createGain(); g.gain.value = vol * (.92 + Math.random() * .16); q.s.playbackRate.value = q.rate; q.s.connect(g); g.connect(A.seat[seat]); q.s.start(t + Math.random() * .006); },
-  pizz(m, t, vol) { this.hit('pizz', m, t, vol * .5, m < 55 ? 'pizzLow' : 'pizz'); }, harp(m, t, vol) { this.hit('harp', m, t, vol * .3, 'harp'); },
+  pizz(m, t, vol) { this.hit('pizz', m, t, vol * .33, m < 55 ? 'pizzLow' : 'pizz'); }, harp(m, t, vol) { this.hit('harp', m, t, vol * .3, 'harp'); },
   next: 0, running: false, ambient: false, ambNext: 0, lastLead: 0,
   start() { this.running = true; this.ambient = false; this.lastLead = 0; this.next = Math.max(0, Math.ceil((clk - t0) / BEAT)); },
   stop() { this.running = false; },
@@ -3957,12 +3957,22 @@ function tick(raw, at) {
 }
 
 /* ============================== flight control ============================== */
+// ask the phone not to dim or lock while the pigeon is flying. the phone takes this back whenever the page is hidden, so it's asked again on return
+let awake = null, asking = false;
+async function stayAwake() {
+  const want = mode === 'play' && !document.hidden;
+  if (!want) { const l = awake; awake = null; if (l) l.release().catch(() => {}); return; }
+  if (awake || asking || !navigator.wakeLock) return; asking = true;
+  try { const l = await navigator.wakeLock.request('screen'); awake = l; l.addEventListener('release', () => { if (awake === l) awake = null; }); } catch (e) {}
+  asking = false; if (awake && (mode !== 'play' || document.hidden)) stayAwake();
+}
+document.addEventListener('visibilitychange', stayAwake);
 function play(L, who) {
   letter = L; viewer = who; initAudio(); clearParticles(); setJourney(L, who); for (const c of CH) readyScene(c); buildProg();
   for (const id of ['compose', 'sent', 'arrive', 'lost']) $(id).hidden = true;
   $('letter').hidden = true; $('letter').querySelector('.scroll').classList.remove('open');
   document.body.classList.add('cine'); $('skip').hidden = false; $('mute').hidden = !A.ctx;
-  mode = 'play'; curCh = -1; shotKey = ''; t0 = now() + .4; applyView();
+  mode = 'play'; curCh = -1; shotKey = ''; t0 = now() + .4; applyView(); stayAwake();
   if (A.ctx) music.start();
 }
 function skip() {
@@ -3985,7 +3995,7 @@ let progB = [], progAt = -1;
 function buildProg() { const el = $('prog'); el.textContent = ''; progAt = -1; progB = CH.map(() => { const i = document.createElement('i'), b = document.createElement('b'); i.appendChild(b); el.appendChild(i); return b; }); }
 function drawProg(t, i) { if (progB.length !== CH.length) return; const e = i < CH.length - 1 ? CH[i + 1].t : END, k = clamp((t - CH[i].t) / (e - CH[i].t), 0, 1); if (i !== progAt) { progAt = i; progB.forEach((b, j) => { b.style.transform = `scaleX(${j < i ? 1 : 0})`; }); } progB[i].style.transform = `scaleX(${k.toFixed(4)})`; }
 function finishFlight() {
-  mode = 'done'; document.body.classList.remove('cine'); $('skip').hidden = true;
+  mode = 'done'; stayAwake(); document.body.classList.remove('cine'); $('skip').hidden = true;
   setTimeout(showLetter, 600);
 }
 function showLetter() {
@@ -4124,7 +4134,7 @@ $('reply').addEventListener('click', () => {
   newLetter({ to: letter.from, from: letter.to, re: shortCode || 'x', tz: letter.tz });
 });
 let replyTo = '', replyTz = '';
-function toIdle() { mode = 'idle'; curCh = -1; document.body.classList.remove('cine'); $('skip').hidden = true; $('mute').hidden = true; $('letter').hidden = true; music.stop(); applyView(); }
+function toIdle() { mode = 'idle'; stayAwake(); curCh = -1; document.body.classList.remove('cine'); $('skip').hidden = true; $('mute').hidden = true; $('letter').hidden = true; music.stop(); applyView(); }
 function showSent() { toIdle(); for (const id of ['compose', 'arrive', 'lost']) $(id).hidden = true; $('sent').hidden = false; applyView(); }
 function newLetter(pre) {
   toIdle(); LF.landed = false; LF.on = false; CS.openT = 0; CS.dirty = true; $('compose').classList.remove('rolling'); setTyping(false); setHash(''); shortCode = '';
@@ -4198,7 +4208,7 @@ function start(data) {
 if (PARAMS.has('debug')) window.__pp = { bird, renderer, tick, thaw: v => { frozen = v; }, composer, scene, camera, grade, bloom, sky, perf, pr: () => PR, LIB, planJourney, zoneOf, ZONES, sets, get CH() { return CH; }, encodeLetter, decodeLetter, renderer, camera, freeze(v) { frozen = v; },
   look(p, q, f) { camera.position.set(...p); camera.up.set(0, 1, 0); camera.fov = f || 40; camera.updateProjectionMatrix(); camera.lookAt(...q); cullTiles(); composer.render(); },
   state() { return { mode, t: +(now() - t0).toFixed(1), at: CUR && CUR.id, snd: A.ctx && A.ctx.state, st: A.ctx && +A.ctx.currentTime.toFixed(1), still: +sndStill.toFixed(1), off: +sndOff.toFixed(1) }; },
-  snd: { A, music, band, CH: () => CH, end: () => END, init: initAudio, sfx, thunderBuf }, shoot(L, who, id, lt, envI, shotI) { frozen = true; mode = 'play'; A.on = false; for (const k of ['compose', 'sent', 'arrive', 'lost', 'letter']) $(k).hidden = true; applyView(); CS.g.visible = false; setJourney(L, who); const i = CH.findIndex(c => c.id === id), c = CH[i]; readyScene(c); if (envI !== undefined) c.env = c.envs[envI % c.envs.length]; if (shotI !== undefined) c.shots = SHOTS[shotI % SHOTS.length]; curCh = -1; clearParticles(); perf.warm = 0; const n = 24; for (let k = n; k >= 0; k--) tick(.04, c.t + Math.max(.01, lt - k * .04)); return c.title; } };
+  awake: () => !!awake, snd: { A, music, band, CH: () => CH, end: () => END, init: initAudio, sfx, thunderBuf }, shoot(L, who, id, lt, envI, shotI) { frozen = true; mode = 'play'; A.on = false; for (const k of ['compose', 'sent', 'arrive', 'lost', 'letter']) $(k).hidden = true; applyView(); CS.g.visible = false; setJourney(L, who); const i = CH.findIndex(c => c.id === id), c = CH[i]; readyScene(c); if (envI !== undefined) c.env = c.envs[envI % c.envs.length]; if (shotI !== undefined) c.shots = SHOTS[shotI % SHOTS.length]; curCh = -1; clearParticles(); perf.warm = 0; const n = 24; for (let k = n; k >= 0; k--) tick(.04, c.t + Math.max(.01, lt - k * .04)); return c.title; } };
 resize();
 requestAnimationFrame(frame);
 if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
