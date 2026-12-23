@@ -29,6 +29,7 @@ button{font:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .panel{position:fixed;z-index:4;left:clamp(16px,5vw,72px);top:50%;transform:translateY(-50%);width:min(430px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:20px;padding:28px;box-shadow:0 30px 80px rgba(0,0,0,.45);transition:opacity .6s}
 .panel.center{left:50%;top:auto;bottom:7vh;transform:translateX(-50%);text-align:center;width:min(520px,calc(100% - 32px))}
+.panel:not(#compose){border:3.5px solid #0b0a12;box-shadow:inset 0 0 0 1px var(--line),0 30px 80px rgba(0,0,0,.45)}
 .panel[hidden]{display:none}
 h1{font:600 clamp(38px,5.6vw,56px)/1 'Cormorant Garamond',serif;margin:0 0 8px;color:var(--gold);letter-spacing:.01em}
 h2{font:600 34px/1.05 'Cormorant Garamond',serif;margin:0 0 10px;color:var(--gold)}
@@ -90,7 +91,7 @@ h1.logo{margin:-4px 0 6px;line-height:0}h1.logo img{display:block;width:100%;mar
 #count.near{opacity:1}
 .kbd{font-size:12px;color:var(--soft);text-align:center;margin:10px 0 0}
 .ic{width:1.2em;height:1.2em;flex:none;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-#send,.linkbtns button,.btns button{display:inline-flex;align-items:center;justify-content:center;gap:9px}button[hidden]{display:none!important}
+#send,#receive,.linkbtns button,.btns button{display:inline-flex;align-items:center;justify-content:center;gap:9px}button[hidden]{display:none!important}
 .primary:disabled{background:#a98547!important;color:rgba(34,22,10,.6)!important;cursor:default;filter:none}
 .primary,.btns button,.link button,#lostNew{min-height:46px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--ink);padding:10px 20px;font-weight:700}
 .primary{background:var(--gold)!important;color:#22160a!important;width:100%;font-size:17px}
@@ -137,7 +138,7 @@ body.cine #bars::before,body.cine #bars::after{height:9vh}
 #skip{right:10px}#mute{left:10px}
 #skip[hidden],#mute[hidden]{display:none}
 #load{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:#090b20;font:600 22px 'Cormorant Garamond',serif;color:var(--gold);transition:opacity .8s}
-#load.gone{opacity:0;pointer-events:none}#load>div{width:min(480px,78vw);text-align:center}#load img{display:block;width:100%;height:auto;animation:logoIn 2.4s ease-in-out infinite alternate}#load p{margin:14px 0 0}@keyframes logoIn{from{transform:translateY(5px) scale(.985)}to{transform:translateY(-5px) scale(1.015)}}@media(prefers-reduced-motion:reduce){#load img{animation:none}}
+#load.gone{opacity:0;pointer-events:none}#load>div{width:min(480px,78vw);text-align:center}#load img{display:block;width:100%;height:auto;animation:logoIn 2.4s ease-in-out infinite alternate}#load p{margin:14px 0 0}#load p:empty{display:none}#load p:not(:empty)+.wheel{display:none}#load .wheel{width:44px;height:44px;margin:22px auto 0;display:block;animation:wheel .9s linear infinite;will-change:transform}@keyframes wheel{to{transform:rotate(360deg)}}@keyframes wheelFade{50%{opacity:.45}}@keyframes logoIn{from{transform:translateY(5px) scale(.985)}to{transform:translateY(-5px) scale(1.015)}}@media(prefers-reduced-motion:reduce){#load img{animation:none}#load .wheel{animation:wheelFade 1.8s ease-in-out infinite}}
 #letter{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:4vh 16px;background:radial-gradient(ellipse at center,rgba(8,10,30,.15),rgba(4,5,16,.78));animation:rise 1.2s both}
 #letter[hidden]{display:none}
 @keyframes rise{from{opacity:0;transform:translateY(30px)}}
@@ -215,7 +216,7 @@ body.cine #bars::before,body.cine #bars::after{height:9vh}
 <section id="arrive" class="panel center" hidden>
   <p id="arrFrom" hidden></p>
   <h1 id="arrTitle">A pigeon is coming for you</h1>
-  <button id="receive" class="primary big">Receive the letter</button>
+  <button id="receive" class="primary big"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5h15A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-11A1.5 1.5 0 0 1 4.5 5zM3.5 7l8.5 6.5L20.5 7"/></svg><span>Receive the letter</span></button>
 </section>
 
 <section id="lost" class="panel center" hidden>
@@ -235,7 +236,7 @@ body.cine #bars::before,body.cine #bars::after{height:9vh}
   <div class="btns" id="lBtns" hidden><button id="reply" class="primary"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z"/></svg><span>Send Reply</span></button><button id="replay"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v5.5h5.5M4.6 9.5A8.5 8.5 0 1 1 3.6 14"/></svg><span>Watch Again</span></button><button id="newl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.8L16.5 3.9a2 2 0 0 1 2.8 0l.8.8a2 2 0 0 1 0 2.8L8.8 18.8zM14.5 6l3.5 3.5"/></svg><span>New Letter</span></button></div>
 </div>
 
-<div id="load"><div><img src="img/logo-inked.webp" alt="Pigeon Post" width="1100" height="367"><p id="loadMsg" role="status"></p></div></div>
+<div id="load"><div><img src="img/logo-inked.webp" alt="Pigeon Post" width="1100" height="367"><p id="loadMsg" role="status"></p><svg class="wheel" viewBox="0 0 48 48" aria-label="Loading"><circle cx="24" cy="24" r="17" fill="none" stroke="#0b0a12" stroke-width="11"/><circle cx="24" cy="24" r="17" fill="none" stroke="#4a3a26" stroke-width="5"/><circle cx="24" cy="24" r="17" fill="none" stroke="#e8b04a" stroke-width="5" stroke-linecap="round" stroke-dasharray="30 77"/></svg></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
@@ -875,18 +876,18 @@ function makeBird() {
   inkHull(beak, .007);
   // legs and feet: coral skin, scaled toes, dark claws
   const legMat = std('#c84f5c', .5), clawMat = std('#2a2324', .35), thighMat = iridMat({ map: bodyTex, roughness: .85 });
-  B.legs = [];
+  B.legs = []; const FOOT = -.1805; // the soles rest at -.32, the top of the ledge
   for (const s of [-1, 1]) {
     const lg = new THREE.Group(); lg.position.set(.072 * s, -.125, .045); body.add(lg); B.legs.push(lg);
     const tg = new THREE.SphereGeometry(.045, 16, 12); const tc = []; for (let i = 0; i < tg.attributes.position.count; i++) { const c = C(BELLY); tc.push(c.r, c.g, c.b); } tg.setAttribute('color', new THREE.Float32BufferAttribute(tc, 3)); tg.setAttribute('irid', new THREE.Float32BufferAttribute(new Array(tg.attributes.position.count).fill(0), 1));
     const th = new THREE.Mesh(tg, thighMat); th.scale.set(.9, 1.25, 1.1); th.position.y = .005; lg.add(th);
-    const ts = new THREE.Mesh(new THREE.CylinderGeometry(.0105, .013, .13, 10), legMat); ts.position.y = -.09; lg.add(ts); inkHull(ts, .006);
-    for (let k = 0; k < 6; k++) { const sc = new THREE.Mesh(new THREE.TorusGeometry(.0118, .0022, 4, 12), legMat); sc.rotation.x = Math.PI / 2; sc.position.y = -.04 - k * .018; lg.add(sc); }
-    const foot = new THREE.Group(); foot.position.y = -.158; lg.add(foot);
+    const ts = new THREE.Mesh(new THREE.CylinderGeometry(.0135, .0165, .165, 10), legMat); ts.position.y = -.1; lg.add(ts); inkHull(ts, .006);
+    for (let k = 0; k < 6; k++) { const sc = new THREE.Mesh(new THREE.TorusGeometry(.0155, .0026, 4, 12), legMat); sc.rotation.x = Math.PI / 2; sc.position.y = -.05 - k * .022; lg.add(sc); }
+    const foot = new THREE.Group(); foot.position.y = FOOT; foot.scale.set(1.8, 1.6, 1.7); lg.add(foot);
     const toe = (a, len, back) => {
       const t = new THREE.Group(); t.rotation.y = back ? Math.PI : -a; foot.add(t);
-      for (let j = 0; j < 3; j++) { const seg = new THREE.Mesh(new THREE.CylinderGeometry(.0058 - j * .0011, .0068 - j * .0011, len / 3, 7), legMat); seg.rotation.x = Math.PI / 2; seg.position.set(0, -j * .002, -len / 3 * (j + .5)); t.add(seg); inkHull(seg, .005); const kn = new THREE.Mesh(new THREE.SphereGeometry(.0066 - j * .001, 8, 6), legMat); kn.position.set(0, -j * .002, -len / 3 * j); t.add(kn); inkHull(kn, .005); }
-      const cl = new THREE.Mesh(new THREE.ConeGeometry(.0042, .018, 6), clawMat); cl.rotation.x = -Math.PI / 2 - .5; cl.position.set(0, -.008, -len - .006); t.add(cl); inkHull(cl, .004);
+      for (let j = 0; j < 3; j++) { const seg = new THREE.Mesh(new THREE.CylinderGeometry(.0078 - j * .0013, .009 - j * .0013, len / 3, 8), legMat); seg.rotation.x = Math.PI / 2; seg.position.set(0, -j * .002, -len / 3 * (j + .5)); t.add(seg); inkHull(seg, .0032); const kn = new THREE.Mesh(new THREE.SphereGeometry(.0092 - j * .0013, 8, 6), legMat); kn.position.set(0, -j * .002, -len / 3 * j); t.add(kn); inkHull(kn, .0032); }
+      const cl = new THREE.Mesh(new THREE.ConeGeometry(.005, .02, 6), clawMat); cl.rotation.x = -Math.PI / 2 - .5; cl.position.set(0, -.008, -len - .006); t.add(cl); inkHull(cl, .002);
     };
     toe(-.42, .065); toe(0, .08); toe(.42, .065); toe(0, .04, true);
     if (s > 0) {
@@ -985,6 +986,8 @@ function makeBird() {
 const bird = makeBird();
 bird.root.traverse(o => { if (o.isMesh) o.layers.enable(1); });
 scene.add(bird.root);
+// soft dark patches where it stands: a wide one under the breast, a tight one under each foot
+{ const g = new THREE.Group(), geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), dark = tex(cv(128, 128, (c, w) => { const gr = c.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); for (const [t, a] of [[0, 1], [.3, .85], [.6, .4], [.85, .08], [1, 0]]) gr.addColorStop(t, `rgba(4,4,12,${a})`); c.fillStyle = gr; c.fillRect(0, 0, w, w); })); for (const [x, z, w, d, o] of [[0, .08, 1.15, .95, .85], [-.074, .01, .36, .4, .7], [.074, .01, .36, .4, .7]]) { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: dark, transparent: true, opacity: o, depthWrite: false, fog: false })); m.position.set(x, 0, z); m.scale.set(w, 1, d); m.userData.o = o; g.add(m); } bird.root.add(g); bird.contact = g; }
 sun.target = bird.root; rim.target = bird.root;
 sun.castShadow = true;
 sun.shadow.mapSize.set(Q.shadow, Q.shadow);
@@ -1055,7 +1058,9 @@ function poseBird(dt, t) {
   const spread = lerp(.088, .17, P.tail);
   B.tf.forEach((m, i) => { m.rotation.y = (i - 5.5) * spread; }); for (const o of B.tc) o.m.rotation.y = o.k * spread; B.spreadTail(spread);
   B.tail.rotation.x = -.4 + P.tailPitch + Math.sin(ps) * .06 * fl;
-  B.legs.forEach(l => { l.rotation.x = lerp(-1.4, 0, P.legs); });
+  // standing: the body may breathe, crouch or lean, but the feet stay put on the stone
+  const stand = P.legs * f; B.legs.forEach(l => { l.rotation.x = lerp(-1.4, 0, P.legs) - P.pitch * stand; l.position.y = lerp(-.125, (-.3095 - B.body.position.y) / (1 + breathe) + .1845, stand); });
+  if (B.contact) { const k = stand * clamp(1 - Math.abs(P.y) * 6, 0, 1); B.contact.visible = k > .01; B.contact.position.y = -.3165 - P.y; B.contact.rotation.x = -P.pitch; B.contact.scale.z = dawn.visible ? 1 : .6; for (const m of B.contact.children) m.material.opacity = m.userData.o * k; }
   B.head.rotation.set(P.headPitch, P.headYaw, 0, 'YXZ');
   const nk = B.neck;
   if (Math.abs(nk.yaw - P.headYaw) + Math.abs(nk.pitch - P.headPitch) > 1e-4) {
@@ -1222,7 +1227,7 @@ const wallMat = matte('#a8978a', tex(stoneCanvas(), true, [1, 1]));
   // the window's black frame and glazing bars
   { const pts = arch.getPoints(20).map(q => new THREE.Vector3(q.x, q.y, 0)), cp = new THREE.CurvePath(); for (let i = 1; i < pts.length; i++) if (pts[i].distanceTo(pts[i - 1]) > 1e-4) cp.add(new THREE.LineCurve3(pts[i - 1], pts[i])); const fr = new THREE.Mesh(new THREE.TubeGeometry(cp, 160, .05, 6), inkB); fr.position.copy(win.position); dawn.add(fr);
     const bar = (w, h, y) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, .05), inkB); b.position.set(1.7, -.3 + y, .98); dawn.add(b); }; bar(.05, 2, 1); bar(1.2, .05, .7); bar(1.2, .05, 1.4); }
-  const lamp = new THREE.PointLight(C('#ffb45a'), .6, 4, 2); lamp.position.set(1.7, .6, .6); dawn.add(lamp);
+  const lamp = new THREE.PointLight(C('#ffb45a'), .3, 4, 2); lamp.position.set(1.7, .6, .6); dawn.add(lamp);
   clouds(dawn, 110, m => { m.position.set(rr(-420, 420), rr(-34, -24), rr(-700, 80)); const s = rr(50, 130); m.scale.set(s, s * .45, 1); m.material.color = C('#4a5c94'); m.material.opacity = .8; });
   const peakInk = new THREE.MeshBasicMaterial({ color: C('#0b0a12'), side: THREE.BackSide, fog: false });
   const peakMat = std('#1c2448', 1, { flatShading: true });
@@ -2031,7 +2036,7 @@ inSpace('station', { title: 'The Last Outpost', build(g) {
 
 /* ============================== the fixed points of every journey, and the first two wonders ============================== */
 // the ledge is a clear moonlit night; the lit window behind the pigeon is the only warm thing in it
-ENV.ledge = env('night', { cl: .3, rays: .3, dust: '#a8bcff', dustA: .4, hz: .015, top: '#050a26', mid: '#1c3164', bot: '#0c1430', sunI: .5, fog: '#1b2a56', fogD: .0022, hs: '#8fa6e8', hg: '#262a4a', hi: .62, lc: '#b9ccff', li: 1.35, rc: '#ffb870', ri: .8, stars: 1, exp: 1.12, bloom: .8 });
+ENV.ledge = env('night', { cl: .3, rays: .3, dust: '#a8bcff', dustA: .4, hz: .015, top: '#050a26', mid: '#1c3164', bot: '#0c1430', sunI: .5, fog: '#1b2a56', fogD: .0022, hs: '#8fa6e8', hg: '#262a4a', hi: .5, lc: '#b9ccff', li: 1.75, rc: '#ffb870', ri: .45, stars: 1, exp: 1.12, bloom: .8 });
 { const m = new THREE.Mesh(new THREE.CircleGeometry(34, 48), new THREE.MeshBasicMaterial({ map: moonTex, color: new THREE.Color(1.15, 1.2, 1.3), fog: false })); m.position.set(-1, .085, .4).normalize().multiplyScalar(900); m.lookAt(0, 0, 0); dawn.add(m);
   const mi = new THREE.Mesh(new THREE.RingGeometry(32.6, 38, 64), new THREE.MeshBasicMaterial({ color: 0x000000, fog: false, transparent: true, depthWrite: false })); mi.position.copy(m.position).multiplyScalar(.995); mi.quaternion.copy(m.quaternion); mi.renderOrder = 6; dawn.add(mi);
   const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: C('#8fb0ff'), blending: THREE.AdditiveBlending, transparent: true, opacity: .45, depthWrite: false, fog: false })); gl.position.copy(m.position).multiplyScalar(1.01); gl.scale.setScalar(260); dawn.add(gl); }
@@ -2154,6 +2159,7 @@ function drawMap(lon0, y0, span) {
       let lo = 1e9, hi = -1e9; for (let i = 0; i < p.length; i += 2) { const x = p[i] - lon0 + off; if (x < lo) lo = x; if (x > hi) hi = x; } if (hi < -span / 2 - 5 || lo > span / 2 + 5) continue;
       for (let i = 0; i < p.length; i += 2) { const x = X(p[i] - lon0 + off), y = Y(miller(p[i + 1])), seam = v => Math.abs(Math.abs(v) % 360 - 180) < .6, edge = i && ((seam(p[i]) && seam(p[i - 2])) || p[i + 1] < -84); if (i) { fill.lineTo(x, y); edge ? line.moveTo(x, y) : line.lineTo(x, y); } else { fill.moveTo(x, y); line.moveTo(x, y); } } fill.closePath();
     }
+    { const y = Y(miller(-83)); if (y < N) fill.rect(0, y, N, N - y); }
     const u = N / 1000; for (const [w, a] of [[26, .07], [17, .1], [9, .16]]) { g.strokeStyle = `rgba(74,104,110,${a})`; g.lineWidth = w * u; g.stroke(line); }
     g.fillStyle = '#c69a56'; g.fill(fill); g.save(); g.clip(fill); for (let i = 0; i < 500; i++) { const x = R() * N, y = R() * N, r = N * (.01 + R() * .05), gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, R() < .5 ? 'rgba(96,84,34,.2)' : 'rgba(240,206,140,.22)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); } g.strokeStyle = 'rgba(80,46,16,.3)'; g.lineWidth = 9 * u; g.stroke(line); g.restore();
     g.strokeStyle = '#4a2a12'; g.lineWidth = 2.1 * u; g.stroke(line);
@@ -2170,30 +2176,32 @@ function buildMap(from, to, L, r) {
   const pl = new THREE.Mesh(new THREE.PlaneGeometry(MAPW, MAPW).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tex(drawMap(lon0, y0, span)), fog: false, color: new THREE.Color(.62, .6, .58) })); M.map.add(pl);
   const desk = new THREE.Mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: C('#1c0f08'), fog: false, depthWrite: false })); desk.position.y = -.3; desk.renderOrder = -5; pl.renderOrder = -4; M.map.add(desk);
   const zA = (hop ? bulge / 2 : dy / 2) * u, A0 = new THREE.Vector3(-dx / 2 * u, 0, zA), B0 = new THREE.Vector3(dx / 2 * u, 0, hop ? zA : -zA), len = A0.distanceTo(B0), pts = [];
-  if (hop) { for (let i = 0; i <= 80; i++) { const t = i / 80; pts.push(new THREE.Vector3(lerp(A0.x, B0.x, t), 0, zA - bulge * u * (Math.sin(t * Math.PI) + .16 * Math.sin(t * TAU * 2)))); } }
-  else { const E_ = to ? B0 : new THREE.Vector3(Math.cos(r() * TAU) * 24, 0, (r() < .5 ? -1 : 1) * 15), l2 = A0.distanceTo(E_), n = new THREE.Vector3(E_.z - A0.z, 0, A0.x - E_.x).normalize(); if (n.z > 0) n.negate(); const m = A0.clone().add(E_).multiplyScalar(.5).addScaledVector(n, l2 * .2); const q = new THREE.QuadraticBezierCurve3(A0, m, E_); pts.push(...q.getPoints(60)); }
+  if (hop) { for (let i = 0; i <= 80; i++) { const t = i / 80; pts.push(new THREE.Vector3(lerp(A0.x, B0.x, t), 0, zA - bulge * u * Math.sin(t * Math.PI))); } }
+  else { const E_ = to ? B0 : new THREE.Vector3(Math.cos(r() * TAU) * 24, 0, (r() < .5 ? -1 : 1) * 15), l2 = A0.distanceTo(E_), n = new THREE.Vector3(E_.z - A0.z, 0, A0.x - E_.x).normalize(); if (n.z > 0) n.negate(); const m = A0.clone().add(E_).multiplyScalar(.5).addScaledVector(n, l2 * .1); const q = new THREE.QuadraticBezierCurve3(A0, m, E_); pts.push(...q.getPoints(60)); }
   M.path = new THREE.CatmullRomCurve3(pts); M.len = M.path.getLength();
-  // three looks at the same map: each ends further along the route, framed on the ground covered so far
-  M.leg = to ? [0, .34, .67, .985] : [0, .3, .55, 1]; M.box = (to ? [.34, .67, 1] : [.3, .55, .6]).map(e => { const q = []; for (let i = 0; i <= 24; i++) q.push(M.path.getPointAt(e * i / 24)); return new THREE.Box3().setFromPoints(q); });
+  // three looks at the same map. each starts further along and closes in on what is left of the route, with the pin always in the picture
+  M.leg = [0, .34, .67, .985]; M.dir = B0.clone().sub(A0).setY(0).normalize(); M.left = [0, .34, .5, .67, .82].map(e => { const q = []; for (let i = 0; i <= 24; i++) q.push(M.path.getPointAt(lerp(e, 1, i / 24))); return q; });
   const nd = Math.max(6, Math.round(M.len / .85)); M.dash = new THREE.InstancedMesh(new THREE.BoxGeometry(.17, .03, .5), new THREE.MeshBasicMaterial({ color: C('#a01c14'), fog: false }), nd); M.nd = nd; M.dash.frustumCulled = false;
   for (let i = 0; i < nd; i++) { const t = (i + .5) / nd, p = M.path.getPointAt(t), tn = M.path.getTangentAt(t); dummy.position.set(p.x, .04, p.z); dummy.scale.set(1, 1, Math.min(1, M.len / nd / .85)); dummy.rotation.set(0, Math.atan2(tn.x, tn.z), 0); dummy.updateMatrix(); M.dash.setMatrixAt(i, dummy.matrix); } dummy.scale.set(1, 1, 1); dummy.rotation.set(0, 0, 0); M.map.add(M.dash);
+  M.ahead = new THREE.InstancedMesh(M.dash.geometry, new THREE.MeshBasicMaterial({ color: C('#7a4a2a'), fog: false, transparent: true, opacity: .38, depthWrite: false }), nd); M.ahead.instanceMatrix = M.dash.instanceMatrix; M.ahead.position.y = -.02; M.ahead.frustumCulled = false; M.map.add(M.ahead);
   const pin = c => model(part(G3.cone(10), '#c8a050', [0, .5, 0], [.09, 1, .09], [Math.PI, 0, 0]), part(G3.sph(16, 12), c, [0, 1.2, 0], .36));
   M.pins = []; const add = (p, c) => { const m = new THREE.Mesh(pin(c), vcSoft); m.position.copy(p); m.frustumCulled = false; M.map.add(m); M.pins.push({ m }); };
-  add(A0, '#c8202a'); if (to) add(B0, '#2468b8');
+  add(A0, '#c8202a'); add(B0, '#2468b8');
   M.shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: puffTex, color: 0x000000, transparent: true, opacity: .5, depthWrite: false, fog: false })); M.g.add(M.shadow);
 }
+const mfF = new THREE.Vector3(), mfN = new THREE.Vector3(0, 0, -1), mfA = {}, mfB = {};
 function mapFrame(leg, lt) {
     const M = mapSet, len = LIB[MAPS[leg]].len, G = M.leg; setEnv(ENV.mapRoom); moteU.flow.value.set(.4, .2, .5);
     // the bird never settles: it is still at full speed when the picture fades
-    const u = clamp(lt / len, 0, 1), s = lerp(G[leg], G[leg + 1], leg ? u : u * u * (1.7 - .7 * u)), k = sm(leg ? 0 : .5, len + .3, lt), P = M.path.getPointAt(s), tn = M.path.getTangentAt(clamp(s, .001, .999));
-    const th = Math.tan(camera.fov * Math.PI / 360), fit = b => Math.max(17, (b.max.x - b.min.x) / 2 / (th * camera.aspect * .56), (b.max.z - b.min.z) / 2 / (th * .42));
-    // a tall screen can't hold the whole world, so there the camera travels with the pigeon
-    const ride = M.hop && camera.aspect < .9, c1 = ride ? P : M.box[leg].getCenter(_v3), D = ride ? lerp([13, 36, 36][leg], [36, 36, 27][leg], k) : lerp(leg ? fit(M.box[leg - 1]) : 13, fit(M.box[leg]), k), size = clamp(D / 17, .9, 2.4);
+    const u = clamp(lt / len, 0, 1), s = lerp(G[leg], G[leg + 1], leg ? u : u * u * (1.7 - .7 * u)), k = leg ? sm(0, len + .3, lt) : sm(.25, 2.6, lt), P = M.path.getPointAt(s), tn = M.path.getTangentAt(clamp(s, .001, .999));
+    // wide screens keep north at the top. tall ones turn the map so the route climbs the screen, pin ahead
+    const tall = camera.aspect < .9, F = mfF.copy(tall ? M.dir : mfN), rx = -F.z, rz = F.x, th = Math.tan((camera.aspect < 1 ? lerp(1.55, 1, camera.aspect) : 1) * 20 * Math.PI / 180);
+    const frame = (q, o) => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const p of q) { const x = p.x * rx + p.z * rz, y = p.x * F.x + p.z * F.z; a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); } const x = (a + b) / 2, y = (c + d) / 2; o.x = x * rx + y * F.x; o.z = x * rz + y * F.z; o.D = Math.max(17, (b - a) / 2 / (th * camera.aspect * .6), (d - c) / 2 / (th * .5)); return o; };
+    const f0 = leg ? frame(M.left[leg * 2 - 1], mfA) : Object.assign(mfA, { x: P.x, z: P.z, D: 13 }), f1 = frame(M.left[leg * 2], mfB), D = lerp(f0.D, f1.D, k), size = clamp(D / 17, .9, 5);
     pose.size = size; pose.yaw = Math.atan2(-tn.x, -tn.z); pose.freq = 5; pose.amp = .9; pose.flapVol = .4; pose.y = .1 * Math.sin(lt * 2);
-    M.map.position.set(-P.x, -2.1 * size, -P.z); M.dash.count = Math.floor(s * M.nd); M.shadow.position.set(.5 * size, -2.1 * size + .06, .4 * size); M.shadow.scale.setScalar(size);
-    const c0x = leg && !ride ? (M.box[leg - 1].min.x + M.box[leg - 1].max.x) / 2 : P.x, c0z = leg && !ride ? (M.box[leg - 1].min.z + M.box[leg - 1].max.z) / 2 : P.z;
-    const fx = lerp(c0x, c1.x, k) - P.x, fz = lerp(c0z, c1.z, k) - P.z, fy = leg ? -2.1 * size : lerp(-.8, -2.1 * size, k);
-    look.set(fx, fy, fz); camera.position.set(fx, fy + D * .86, fz + D * .51); fovNow = 40;
+    M.map.position.set(-P.x, -1.3 * size, -P.z); M.dash.count = Math.floor(s * M.nd); M.shadow.position.set(.5 * size, -1.3 * size + .06, .4 * size); M.shadow.scale.setScalar(size);
+    const fx = lerp(f0.x, f1.x, k) - P.x, fz = lerp(f0.z, f1.z, k) - P.z, fy = leg ? -1.3 * size : lerp(-.8, -1.3 * size, k);
+    look.set(fx, fy, fz); camera.position.set(fx - F.x * D * .51, fy + D * .86, fz - F.z * D * .51); fovNow = 40;
     for (const p of M.pins) p.m.scale.setScalar(D / 17);
 }
 const MAPS = ['map', 'map2', 'map3'];
@@ -2241,7 +2249,9 @@ function setJourney(L, who) {
   const from = zoneOf(L.tz), to = who === 'sender' ? zoneOf(L.tzTo) : zoneOf(myZone), key = JSON.stringify([L, who]); if (key === journeyKey) return; journeyKey = key;
   const { seq, r } = planJourney(L), force = PARAMS.get('scenes'); if (force) seq.splice(1, seq.length - 2, ...force.split(',').filter(k => LIB[k] && !MAPS.includes(k)));
   if (from && (to || who === 'sender')) {
-    buildMap(from, to, L, rng(hash32(L.to + L.msg + L.from)));
+    const mr = rng(hash32(L.to + L.msg + L.from)); let dest = to;
+    if (!dest) { const far = ZONES.filter(q => { if (!q || Math.abs(q.lat) > 60) return false; const d = Math.hypot(wrapLon(q.lon - from.lon), q.lat - from.lat); return d > 35 && d < 130; }); dest = far[Math.floor(mr() * far.length)]; }
+    buildMap(from, dest, L, mr);
     // the middle look falls between two places, never straight after the climb into space
     let m = Math.floor(seq.length / 2); while (m > 2 && seq[m - 1] === 'rise') m--; seq.splice(seq.length - 1, 0, 'map3'); seq.splice(m, 0, 'map2'); seq.splice(1, 0, 'map');
   }
@@ -2638,11 +2648,19 @@ function drawSeal(ch) {
     S.bind = (wrap, hang, press, fall = 0) => {
       const ik = S.ik, R = S.Ro, w = S.W * .13, tw = S.W * .06, y = S.inner.position.y + S.p, z = S.inner.position.z + R; S.rib.visible = wrap > .001 || (hang > .01 && fall < 1); S.rib.position.set(0, y, z);
       const n = Math.round(48 * wrap) * 6; S.band.scale.set(w, R + ik * 1.3, R + ik * 1.3); S.bandInk.scale.set(w + ik * 2, R + ik * 1.1, R + ik * 1.1); S.bandOut.scale.set(w + ik * 2, R + ik * 2.3, R + ik * 2.3); for (const o of [S.band, S.bandInk, S.bandOut]) { o.visible = n > 0; o.geometry.setDrawRange(0, n); }
-      for (const o of S.tails) { const sx = o.userData.sx; o.visible = hang > .01 && fall < 1; o.scale.set(tw, Math.max(.001, S.W * .2 * hang * (sx > 0 ? 1 : .88)) * (1 - fall * .5), S.W * .1); o.position.set(sx * tw * .4 * (1 + fall * 4), -fall * fall * S.W * .55, R + ik * (sx > 0 ? 2.1 : 1.8)); o.rotation.z = sx * (.34 + fall * .9); }
+      for (const o of S.tails) { const sx = o.userData.sx; o.visible = hang > .01 && fall < 1; o.scale.set(tw, Math.max(.001, S.W * .2 * hang * (sx > 0 ? 1 : .88)) * (1 - fall * .5), S.W * .1); o.position.set(sx * tw * .4 * (1 + fall * 4), -fall * fall * S.W * 1.6, R + ik * (sx > 0 ? 2.1 : 1.8)); o.rotation.z = sx * (.34 + fall * .9); }
       const sr = S.W * .062; S.seal.visible = press > .01; S.seal.scale.setScalar(sr * lerp(1.9, 1, press)); S.seal.position.set(0, y, z + R + ik * 2.4 + sr * (.14 + (1 - press) * .8)); if (S === CS) S.sealInk.opacity = S.sealMat.opacity = clamp(press * 3, 0, 1);
     };
   }
 }
+// once the seal breaks, the ribbon peels off the roll into one loose length, hangs for a moment, and flutters down out of sight
+{ const NS = 26, strip = m => { const o = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, NS), m); o.frustumCulled = false; o.layers.enable(2); o.visible = false; FS.g.add(o); return o; }; FS.loose = [strip(FS.ribMat), strip(lfInk2)];
+  FS.peel = (u, ot) => {
+    const ik = FS.ik, R = FS.Rf, W = FS.W, ft = Math.max(0, ot - .95), on = u > .01 && ft < 1.3, L = TAU * R * u; for (const o of FS.loose) o.visible = on; if (!on) return;
+    const drop = W * 1.5 * ft * ft, air = clamp(ft * 2.5, 0, 1);
+    FS.loose.forEach((o, ink) => { const q = o.geometry.attributes.position, e = ink ? ik : 0; for (let r = 0; r <= NS; r++) { const v = r / NS, d = -e + v * (L + e * 2), sway = Math.sin(v * 5.5 - ot * 6.5), half = W * .065 * lerp(1, .8 + .2 * Math.cos(v * 6 - ot * 8), air) + e, x = W * (.018 * v + .05 * air) * sway + W * .1 * Math.sin(ft * 3) * air, z = R * 2 + ik * 3 + W * .03 * (1 + Math.cos(v * 5.5 - ot * 6.5)) * Math.min(1, v * 3 + air) - (ink ? ik * .6 : 0);
+      for (let k = 0; k < 2; k++) { const sx = k ? 1 : -1; q.setXYZ(r * 2 + k, x + sx * half, -R * .3 - d - drop + sx * half * .5 * air * Math.sin(ft * 4), z); } } q.needsUpdate = true; o.geometry.computeVertexNormals(); });
+  }; }
 // the words are part of the 3D paper while it unrolls. once it lies flat they are handed to a plain sheet of ink over the top,
 // drawn at the screen's own resolution and untouched by the film effects, so they read as sharp as print
 function letterLayout(L) {
@@ -2676,10 +2694,10 @@ function updReadScroll(dt) {
   if ($('letter').hidden) { FS.g.visible = false; return; }
   const r = document.querySelector('#scroll .paper').getBoundingClientRect(); if (r.width < 10) { FS.g.visible = false; return; }
   FS.place(r, .7); FS.g.visible = true;
-  const ot = FS.openAt < 0 ? 0 : T - FS.openAt, k = FS.openAt < 0 ? 0 : ease(clamp((ot - .3) / 1.9, 0, 1));
+  const ot = FS.openAt < 0 ? 0 : T - FS.openAt, k = FS.openAt < 0 ? 0 : ease(clamp((ot - 1.15) / 1.8, 0, 1));
   FS.roll(k); FS.inner.position.y = -(FS.H / 2) * (1 - k); if (k >= 1 && !FS.crisp) crispLetter();
   // the seal rides on the front of the roll, pulsing gently until it's broken
-  const sr = FS.W * .062, off = clamp(ot / .75, 0, 1); FS.bind(1 - clamp(ot / .3, 0, 1), 1, 1, off);
+  const sr = FS.W * .062, un = ease(clamp((ot - .25) / .75, 0, 1)); FS.bind(1 - un, 1, 1, clamp((ot - .1) / 1.05, 0, 1)); FS.peel(un, ot);
   if (FS.openAt < 0) { const pu = .5 + .5 * Math.sin(T * 3.7); FS.sealMat.color.setScalar(.78 + .22 * pu); FS.seal.scale.setScalar(sr * (1 + .05 * pu)); FS.seal.visible = true; }
   else { const c = clamp(ot / .7, 0, 1); for (const h of FS.halves) { const sx = h.userData.sx; h.position.set(sx * c * 1.6, -c * c * 3, c * 1.2); h.rotation.set(c * 2 * sx, 0, sx * c * 1.4); } FS.sealInk.opacity = FS.sealMat.opacity = 1 - c; FS.seal.visible = c < 1; }
 }
@@ -2721,7 +2739,8 @@ function tick(raw, at) {
   if (shake) camera.position.add(tmpV.set(Math.sin(T * 37) + Math.sin(T * 23), Math.sin(T * 31 + 1) + Math.sin(T * 19), 0).multiplyScalar(shake));
   camera.lookAt(look.x + bird.root.position.x * .3, look.y + bird.root.position.y, look.z);
   sky.position.copy(camera.position); stars.position.copy(camera.position); backdrop.position.copy(camera.position);
-  sun.position.copy(skyU.sunDir.value).multiplyScalar(8).add(bird.root.position);
+  // on the ledge the moonlight comes from higher up than the moon is drawn, so the shadow falls across the stone and then up the wall
+  if (dawn.visible) sun.position.set(.34, .46, -.95).normalize(); else sun.position.copy(skyU.sunDir.value); sun.position.multiplyScalar(8).add(bird.root.position);
   camera.getWorldDirection(tmpVg); rim.position.copy(bird.root.position).addScaledVector(tmpVg, 20).add(_fp.set(-skyU.sunDir.value.x * 6, 7, 0));
   skyU.stime.value = T; moteU.time.value = T; moteU.cam.value.copy(camera.position); moteU.px.value = renderer.getPixelRatio() * innerHeight / 900;
   if (grade) {
@@ -2782,9 +2801,9 @@ function showLetter() {
   prepareReadScroll(L);
 }
 $('seal').addEventListener('click', () => {
-  initAudio(); sfx.crack(); setTimeout(() => sfx.unroll(), 120); setTimeout(() => sfx.chime(), 900);
+  initAudio(); sfx.crack(); setTimeout(() => sfx.rustle(), 250); setTimeout(() => sfx.unroll(), 1050); setTimeout(() => sfx.chime(), 1800);
   $('scroll').classList.add('open'); $('sealHint').hidden = true; FS.openAt = T;
-  setTimeout(() => { $('lBtns').hidden = false; }, 2200);
+  setTimeout(() => { $('lBtns').hidden = false; }, 3050);
   music.ambient = true; if (A.ctx) music.ambNext = A.ctx.currentTime + 2.5;
 });
 $('skip').addEventListener('click', skip);
