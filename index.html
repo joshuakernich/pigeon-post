@@ -3031,14 +3031,17 @@ CITYENV[1].snow = true;
 // every other window on the front is the same window: same frame, sashes, sill and lintel, three to a floor and squarely one above another
 { const K = kit(.02), WH = '#c9b48c', ST = '#d8cfc0', X = [-4.55, 0, 4.55], Y = [3.54, .64, -2.26, -5.16, -8.06, -10.96, -13.5], L = [], lintel = kit(.03), door = kit(.03);
   for (const x of [-1, 1]) { K.box(WH, [x * 1.71, 0, 0], [.18, 1.92, .2]).box(WH, [x * .93, 0, 0], [.13, 1.92, .18]); }
-  K.box(WH, [0, .89, 0], [3.6, .15, .22]).box(WH, [0, -.93, 0], [3.6, .08, .22]).box(WH, [0, .06, .02], [1.76, .1, .08]).box(ST, [0, -1.02, .12], [4.2, .12, .5]);
+  for (const x of [-1, 1]) K.box(WH, [x * .82, -.4, .03], [.1, .8, .1]); // the bottom sash, shut
+  K.box(WH, [0, .89, 0], [3.6, .15, .22]).box(WH, [0, -.93, 0], [3.6, .08, .22]).box(WH, [0, .04, .03], [1.76, .13, .1]).box(WH, [0, -.8, .03], [1.76, .19, .1]).box(ST, [0, -1.02, .12], [4.2, .12, .5]);
   Y.forEach((y, r) => X.forEach((x, c) => { if (r === 1 && c === 1 || r === 6 && c === 1) return; L.push([x, y, (r * 5 + c * 7 + 3) % 8]); }));
   const put = (geo, mat, l) => { const im = new THREE.InstancedMesh(geo, mat, l.length); dummy.scale.set(1, 1, 1); dummy.rotation.set(0, 0, 0); l.forEach(([x, y, , z = -92.12], i) => { dummy.position.set(x, y, z); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); }); im.frustumCulled = false; im.receiveShadow = true; city.add(im); };
   for (const [q, m] of K.sets()) put(q, m.clone(), L);
   lintel.box(ST, [0, 1.09, .02], [4, .22, .22]); for (const [q, m] of lintel.sets()) put(q, m.clone(), L.concat([[0, .64, 0]]));
   // behind the glass: a lamp-lit room with the curtains drawn back, or a dark one with the sky in the panes
   const back = lit => new THREE.MeshBasicMaterial({ map: tex(cv(360, 192, (g, w, h) => { const q = g.createLinearGradient(0, 0, lit ? 0 : w, h); q.addColorStop(0, lit ? '#e09a4c' : '#2c3a62'); q.addColorStop(1, lit ? '#b8683a' : '#141b33'); g.fillStyle = q; g.fillRect(0, 0, w, h);
-    if (lit) { for (const e of [0, 1]) { g.save(); if (e) { g.translate(w, 0); g.scale(-1, 1); } g.fillStyle = '#8a2f28'; g.beginPath(); g.moveTo(0, 0); g.lineTo(78, 0); g.quadraticCurveTo(70, h * .55, 26, h * .66); g.quadraticCurveTo(44, h * .8, 46, h); g.lineTo(0, h); g.fill(); g.restore(); } }
+    if (lit) { for (const e of [0, 1]) { g.save(); if (e) { g.translate(w, 0); g.scale(-1, 1); } g.fillStyle = '#8a2f28'; g.beginPath(); g.moveTo(0, 0); g.lineTo(78, 0); g.quadraticCurveTo(70, h * .55, 26, h * .66); g.quadraticCurveTo(44, h * .8, 46, h); g.lineTo(0, h); g.fill(); g.restore(); }
+      // glass across every pane, catching the sky
+      for (const [x, y, a, b] of [[10, 10, 74, 172], [98, 10, 164, 80], [98, 98, 164, 74], [276, 10, 74, 172]]) { g.save(); g.beginPath(); g.rect(x, y, a, b); g.clip(); g.fillStyle = 'rgba(70,95,160,.2)'; g.fillRect(x, y, a, b); g.fillStyle = 'rgba(225,235,255,.3)'; for (const [o, t] of [[.12, .2], [.42, .07]]) { const u = x + a * o, v = a * t; g.beginPath(); g.moveTo(u, y + b); g.lineTo(u + v, y + b); g.lineTo(u + v + b * .6, y); g.lineTo(u + b * .6, y); g.fill(); } g.restore(); } }
     else { g.fillStyle = 'rgba(170,195,245,.10)'; for (const [a, b] of [[30, 40], [96, 12], [220, 34]]) { g.beginPath(); g.moveTo(a, h); g.lineTo(a + b, h); g.lineTo(a + b + 70, 0); g.lineTo(a + 70, 0); g.fill(); } } })), fog: true });
   const pg = new THREE.PlaneGeometry(3.6, 1.92); put(pg, back(1), L.filter(q => q[2] < 4).map(q => [q[0], q[1], 0, -92.17])); put(pg, back(0), L.filter(q => q[2] >= 4).map(q => [q[0], q[1], 0, -92.17]));
   // the front door, under the middle window, with a fanlight and a step
