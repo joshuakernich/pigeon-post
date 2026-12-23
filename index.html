@@ -386,8 +386,10 @@ const FxShader = { vertexShader: GradeShader.vertexShader,
 };
 if (THREE.EffectComposer && THREE.UnrealBloomPass && THREE.ShaderPass) {
   composer = new THREE.EffectComposer(renderer);
+  // a stencil comes with 24 bits of depth instead of 16. without it, far-off outlines fight the things they're drawn round
+  composer.renderTarget1.stencilBuffer = composer.renderTarget2.stencilBuffer = true;
   // on phones, where the scale is lower for the screen, the scene is drawn with smoothed edges; the passes after it don't need them
-  if (MOBILE && renderer.capabilities.isWebGL2 && THREE.WebGLMultisampleRenderTarget) { const a = composer.renderTarget2, m = new THREE.WebGLMultisampleRenderTarget(a.width, a.height, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: a.texture.format, type: a.texture.type }); m.samples = 4; m.texture.name = a.texture.name; a.dispose(); composer.renderTarget2 = composer.readBuffer = m; }
+  if (MOBILE && renderer.capabilities.isWebGL2 && THREE.WebGLMultisampleRenderTarget) { const a = composer.renderTarget2, m = new THREE.WebGLMultisampleRenderTarget(a.width, a.height, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: a.texture.format, type: a.texture.type }); m.samples = 4; m.stencilBuffer = true; m.texture.name = a.texture.name; a.dispose(); composer.renderTarget2 = composer.readBuffer = m; }
   composer.addPass(new THREE.RenderPass(scene, camera));
   bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), .8, .55, .85);
   composer.addPass(bloom);
