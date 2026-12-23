@@ -908,7 +908,7 @@ function makeBird() {
       const sc = new THREE.Group(); sc.position.set(.03, -.085, 0); lg.add(sc); B.scroll = sc;
       const paperTex = tex(cv(64, 64, (g, w) => { g.fillStyle = '#ead7a8'; g.fillRect(0, 0, w, w); for (let i = 0; i < 12; i++) { g.strokeStyle = 'rgba(120,80,30,.25)'; g.beginPath(); g.moveTo(0, i * 5.5 + R() * 2); g.lineTo(w, i * 5.5 + R() * 2); g.stroke(); } }));
       const paper = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .11, 20), new THREE.MeshStandardMaterial({ map: paperTex, roughness: .9 })); sc.add(paper); inkHull(paper, .006);
-      for (const y of [-.057, .057]) { const cap = new THREE.Mesh(new THREE.CylinderGeometry(.028, .028, .007, 20), std('#9a6a34', .45, { metalness: .3 })); cap.position.y = y; sc.add(cap); inkHull(cap, .005); }
+      for (const y of [-.057, .057]) { const cap = new THREE.Mesh(new THREE.CylinderGeometry(.028, .028, .007, 20), std('#9a6a34', .45, { metalness: .3 })); cap.position.y = y; sc.add(cap); inkHull(cap, .005); const kn = new THREE.Mesh(new THREE.SphereGeometry(.0145, 14, 10), std('#7a4520', .5)), ti = new THREE.Mesh(new THREE.SphereGeometry(.0065, 10, 8), std('#d9a648', .35, { metalness: .4 })), sy = Math.sign(y); kn.position.y = y + sy * .0165; ti.position.y = y + sy * .034; sc.add(kn, ti); inkHull(kn, .005); inkHull(ti, .004); }
       const rib = new THREE.Mesh(new THREE.CylinderGeometry(.0268, .0268, .017, 24), std('#8f1a26', .6)); sc.add(rib); inkHull(rib, .0045);
       const seal = new THREE.Mesh(new THREE.CylinderGeometry(.0135, .0145, .008, 20), std('#c0121a', .35)); seal.rotation.z = Math.PI / 2; seal.position.set(.034, 0, 0); sc.add(seal); inkHull(seal, .0065);
     }
@@ -1044,7 +1044,7 @@ function updateSheet(w, f) {
     g.attributes.position.needsUpdate = true; g.computeVertexNormals(); }
 }
 const SEG_FOLD = { sh: -1.5, el: 2.95, wr: -2.9 };
-const POSE0 = { fold: 0, flap: 1, freq: 5, amp: 1, dihedral: .1, legs: 0, tail: 0, tailPitch: 0, headYaw: 0, headPitch: 0, glow: 0, pitch: 0, roll: 0, yaw: 0, x: 0, y: 0, crouch: 0, fire: 0, flapVol: .5, size: 1 };
+const POSE0 = { fold: 0, flap: 1, freq: 5, amp: 1, dihedral: .1, legs: 0, tail: 0, tailPitch: 0, headYaw: 0, headPitch: 0, glow: 0, pitch: 0, roll: 0, yaw: 0, x: 0, y: 0, crouch: 0, fire: 0, flapVol: .5, size: 1, z: 0, swim: 0, su: 0 };
 const pose = Object.assign({}, POSE0);
 function poseBird(dt, t) {
   const P = pose, B = bird;
@@ -1052,7 +1052,7 @@ function poseBird(dt, t) {
   B.phase += dt * Math.max(1, P.freq * .33) * TAU * (P.flap > .02 ? 1 : 0);
   const ps = B.phase + .32 * Math.sin(B.phase);
   const s = Math.sin(ps), c = Math.cos(ps), f = P.fold, fl = P.flap * (1 - f);
-  if (B.prevC > 0 && c <= 0 && fl > .3) sfx.flap(P.flapVol * fl);
+  if (B.prevC > 0 && c <= 0 && fl > .3 && !P.swim) sfx.flap(P.flapVol * fl);
   B.prevC = c;
   const up = Math.max(0, c);
   const breathe = Math.sin(t * 2.4) * .006;
@@ -1063,6 +1063,9 @@ function poseBird(dt, t) {
     w.el.rotation.set(0, lerp(up * .62 * fl + .05, SEG_FOLD.el, f), lerp(.22 * Math.sin(ps - .7) * P.amp * fl, 0, f));
     w.wr.rotation.set(lerp(-c * .22 * fl, 0, f), lerp(-up * .85 * fl - .05, SEG_FOLD.wr, f), lerp(.36 * Math.sin(ps - 1.3) * P.amp * fl, 0, f));
   }
+  // swimming: reach forward with open wings, a long pull down and back, a glide with them trailing, then fold and slip them forward again
+  if (P.swim) { const u = P.su, k = P.swim, pull = sm(0, .42, u), rec = sm(.62, 1, u), a = pull * (1 - rec), bend = sm(.56, .74, u) * (1 - sm(.82, 1, u)), arc = Math.sin(clamp(u / .42, 0, 1) * Math.PI);
+    for (const w of [B.wr, B.wl]) { w.sh.rotation.set(lerp(w.sh.rotation.x, .5 * arc - .25 * bend, k), lerp(w.sh.rotation.y, lerp(.38, -.92, a), k), lerp(w.sh.rotation.z, lerp(.62, -.62, a) + .18 * bend, k)); w.el.rotation.set(0, lerp(w.el.rotation.y, .08 + 1.15 * bend, k), lerp(w.el.rotation.z, .3 * arc, k)); w.wr.rotation.set(.25 * arc * k, lerp(w.wr.rotation.y, -.1 - 1.25 * bend - .3 * a, k), lerp(w.wr.rotation.z, .42 * arc - .12 * a, k)); } }
   // feathers swing to lie parallel along the body when folded; primaries close a little on the upstroke
   const close = 1 - .22 * up * fl;
   for (const o of B.wf) o.m.rotation.y = lerp(o.prim ? o.a * close : o.a, o.fa, f);
@@ -1078,7 +1081,7 @@ function poseBird(dt, t) {
   for (const l of B.legs) { const u = l.userData, lag = clamp(tuck + (u.s > 0 ? .06 : -.06) * Math.sin(tuck * Math.PI), 0, 1);
     l.rotation.x = -.3 * push - 1.52 * lag - P.pitch * (1 - lag); l.rotation.z = -.1 * u.s * lag; l.position.y = lerp(-.125 + .042 * lag, (-.3095 - B.body.position.y) / (1 + breathe) + .1845, stand); l.position.z = .045 + .035 * lag;
     u.foot.rotation.x = -.35 * push - 1.5 * lag;
-    for (const q of u.toes) { q.js[0].rotation.y = q.back ? q.a : q.a * (1 - .8 * curl); q.js[0].rotation.x = (q.back ? -.5 : -.22) * curl + .3 * push; q.js[1].rotation.x = -.8 * curl; q.js[2].rotation.x = -.95 * curl; } }
+    for (const q of u.toes) { q.js[0].rotation.y = q.back ? q.a : q.a * (1 - .8 * curl); q.js[0].rotation.x = (q.back ? -.5 : -.22) * curl + .3 * push; q.js[1].rotation.x = -.8 * curl; q.js[2].rotation.x = -.95 * curl; } if (P.swim) l.rotation.x += P.swim * (.16 + .24 * Math.sin(t * 5.2 + u.s * 1.57)); }
   if (B.contact) { const k = stand * clamp(1 - Math.abs(P.y) * 6, 0, 1); B.contact.visible = k > .01; B.contact.position.y = -.3165 - P.y; B.contact.rotation.x = -P.pitch; B.contact.scale.z = dawn.visible ? 1 : .6; for (const m of B.contact.children) m.material.opacity = m.userData.o * k; }
   B.head.rotation.set(P.headPitch, P.headYaw, 0, 'YXZ');
   const nk = B.neck;
@@ -1094,7 +1097,7 @@ function poseBird(dt, t) {
     }
     nk.g.attributes.position.needsUpdate = true; nk.g.attributes.normal.needsUpdate = true;
   }
-  B.root.position.set(P.x, P.y, 0); B.root.scale.setScalar(P.size);
+  B.root.position.set(P.x, P.y, P.z); B.root.scale.setScalar(P.size);
   B.root.rotation.set(P.pitch, P.yaw, P.roll, 'YXZ');
   const g = P.glow;
   B.glow.intensity = g * 1; B.aura.material.opacity = g * .18;
@@ -1505,7 +1508,41 @@ FLARES.push(
 );
 
 /* ============================== chapter list ============================== */
-const look = new THREE.Vector3();
+const look = new THREE.Vector3(), ORIGIN = new THREE.Vector3();
+// ---- tricks. the pigeon's line through a place swings from side to side, climbs and dives; the place itself is moved the other way so the camera
+// comes along for the ride. how it banks, noses over and tucks its wings all follow from that line. on top go rolls and loops.
+// each move is [when, across, height] with 1 meaning as far as that place has room for; spins are [from, to, kind, direction or turns]
+const MOVES = [
+  { k: [[0, 0, .9], [.16, -.2, 1], [.36, -.6, -1], [.5, .4, -1], [.68, 1, .6], [.86, -.3, .2], [1, 0, 0]], s: [[.6, .76, 'roll', 1]] },
+  { k: [[0, -.7, .3], [.2, 1, -.4], [.4, -1, -.9], [.6, 1, -.7], [.8, -.7, .5], [1, 0, .1]], s: [[.78, .93, 'roll', -1]] },
+  { k: [[0, .2, .1], [.17, .7, -.9], [.34, .2, -.8], [.6, -.1, .1], [.8, -1, .3], [1, 0, 0]], s: [[.34, .6, 'loop', 1]] },
+  { k: [[0, 0, -.8], [.24, -.9, 1], [.42, .1, 1], [.6, 1, -1], [.8, -.5, -.8], [1, 0, .3]], s: [[.27, .43, 'roll', 1]] },
+  { k: [[0, -.2, 1], [.18, .1, 1], [.5, .3, -1], [.7, -.8, -.9], [.86, .4, .7], [1, 0, .4]], s: [[.2, .5, 'roll', 2]] }
+];
+// room to move: middle, width either side, up, down. measured from each place's own scenery
+const STUNTS = { nearmiss: { s: [[.4, .53, 'roll', -1], [.82, .96, 'roll', 1]] }, dunes: [0, 6, 3, 4.4], pyramids: [0, 6, 4, 4.8], canyon: [0, 2.6, 1.2, 2], peaks: [0, 4.5, 4, 1], autumn: [.8, 1, 1.4, 2.2], blossom: [0, 1.8, .8, 1.2], tulips: [0, 6, 4, 2.6], savanna: [2, 4, 3.5, 2.4], temple: [1.5, 3, 3, 4], volcano: [0, 5, 3, 2.6], village: [0, 2.6, 3, 2.6], express: [-2.6, 2.4, 2.5, 3.6],
+  crystal: [0, 1.7, 1, 2], ice: [2.6, 1.6, 3, .8], beacon: [-1, 2, 2, .7], lanterns: [1, 3, 2.5, .8], bridge: [0, 1.4, 1.2, 1.4], reef: [0, 1.6, 1, .6], balloons: [0, 3.2, 3, 4.5], isles: [0, 4.5, 4, 4.5], whales: [1.5, 2.6, 3, 2.6], aurora: [0, 5.5, 4, 5], stars: [0, 5, 4, 4],
+  sea: { s: [[.78, .92, 'roll', 1]] }, storm: { s: [[.46, .6, 'roll', 1], [.84, .96, 'roll', -1]] }, moon: { s: [[.3, .52, 'roll', 1], [.62, .9, 'loop', 1]] }, ringed: { s: [[.25, .6, 'loop', 1]] }, rocks: { s: [[.34, .5, 'roll', 1], [.7, .86, 'roll', -1]] }, warp: { s: [[.3, .85, 'roll', 3]] }, comet: { s: [[.22, .4, 'roll', 1], [.62, .88, 'loop', 1]] }, nebula: { s: [[.2, .45, 'roll', 2], [.6, .86, 'loop', 1]] }, icering: { s: [[.25, .42, 'roll', -1], [.68, .84, 'roll', 1]] }, station: { s: [[.3, .6, 'loop', 1]] } };
+const drift = { x: 0, y: 0 }; let tilt = 0, spun = '';
+function pathAt(K, u, i) { u = clamp(u, 0, 1); let a = 0; while (a < K.length - 2 && u > K[a + 1][0]) a++; const p0 = K[Math.max(0, a - 1)], p1 = K[a], p2 = K[a + 1], p3 = K[Math.min(K.length - 1, a + 2)], w = p2[0] - p1[0], t = (u - p1[0]) / w, m1 = a ? (p2[i] - p0[i]) / (p2[0] - p0[0]) * w : 0, m2 = a < K.length - 2 ? (p3[i] - p1[i]) / (p3[0] - p1[0]) * w : 0, t2 = t * t, t3 = t2 * t;
+  return clamp((2 * t3 - 3 * t2 + 1) * p1[i] + (t3 - 2 * t2 + t) * m1 + (3 * t2 - 2 * t3) * p2[i] + (t3 - t2) * m2, -1.05, 1.05); }
+function stunt(c, slot, lt) {
+  const R_ = STUNTS[c.id], g = sets[c.id]; tilt = 0; if (!R_) return; const len = c.len, M_ = R_.s ? R_ : MOVES[(hash32(c.id) + slot * 3) % MOVES.length];
+  if (!R_.s) { const X = t => R_[0] + pathAt(M_.k, t / len, 1) * R_[1], Y = t => { const y = pathAt(M_.k, t / len, 2); return y * (y > 0 ? R_[2] : R_[3]); }, h = .09, x = X(lt), y = Y(lt), xa = X(lt - h), xb = X(lt + h), vx = (xb - xa) / (2 * h), ax = (xb - 2 * x + xa) / (h * h), vy = (Y(lt + h) - Y(lt - h)) / (2 * h);
+    drift.x = x; drift.y = y; g.position.set(-x, -y, 0);
+    const bank = -Math.atan(ax / 13) * .95, dive = sm(2.2, 6, -vy), pull = sm(1.5, 5, vy);
+    pose.roll = pose.roll * .4 + bank; pose.pitch += Math.atan(vy / 9) * .95; pose.yaw -= Math.atan(vx / 20); pose.x += clamp(vx * .055, -.55, .55); pose.y += clamp(vy * .06, -.5, .5);
+    pose.fold = Math.max(pose.fold, .3 * dive); pose.flap = lerp(lerp(pose.flap, 0, dive), 1, pull); pose.freq += pull * 1.6; pose.tail = Math.max(pose.tail * (1 - dive), pull * .7); pose.headPitch -= pose.pitch * .25; tilt = bank * .2;
+    if (dive > .5) tips(.35); }
+  M_.s.forEach(([a, b, kind, n], i) => { const u = (lt / len - a) / (b - a), key = c.id + i; if (u <= 0 || u >= 1) { if (spun === key) spun = ''; return; } if (spun !== key) { spun = key; if (mode === 'play') sfx.whoosh(.55); }
+    const e = u * u * (3 - 2 * u), th = e * TAU * (kind === 'loop' ? 1 : n), on = Math.sin(u * Math.PI);
+    if (kind === 'loop') { const r = 1.05; pose.pitch += th; pose.y += r * (1 - Math.cos(th)); pose.z -= r * Math.sin(th); look.y -= r * (1 - Math.cos(th)) * .45; pose.flap = Math.max(pose.flap * (1 - on), .15); pose.freq = 4; pose.tail = .5 * on; }
+    else { pose.roll += th; pose.fold = Math.max(pose.fold, .2 * on); pose.flap *= 1 - .9 * on; pose.x += -Math.sin(th) * .24 * on * Math.sign(n); pose.y += (1 - Math.cos(th)) * .16 * on; }
+    tips(.8); });
+}
+// pale streaks off the wingtips when it's going hard
+function tips(k) { if (R() < k) for (const w of [bird.wr, bird.wl]) { w.tip.getWorldPosition(tmpV); emit(tmpV.x, tmpV.y, tmpV.z, 0, 0, rr(9, 14), rr(.3, .6), rr(.04, .09), TIPC, 0, .3); } }
+const TIPC = C('#dfe8ff');
 let fovNow = 40, shake = 0, shotKey = '';
 function runShots(lt, shots) {
   let s = shots[shots.length - 1];
@@ -1513,7 +1550,7 @@ function runShots(lt, shots) {
   const k = ease(clamp((lt - s[0]) / (s[1] - s[0]), 0, 1));
   camera.position.set(lerp(s[2][0], s[3][0], k), lerp(s[2][1], s[3][1], k), lerp(s[2][2], s[3][2], k));
   // pull back from the bird along the line of sight, so it sits smaller in a wider frame
-  const ck = (CUR && CUR.cam) || 1.5, bp = bird.root.position;
+  const ck = (CUR && CUR.cam) || 1.5, bp = CUR && STUNTS[CUR.id] ? ORIGIN : bird.root.position;
   camera.position.sub(bp).multiplyScalar(ck).add(bp);
   if (CUR && CUR.id === 'dawn') { camera.position.z = Math.min(camera.position.z, .9); if (camera.position.z > -.6 && camera.position.y < -.22) camera.position.y = -.22; }
   look.set(s[4][0], s[4][1], s[4][2]);
@@ -1848,23 +1885,84 @@ place('village', { title: 'The Winter Village', env: [v3env.moon, env('dawn', { 
   return { w, f: flurry(g, { n: 1500, colors: ['#ffffff', '#e8f0ff'], size: .15, sway: 1.2 }) };
 }, tick(lt, dt, b) { b.f.go(dt, 1.5, -3.6, 16); if (R() < .3) emit(rr(-14, 14), -4, rr(-50, -14), .3, 1.4, 18, 2.4, 3.4, C('#3a3a4a'), 0, .2); } });
 
-place('express', { title: 'The Night Express', env: [v3env.moon, v3env.dusk], tags: ['land', 'dark'], mus: 'storm', v: 40, shots: [[0, .36, [-2.6, 2.1, 6], [-2, 1.7, 4.6], [3, -2.2, -11], 52], [.36, .7, [-3.6, .7, 1.4], [-3.3, .8, -.8], [3.4, -2, -3.5], 48], [.7, 1, [-2.2, .9, -4.4], [-1.6, .8, -3.6], [2.6, -1.6, 3], 50]], build(g) {
-  const w = world(g), a = C('#223a2c'), b = C('#4a6a40');
-  const h = (x, z) => -7.4 + (sm(9, 24, Math.abs(x)) * pfbm(x, z, .035, 200) * 13) - sm(3, 8, Math.abs(x - 6)) * 1.2; terrain(w, { h, c: (o, x, y, z) => mixC(o, a, b, pfbm(x, z, .1, 200)) });
-  sow(w, [[model(part(G3.box(), '#4a3424'), ), vcMat]], 130, (o, i) => { o.position.set(6, -7.1, i * 200 / 130); o.scale.set(3.4, .2, .6); });
-  w.add(() => { const m = new THREE.Mesh(model(part(G3.box(), '#a8b0c0', [5.1, -6.9, 100], [.14, .2, 200]), part(G3.box(), '#a8b0c0', [6.9, -6.9, 100], [.14, .2, 200])), vcMat); return m; });
-  const tel = model(part(G3.cyl(.09, .12, 5), '#3a2a20', [0, 3, 0], [1, 6.4, 1]), part(G3.box(), '#3a2a20', [0, 5.6, 0], [1.9, .12, .12]), part(G3.box(), '#3a2a20', [0, 5, 0], [1.5, .12, .12]));
-  sow(w, [[tel, vcMat]], 10, (o, i) => { o.position.set(10.4, -7.6, i * 20); });
-  const pine = model(part(G3.cone(6), '#16302a', [0, .5, 0], [.36, 1, .36]), part(G3.cone(6), '#1e3c32', [0, .75, 0], [.26, .7, .26])); sow(w, [[pine, vcMat]], 240, o => { const x = side(13, 90), z = rr(0, 200); o.position.set(x, h(x, z) - .3, z); o.scale.setScalar(rr(3.5, 8)); });
-  // the train keeps pace beside the bird
-  const tr = new THREE.Group(), dk = '#22282e', rd = '#8a1c20'; tr.position.set(6, -6.7, -4); g.add(tr);
-  const loco = [part(G3.cyl(1, 1, 14), dk, [0, 1.9, -3], [.95, 5.4, .95], [Math.PI / 2, 0, 0]), part(G3.cyl(1, 1, 14), '#c8a040', [0, 1.9, -5.75], [.8, .16, .8], [Math.PI / 2, 0, 0]), part(G3.cyl(.36, .26, 10), dk, [0, 3.4, -4.6], [1, 1.2, 1]), part(G3.sph(), '#d8a840', [0, 2.8, -2.9], [.4, .5, .4]), part(G3.box(), rd, [0, 2.3, .6], [2.1, 2.5, 1.9]), part(G3.box(), dk, [0, 3.65, .6], [2.4, .2, 2.3]), part(G3.box(), rd, [0, .85, -2.4], [2, .45, 7.4]), part(G3.cone(4), rd, [0, .5, -6.2], [1.3, 1.2, .9], [-Math.PI / 2, Math.PI / 4, 0]), part(G3.cyl(1, 1, 12), '#fff0b0', [0, 2.75, -5.8], [.26, .2, .26], [Math.PI / 2, 0, 0], 5)];
-  for (let i = 0; i < 4; i++) for (const x of [-1, 1]) loco.push(part(G3.cyl(1, 1, 14), '#b02a2a', [x, .62, -4.8 + i * 1.5], [.6, .16, .6], [0, 0, Math.PI / 2]));
-  tr.add(new THREE.Mesh(model(...loco), vcMat)); const lp = [part(G3.box(), '#ffd070', [1.07, 2.6, .6], [.04, .8, 1], [0, 0, 0], 2.6), part(G3.box(), '#ffd070', [-1.07, 2.6, .6], [.04, .8, 1], [0, 0, 0], 2.6), part(G3.cyl(1, 1, 12), '#fff0b0', [0, 2.75, -5.92], [.24, .1, .24], [Math.PI / 2, 0, 0], 5)], car = [];
-  for (let c = 0; c < 8; c++) { const z = 6 + c * 8; car.push(part(G3.box(), c % 2 ? '#1c3a4a' : '#6a1a22', [0, 2, z], [2.1, 2.2, 7.2]), part(G3.box(), '#d8c8a0', [0, 3.2, z], [2.3, .24, 7.4]), part(G3.box(), dk, [0, .7, z], [1.7, .5, 6.6])); for (let i = 0; i < 5; i++) for (const x of [-1.07, 1.07]) lp.push(part(G3.box(), '#ffc868', [x, 2.3, z - 2.6 + i * 1.3], [.04, .9, .8], [0, 0, 0], 2.5)); }
-  tr.add(new THREE.Mesh(model(...car), vcMat), new THREE.Mesh(model(...lp), vcGlow));
-  return { w, tr, st: C('#565c70') };
-}, tick(lt, dt, b) { b.tr.position.z = lerp(-1, -9, sm(0, this.len, lt)); b.tr.position.y = -6.7 + Math.sin(T * 14) * .02; for (let i = 0; i < 2; i++) emit(6 + rr(-.2, .2), -2.6, b.tr.position.z - 4.6, rr(-.4, .4), rr(3, 5), rr(26, 34), rr(.8, 1.8), rr(2, 5), b.st, 0, .3); if (!b.wh || lt < .2) b.wh = 1; if (b.wh === 1 && lt > 1) { b.wh = 2; sfx.whistle(); } if (lt < .5) b.wh = 1; } });
+place('express', { title: 'The Night Express', env: [Object.assign({}, v3env.moon, { hi: (v3env.moon.hi || .7) * 1.4 }), v3env.dusk], tags: ['land', 'dark'], mus: 'storm', v: 40, shots: [[0, .34, [-1.8, 1.5, 4.5], [-1.4, 1.2, 3.5], [2.4, -1.8, -9], 52], [.34, .68, [-3, .9, 2], [-2.8, .9, -1], [2.4, -1.5, -2.4], 54], [.68, 1, [-2, .9, -3.7], [-1.4, .7, -2.9], [2.2, -1.4, 3], 54]], build(g) {
+  // for part of the way the valley falls away and the line strides over a river on a stone viaduct
+  const w = world(g), a = C('#223a2c'), b = C('#4a6a40'), gorge = z => { z = ((z % 200) + 200) % 200; return sm(46, 72, z) * (1 - sm(128, 154, z)); };
+  const h = (x, z) => -7.55 + (sm(9, 24, Math.abs(x)) * pfbm(x, z, .035, 200) * 13) - sm(3, 8, Math.abs(x - 6)) * 1.2 - 15 * gorge(z); terrain(w, { h, nz: 90, c: (o, x, y, z) => mixC(o, a, b, pfbm(x, z, .1, 200)) });
+  { const sh = new THREE.Shape(); sh.moveTo(-54, -16); sh.lineTo(54, -16); sh.lineTo(54, 0); sh.lineTo(-54, 0); sh.lineTo(-54, -16); for (let q = 0; q < 8; q++) { const x = -46.4 + q * 13.25, r = 4.9, H = new THREE.Path(); H.moveTo(x - r, -15.9); H.lineTo(x - r, -6.6); H.absarc(x, -6.6, r, Math.PI, 0, true); H.lineTo(x + r, -15.9); H.lineTo(x - r, -15.9); sh.holes.push(H); }
+    const V = new THREE.ExtrudeGeometry(sh, { depth: 4.2, bevelEnabled: false, curveSegments: 14 }).translate(0, 0, -2.1).rotateY(Math.PI / 2), K = kit(.07); K.L.push(part(V, '#8d8578', [6, -7.5, 100])); for (const x of [3.75, 8.25]) K.box('#a89d8b', [x, -7.15, 100], [.4, .75, 109]); for (let q = 0; q < 9; q++) K.box('#9b9080', [6, -8.35, 100 - 53 + q * 13.25], [4.8, .4, 2.2]);
+    const ring = []; for (let q = 0; q < 8; q++) for (const x of [3.86, 8.14]) ring.push(part(new THREE.TorusGeometry(4.95, .16, 5, 20, Math.PI), '#0b0a12', [x, -14.1, 100 + 46.4 - q * 13.25], 1, [0, Math.PI / 2, 0])); K.L.push(...ring);
+    for (const [q, m] of K.sets()) w.add(() => new THREE.Mesh(q, m)); w.add(() => new THREE.Mesh(model(part(G3.box(), '#4a78b8', [0, -21.6, 100], [360, .3, 26], [0, 0, 0], 1.1)), vcMat)); }
+  w.add(() => new THREE.Mesh(model(part(G3.box(), '#4a4648', [6, -7.35, 100], [3.9, .3, 200]), part(G3.box(), '#b8c2d4', [5.1, -6.9, 100], [.14, .2, 200]), part(G3.box(), '#b8c2d4', [6.9, -6.9, 100], [.14, .2, 200])), vcMat));
+  sow(w, [[model(part(G3.box(), '#5a4030')), vcMat]], 130, (o, i) => { o.position.set(6, -7.12, i * 200 / 130); o.scale.set(3.2, .2, .6); });
+  // telegraph poles, signals, and cottages with a light on
+  { const K = kit(.03); K.cyl('#4a3424', [0, 3, 0], .1, 6.4, [0, 0, 0], 6); K.box('#4a3424', [0, 5.6, 0], [1.9, .12, .12]).box('#4a3424', [0, 5, 0], [1.5, .12, .12]); sow(w, K.sets(), 10, (o, i) => { o.position.set(11, h(11, i * 20) - .2, i * 20); }); }
+  { const K = kit(.035); K.cyl('#d8d0c0', [0, 3, 0], .12, 6, [0, 0, 0], 8).box('#a83a34', [-.75, 5.6, 0], [1.5, .3, .08], [0, 0, -.35]).box('#22282e', [.05, 5.4, .1], [.34, .7, .26]).box('#22282e', [0, .2, 0], [.6, .5, .6]); const G_ = model(part(G3.sph(8, 6), '#7dffb0', [.05, 5.55, .27], .11, [0, 0, 0], 3)); sow(w, [...K.sets(), [G_, vcGlow]], 3, (o, i) => { o.position.set(2.6, -7.4, 14 + i * 14 + (i > 1 ? 140 : 0)); }); }
+  { const K = kit(.09); K.box('#cbb89a', [0, 1.3, 0], [4.2, 2.8, 3.2]).box('#7a3a30', [0, 3.15, .95], [4.7, .2, 2.5], [.72, 0, 0]).box('#7a3a30', [0, 3.15, -.95], [4.7, .2, 2.5], [-.72, 0, 0]).box('#8a7a68', [1.3, 4.1, -.4], [.6, 1.5, .6]).box('#4a3424', [0, .8, 1.62], [.8, 1.7, .08]); const G_ = model(...[-1, 1].flatMap(x => [1, -1].map(z => part(G3.box(), '#ffc868', [x * 1.35, 1.55, z * 1.63], [.75, .85, .06], [0, 0, 0], 2.2)))); sow(w, [...K.sets(), [G_, vcGlow]], 9, (o, i) => { let z = (i * 37 + 5) % 200; if (gorge(z) > .02) z = (z + 95) % 200; const x = (i % 2 ? -1 : 1) * (15 + (i * 7) % 17); o.position.set(x, h(x, z) - .1, z); o.rotation.y = i * 1.3; }); }
+  { const K = kit(.012); K.cone('#1c3a34', [0, .5, 0], [.36, 1, .36], [0, 0, 0], 7).cone('#28504a', [0, .78, 0], [.26, .7, .26], [0, 0, 0], 7); sow(w, K.sets(), 210, o => { const x = side(13, 90), z = rr(0, 200); o.position.set(x, h(x, z) - .3, z); o.scale.setScalar(rr(3.5, 8)); }); }
+  // the engine: teal boiler with brass bands, a red buffer beam, spinning spoked wheels and their rods. it keeps pace beside the bird
+  const tr = new THREE.Group(), dk = '#23272f', teal = '#24605a', br = '#d6a648', rd = '#a83a34', X9 = [Math.PI / 2, 0, 0], Z9 = [0, 0, Math.PI / 2], glow = [], wheels = []; tr.position.set(6, -6.7, -4); g.add(tr);
+  const add = (K, to = tr) => { for (const [q, m] of K.sets()) to.add(new THREE.Mesh(q, m)); };
+  { const K = kit(.045); K.cyl(teal, [0, 1.95, -2.6], .92, 5, X9, 20).cyl(dk, [0, 1.95, -5.6], .98, 1.2, X9, 20).cyl('#343a46', [0, 1.95, -6.24], .76, .14, X9, 18).box(br, [0, 1.95, -6.36], [1.1, .09, .06]).ball(br, [0, 1.95, -6.4], [.1, .1, .08]);
+    for (const z of [-4.9, -3.5, -2.1, -.75]) K.cyl(br, [0, 1.95, z], .955, .1, X9, 20);
+    K.cyl(dk, [0, 3.2, -5.6], .3, .9, [0, 0, 0], 12, 1.12).cyl(br, [0, 3.7, -5.6], .43, .14, [0, 0, 0], 14).ball(br, [0, 2.92, -3.9], [.42, .5, .46]).ball(teal, [0, 2.9, -2.3], [.46, .4, .56]).cyl(br, [.2, 3.0, -1.1], .07, .5, [0, 0, 0], 8).cyl(br, [-.2, 3.0, -1.1], .07, .5, [0, 0, 0], 8);
+    K.box(dk, [0, 1.1, -2.9], [2.55, .1, 6.9]).box(rd, [0, .98, -2.9], [2.5, .12, 6.8]).box(rd, [0, .72, -6.42], [2.5, .46, .2]); for (const x of [-1, 1]) K.cyl(dk, [x * .78, .74, -6.72], .1, .4, X9, 8).cyl('#5a6270', [x * .78, .74, -6.95], .24, .08, X9, 12).cyl(teal, [x * 1.16, .62, -5.2], .38, 1.25, X9, 12).cyl(br, [x * 1.16, .62, -5.86], .3, .08, X9, 12);
+    K.box(teal, [0, 1.6, .75], [2.35, 1.1, 2]).box(teal, [0, 2.95, -.12], [2.35, .5, .2]).box(dk, [0, 3.35, .8], [2.7, .14, 2.5]).box(dk, [0, 3.48, .8], [2, .14, 2.3]); for (const x of [-1.1, 1.1]) for (const z of [-.12, 1.62]) K.box(teal, [x, 2.65, z], [.14, 1.3, .2]); K.box(br, [0, 2.17, .75], [2.4, .08, 2.05]);
+    K.box(teal, [0, 1.65, 3.35], [2.35, 1.45, 2.7]).box(br, [0, 2.4, 3.35], [2.42, .08, 2.78]).box(dk, [0, .8, 3.35], [2.1, .3, 2.7]); for (let q = 0; q < 16; q++) K.ball('#17181f', [-.8 + (q % 4) * .53, 2.45 + (q * 7 % 5) * .06, 2.4 + Math.floor(q / 4) * .62], [.36, .3, .36], [q, q, 0], 6);
+    K.cyl(br, [0, 3.0, -6.1], .27, .3, X9, 14); add(K); glow.push(part(G3.cyl(1, 1, 14), '#fff0b0', [0, 3.0, -6.29], [.22, .05, .22], X9, 5), part(G3.box(), '#ff9a3c', [0, 2.6, .1], [1.9, .75, .05], [0, 0, 0], 2.4)); }
+  const wheelSet = r => { const K = kit(.035); K.L.push(part(new THREE.TorusGeometry(r * .86, r * .14, 6, 22), '#b8c2d4', [0, 0, 0], 1, [0, Math.PI / 2, 0])); K.I.push(part(new THREE.TorusGeometry(r * .86, r * .14 + .04, 6, 22), '#ffffff', [0, 0, 0], 1, [0, Math.PI / 2, 0])); K.cyl(rd, [0, 0, 0], r * .24, .2, Z9, 10); for (let q = 0; q < 5; q++) K.box(rd, [0, 0, 0], [.09, r * 1.6, r * .11], [q * Math.PI / 5, 0, 0]); return K.sets(); }, big = wheelSet(.74), small = wheelSet(.42);
+  const wheel = (set, r, x, z) => { const q = new THREE.Group(); set.forEach(([a_, m]) => q.add(new THREE.Mesh(a_, m))); q.position.set(x, r - .1, z); q.userData.r = r; tr.add(q); wheels.push(q); };
+  for (const x of [-1, 1]) { for (const z of [-3.7, -2.05, -.4]) wheel(big, .74, x * 1.02, z); wheel(small, .42, x * .98, -5.75); wheel(small, .42, x * .98, -4.75); for (const z of [2.5, 4.1]) wheel(small, .42, x * 1.0, z); }
+  const rods = [-1, 1].map(x => { const q = new THREE.Group(), K = kit(.03); K.box('#d5dbe6', [0, 0, 0], [.1, .14, 3.6]); for (const z of [-1.65, 0, 1.65]) K.cyl(br, [0, 0, z], .13, .16, Z9, 10); K.box('#d5dbe6', [0, .02, -2.6], [.08, .1, 2]); add(K, q); q.position.x = x * 1.2; tr.add(q); return q; });
+  // carriages: maroon below, cream above, someone at every other window
+  { const K = kit(.045), who = []; for (let c = 0; c < 7; c++) { const z = 8.9 + c * 8; K.box('#7c222a', [0, 1.42, z], [2.3, 1.05, 7.4]).box('#e2d2aa', [0, 2.42, z], [2.26, .98, 7.36]).box(br, [0, 1.96, z], [2.36, .07, 7.42]).box('#3a4152', [0, 2.99, z], [2.5, .16, 7.6]).box('#48506a', [0, 3.13, z], [1.9, .16, 7.4]).box('#525b78', [0, 3.25, z], [1.1, .12, 7.2]).box(dk, [0, .74, z], [1.8, .3, 6.8]).box(dk, [0, 1.7, z - 3.9], [1.3, 1.9, .7]);
+      for (const dz of [-2.7, -1.9, 1.9, 2.7]) for (const x of [-1, 1]) K.cyl('#5a6270', [x * .98, .32, z + dz], .4, .14, Z9, 14);
+      for (let q = 0; q < 6; q++) for (const x of [-1, 1]) { const wz = z - 2.95 + q * 1.18; K.box('#5a2a20', [x * 1.12, 2.44, wz], [.08, .8, .84]); glow.push(part(G3.box(), '#ffc868', [x * 1.18, 2.44, wz], [.04, .66, .7], [0, 0, 0], 2.1)); if ((q * 3 + c * 5 + (x > 0 ? 1 : 0)) % 5 < 2) who.push(part(G3.sph(8, 6), '#2a1a1c', [x * 1.2, 2.42, wz + .05], [.03, .15, .13]), part(G3.sph(8, 6), '#2a1a1c', [x * 1.2, 2.16, wz + .05], [.03, .16, .24])); } }
+    add(K); tr.add(new THREE.Mesh(model(...who), vcMat)); glow.push(part(G3.sph(8, 6), '#ff4030', [.8, 1.3, 8.9 + 6 * 8 + 3.8], .16, [0, 0, 0], 3)); }
+  tr.add(new THREE.Mesh(model(...glow), vcGlow));
+  // the headlamp's beam, and the firelight under the cab
+  { const beam = new THREE.Mesh(new THREE.CylinderGeometry(.2, 3.4, 20, 24, 1, true).translate(0, -10, 0).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ map: tex(cv(4, 64, (q, x, y) => { const G_ = q.createLinearGradient(0, 0, 0, 64); G_.addColorStop(0, '#ffe9b0'); G_.addColorStop(1, '#000'); q.fillStyle = G_; q.fillRect(0, 0, 4, 64); })), transparent: true, opacity: .2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); beam.rotation.y = Math.PI; beam.position.set(0, 3, -6.3); beam.rotation.x = .07; tr.add(beam);
+    const sp = (c, x, y, z, k, o) => { const q = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: C(c), blending: THREE.AdditiveBlending, transparent: true, opacity: o, depthWrite: false, fog: false })); q.position.set(x, y, z); q.scale.setScalar(k); tr.add(q); return q; }; sp('#ffe2a0', 0, 3, -6.6, 4.5, .8); this.fire = sp('#ff8a30', 0, 1.6, 1.9, 4, .5); }
+  return { w, tr, wheels, rods, st: C('#6a7088'), sm: C('#9aa0b8'), sp: C('#ffa040') };
+}, tick(lt, dt, b) { b.tr.position.z = lerp(3, -9, sm(0, this.len, lt)); b.tr.position.y = -6.7 + Math.sin(T * 14) * .02; const d = T * 24; for (const q of b.wheels) q.rotation.x = -d / q.userData.r * .74; b.rods.forEach((q, i) => { const a = -d + i * Math.PI / 2; q.position.y = .64 + Math.sin(a) * .34; q.position.z = -2.05 + Math.cos(a) * .34; }); this.fire.material.opacity = .4 + .18 * Math.sin(T * 17) * Math.sin(T * 7);
+  const cx = 6 - drift.x, cy = -2.75 - drift.y, cz = b.tr.position.z - 5.6, chuff = .6 + .4 * Math.sin(d * 2); for (let i = 0; i < 3; i++) emit(cx + rr(-.2, .2), cy, cz, rr(-.5, .5), rr(3.5, 6) * chuff, rr(24, 33), rr(.9, 2), rr(2, 5) * chuff, i ? b.st : b.sm, 0, .3); if (R() < .5) emit(cx, cy, cz, rr(-1.5, 1.5), rr(4, 8), rr(20, 30), rr(.4, 1), rr(.08, .18), b.sp, 6, .2); if (R() < .4) emit(cx + (R() < .5 ? -1.3 : 1.3), cy - 3.3, cz + .3, rr(-3, 3), .6, 26, .7, 1.6, b.sm, 0, .5);
+  if (!b.wh || lt < .5) b.wh = 1; if (b.wh === 1 && lt > 1) { b.wh = 2; sfx.whistle(); } } });
+
+// high in the clouds, something is droning closer. an old air-mail plane bursts out of the bank dead ahead; the pigeon rolls clear with a wing's width to spare
+place('nearmiss', { title: 'The Near Miss', len: 7.2, env: [v3env.noon, v3env.dusk, v3env.goldDay], tags: ['sky'], mus: 'fall', wind: .3, v: 34, cam: 1.5, shots: [[0, .53, [-1.5, 1.0, 5.2], [-.9, .75, 3.9], [.7, .5, -14], 54], [.53, .74, [-1.9, .1, -3.6], [-2.4, -.4, -4.6], [1.4, 1.5, 9], 60], [.74, 1, [2.8, .9, 3], [1.6, 1.1, 4.4], [0, .1, -6], 50]], build(g) {
+  const K = kit(.075), cream = '#ece2c8', slate = '#3a4a70', rd = '#a83a34', X9 = [Math.PI / 2, 0, 0], pl = new THREE.Group(), body = [[0, -12.6], [.3, -12.4], [.85, -10.4], [1.5, -7], [1.88, -3], [1.92, 2], [1.86, 5.6], [1.55, 7.4], [1, 8.5], [.45, 9], [0, 9.1]], lathe = (q, e) => new THREE.LatheGeometry(q.map(([r, y], i) => new THREE.Vector2(r + (e && r ? e : 0), y + (e ? (i ? (i === q.length - 1 ? e : 0) : -e) : 0))), 28);
+  K.L.push(part(lathe(body, 0), cream, [0, 0, 0], 1, X9), part(lathe([[1.6, 7.35], [1.05, 8.52], [.5, 9.04], [0, 9.16]], 0), rd, [0, 0, 0], 1.02, X9)); K.I.push(part(lathe(body, .08), '#ffffff', [0, 0, 0], 1, X9));
+  // wings and tail, cut from flat plans
+  const plan = (pts, th, e) => { const q = new THREE.Shape(), P = [...pts, ...pts.slice().reverse().filter(v => v[0]).map(v => [-v[0], v[1]])]; P.forEach(([x, z], i) => { const X = x + Math.sign(x) * e, Z = z + (z > pts[0][1] - (pts[0][1] - pts[pts.length - 1][1]) / 2 ? e : -e); i ? q.lineTo(X, Z) : q.moveTo(X, Z); }); return new THREE.ExtrudeGeometry(q, { depth: th + e * 2, bevelEnabled: false }).translate(0, 0, -th / 2 - e).rotateX(Math.PI / 2); };
+  const slabs = (pts, th, c, pos, rot = [0, 0, 0]) => { K.L.push(part(plan(pts, th, 0), c, pos, 1, rot)); K.I.push(part(plan(pts, th, .08), '#ffffff', pos, 1, rot)); };
+  slabs([[0, 3.3], [15, 1.2], [15.8, .3], [15, -.7], [0, -1.9]], .34, cream, [0, -.45, 0]); slabs([[0, -9], [5, -10.4], [5.3, -11], [5, -11.7], [0, -11.7]], .22, cream, [0, .5, 0]);
+  { const f = new THREE.Shape(); [[-7.8, 1.1], [-10.2, 4.7], [-11.6, 5], [-12.3, 4.6], [-12.2, .4]].forEach(([z, y], i) => i ? f.lineTo(z, y) : f.moveTo(z, y)); const G_ = e => new THREE.ExtrudeGeometry(f, { depth: .2 + e * 2, bevelEnabled: e > 0, bevelSize: e, bevelThickness: .001, bevelSegments: 1 }).translate(0, 0, -.1 - e).rotateY(-Math.PI / 2); K.L.push(part(G_(0), rd, [0, 0, 0])); K.I.push(part(G_(.08), '#ffffff', [0, 0, 0])); }
+  for (const x of [-1, 1]) { K.box(rd, [x * 14.6, -.44, .3], [1, .38, 2]).box(slate, [x * 1.88, -.1, -.4], [.12, .34, 11.5]); for (let i = 0; i < 9; i++) K.box('#27365c', [x * 1.8, .62, 4.6 - i * 1.15], [.16, .5, .6]); for (const [cx, a] of [[.42, .16], [1.05, .75]]) K.box('#27365c', [x * cx, 1.12 - (a > .3 ? .12 : 0), 7.35 - a * .55], [.62, .5, .12], [-.75, x * a, 0]); }
+  const props = [], blade = (() => { const q = kit(.05); for (let i = 0; i < 3; i++) q.box('#2a2c36', [Math.sin(i * TAU / 3) * .95, Math.cos(i * TAU / 3) * .95, 0], [.26, 1.9, .07], [0, .3, -i * TAU / 3]); q.cone(rd, [0, 0, .35], [.3, .7, .3], X9, 12); return q.sets(); })(), disc = new THREE.MeshBasicMaterial({ color: C('#dfe6f5'), transparent: true, opacity: .16, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  for (const x of [-9.2, -4.8, 4.8, 9.2]) { const z = Math.abs(x) > 6 ? 2.5 : 3.1; K.cyl(slate, [x, -.4, z], .82, 2.6, X9, 16).cyl(rd, [x, -.4, z + 1.35], .88, .34, X9, 16).cyl('#1c1e26', [x, -.4, z + 1.55], .7, .06, X9, 16); const q = new THREE.Group(); blade.forEach(([a, m]) => q.add(new THREE.Mesh(a, m))); q.add(new THREE.Mesh(new THREE.CircleGeometry(1.95, 28), disc)); q.position.set(x, -.4, z + 1.75); pl.add(q); props.push(q); }
+  for (const [q, m] of K.sets()) { const o = new THREE.Mesh(q, m); o.frustumCulled = false; pl.add(o); }
+  // AIR MAIL, writ large under the wings
+  { const t = tex(cv(512, 128, (q, W, H) => { q.fillStyle = '#a83a34'; q.font = '700 118px "Cormorant Garamond", serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('AIR MAIL', W / 2, H / 2 + 6); })); for (const x of [-7.4, 7.4]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 1.9), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); m.rotation.set(Math.PI / 2, 0, Math.PI); m.position.set(x, -.65, .1); pl.add(m); } }
+  const lamps = [-6.9, 6.9].map(x => { const q = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: C('#fff0c0'), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, depthTest: false, fog: false })); q.position.set(x, -.3, 2.8); q.renderOrder = 5; pl.add(q); return q; });
+  g.add(pl);
+  // a floor of cloud far below, stray ones to either side, and the bank it's hiding in
+  const pf = puffs(g, 150, '#ffffff', .85, { s: [26, 60], x: 190, y: [-46, -26], flat: .45 }), pf2 = puffs(g, 40, '#ffffff', .8, { s: [10, 26], x: 90, y: [-14, 22], clear: 17, flat: .5 });
+  const bank = new THREE.Group(), bk = clouds(bank, 110, (m, i) => { const a = R() * TAU, r = Math.sqrt(R()) * 34; m.position.set(Math.cos(a) * r * 1.35, Math.sin(a) * r * .75 + 1, rr(-16, 16)); const q = rr(13, 28); m.scale.set(q, q * .72, 1); m.material.opacity = .9; m.userData.p = m.position.clone(); m.userData.q = q; }); g.add(bank);
+  return { pl, props, lamps, pf, pf2, bank, bk, birds: flock(g, 7, { x: [-26, -14], y: [3, 9], z: [-60, -30], s: 1.1 }), c: new THREE.Color() };
+}, enter(b) { b.said = 0; }, tick(lt, dt, b) {
+  const HIT = 3.45, z = (lt - HIT) * 78, out = lt - 2.42, bz = -78 + 34 * out; b.pf.move(34 * dt); b.pf2.move(34 * dt); b.c.copy(this.env.fog).lerp(WHITE, .35).multiplyScalar(.88); b.pf.tint(b.c); b.pf2.tint(b.c); flyFlock(b.birds, lt, 6);
+  b.pl.visible = z < 170; b.pl.position.set(3.6 + sm(0, 90, z) * 6, 2.75 + sm(4, 120, z) * 20, z); b.pl.rotation.set(-.03 - sm(0, 80, z) * .2, 0, .1 * Math.sin(lt * 2) - .1 - sm(-60, 0, z) * .16); b.props.forEach((q, i) => { q.rotation.z = T * 41 + i; });
+  // its lamps glow through the cloud before it does; then it punches out and the hole tears open round it
+  b.lamps.forEach(q => { q.material.opacity = sm(.7, 2.3, lt) * (1 - sm(-30, -4, z)); q.scale.setScalar(5 + 9 * sm(1, 2.6, lt)); });
+  const op = sm(-.25, 1.1, out); b.bank.position.z = bz; b.bk.forEach((m, i) => { const p = m.userData.p, r = Math.hypot(p.x - 3, p.y - 3) + 1, k = op * 15 * Math.exp(-r / 15); m.position.set(p.x + (p.x - 3) / r * k, p.y + (p.y - 3) / r * k, p.z + op * 20 * Math.exp(-r / 9)); m.material.color.copy(b.c).multiplyScalar(i % 3 ? 1 : .86); const near_ = Math.abs(m.position.z + bz - camera.position.z); m.material.opacity = .9 * sm(2, 14, near_) * (1 - .55 * op * Math.exp(-r / 10)); });
+  if (out > -.1 && z < 20) for (let i = 0; i < 5; i++) emit(3.6 + rr(-13, 13), 2.4 + rr(-2, 2), z - 6, rr(-3, 3), rr(-2, 2), rr(20, 40), rr(.5, 1.2), rr(1.5, 4), b.c, 0, .4);
+  if (z > -20 && z < 90) for (const x of [-15.4, 15.4]) emit(b.pl.position.x + x, b.pl.position.y - .4, z - 1, 0, 0, 20, .7, .5, WHITE, 0, .3);
+  // a startled look, a brake of the wings, then down and away; tossed about in the wash, and on again
+  const see = sm(2.45, 2.75, lt) * (1 - sm(2.95, 3.1, lt)), dodge = sm(2.9, 3.35, lt) * (1 - sm(4.7, 6, lt)), wash = sm(3.4, 3.55, lt) * (1 - sm(3.8, 5.2, lt));
+  pose.pitch += see * .55 - dodge * .3 * (1 - wash); pose.tail = Math.max(pose.tail, see); pose.flap = lerp(pose.flap, 1, Math.max(see, wash)); pose.freq = 4.8 + 8 * see + 7 * wash; pose.amp = 1 + .2 * see; pose.x -= dodge * 1.5; pose.y -= dodge * 1.25 - Math.sin(lt * 13) * .16 * wash; pose.roll += Math.sin(lt * 11) * .55 * wash; pose.yaw += Math.sin(lt * 9) * .3 * wash;
+  if (wash > .3 && R() < .5) emit(pose.x + rr(-.4, .4), pose.y + rr(-.2, .3), rr(-.2, .5), rr(-2, 2), rr(-1, 2), rr(4, 12), rr(.8, 1.8), rr(.08, .16), WHITE, 1.5, .5);
+  shake = .11 * Math.exp(-Math.pow((lt - HIT - .05) / .32, 2)) + .02 * wash; if (!b.said) { b.said = 1; sfx.plane(HIT); } if (b.said === 1 && lt > 2.5) { b.said = 2; sfx.coo(1); }
+} });
 
 // a cluster of six-sided crystals with flat facets. the colour channel carries how far a point is from each side of its facet, and how high up it is
 function gemCluster(list, grow = 0) {
@@ -1993,6 +2091,29 @@ atSea('bridge', { title: 'The Great Bridge', env: [env('sea', { top: '#2f5c94', 
   return { w, road, puffs: puffs(g, 60, '#ffe4cc', .5, { x: 170, clear: 26, y: [-15, -6], s: [30, 80], flat: .22 }), birds: flock(g, 14, { x: [-30, 30], y: [2, 14], z: [-140, -30], s: 1.4 }) };
 }, tick(lt, dt, b) { b.road[0].move(dt * 17); b.road[1].move(dt * 68); flyFlock(b.birds, lt, 8); b.puffs.tint(tmpC.copy(this.env.fog).lerp(WHITE, .3)); } });
 
+// the water a swimmer leaves behind: a swirling sleeve off the body, a corkscrew off each wingtip, and strings of bubbles that wobble upwards.
+// where the bird has been is remembered, and carried away astern at the speed of the scene, so the wake bends through every turn and dive
+function wake(g, v) {
+  const M = 40, N = 14, LIFE = 1.5, hist = [], mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, blending: THREE.AdditiveBlending, uniforms: { time: moteU.time },
+    vertexShader: 'attribute vec2 k;attribute vec3 nn;varying vec2 vK;varying float vF,vD;void main(){vK=k;vec4 mv=modelViewMatrix*vec4(position,1.);vF=1.-abs(dot(normalize(normalMatrix*nn),normalize(-mv.xyz)));vD=-mv.z;gl_Position=projectionMatrix*mv;}',
+    fragmentShader: 'varying vec2 vK;varying float vF,vD;uniform float time;void main(){float a=vK.x,t=vK.y;float s=pow(.5+.5*sin(t*3.+a*30.-time*9.+sin(a*17.-time*4.)),3.)+.6*pow(.5+.5*sin(t*5.-a*44.+time*6.+sin(t*2.+a*9.)),5.);float b=.35+.65*smoothstep(-.3,.7,sin(a*13.-time*2.6+t)+.6*sin(a*31.+t*2.+time*3.));float f=(pow(vF,2.4)*.3+s*.24)*b;f*=smoothstep(0.,.05,a)*pow(1.-a,1.4)*smoothstep(.5,2.6,vD);gl_FragColor=vec4(vec3(.3,.85,1.)*f,1.);}' });
+  const src = [[.16, .66, 0], [.015, .11, .2], [.015, .11, -.2]].map(([r0, r1, sp]) => { const q = new THREE.BufferGeometry(), P = new Float32Array(M * (N + 1) * 3), NN = new Float32Array(P.length), K = new Float32Array(M * (N + 1) * 2), I = [];
+    for (let i = 0; i < M; i++) for (let j = 0; j <= N; j++) { const o = i * (N + 1) + j, t = j / N * TAU; K[o * 2] = i / (M - 1); K[o * 2 + 1] = t; NN[o * 3] = Math.cos(t); NN[o * 3 + 1] = Math.sin(t); if (i < M - 1 && j < N) I.push(o, o + 1, o + N + 1, o + 1, o + N + 2, o + N + 1); }
+    q.setAttribute('position', new THREE.BufferAttribute(P, 3).setUsage(THREE.DynamicDrawUsage)); q.setAttribute('nn', new THREE.BufferAttribute(NN, 3)); q.setAttribute('k', new THREE.BufferAttribute(K, 2)); q.setIndex(I); const m = new THREE.Mesh(q, mat); m.frustumCulled = false; g.add(m); return { P, q, r0, r1, sp }; });
+  const NB = 170, bp = new Float32Array(NB * 3), bs = new Float32Array(NB), bg = new THREE.BufferGeometry(), B_ = []; bg.setAttribute('position', new THREE.BufferAttribute(bp, 3).setUsage(THREE.DynamicDrawUsage)); bg.setAttribute('sz', new THREE.BufferAttribute(bs, 1).setUsage(THREE.DynamicDrawUsage)); for (let i = 0; i < NB; i++) B_.push({ t: 9, l: 1 });
+  const bm = new THREE.Points(bg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { pr: pts.material.uniforms.pr }, vertexShader: 'attribute float sz;uniform float pr;varying float vD;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vD=-mv.z;gl_PointSize=sz*pr*(300./max(-mv.z,.6));gl_Position=projectionMatrix*mv;}',
+    fragmentShader: 'varying float vD;void main(){vec2 p=gl_PointCoord-.5;float d=length(p)*2.;if(d>1.)discard;float r=smoothstep(.55,.88,d)*smoothstep(1.,.9,d)*.75+.1,h=smoothstep(.24,.06,length(p-vec2(-.17,-.19)));gl_FragColor=vec4(vec3(.75,1.,1.)*(r+h)*smoothstep(.4,1.4,vD),1.);}' })); bm.frustumCulled = false; g.add(bm);
+  let bi = 0, due = 0, lastT = 9; const a = new THREE.Vector3(), tmp = [0, 0, 0];
+  const at = (k, age) => { let i = 0; while (i < hist.length - 2 && hist[i + 1].age < age) i++; const p = hist[i], q = hist[Math.min(i + 1, hist.length - 1)], w = q.age > p.age ? clamp((age - p.age) / (q.age - p.age), 0, 1) : 0; for (let c = 0; c < 3; c++) tmp[c] = lerp(p.p[k][c], q.p[k][c], w); return tmp; };
+  return { go(lt, dt) {
+    if (lt < lastT) { hist.length = 0; for (const b of B_) b.t = 9; } lastT = lt; for (const h of hist) h.age += dt;
+    const here = [bird.root, bird.wr.tip, bird.wl.tip].map((o, i) => { o.getWorldPosition(a); return [a.x + drift.x, a.y + drift.y, a.z + (i ? .1 : .35)]; }); hist.unshift({ age: 0, p: here }); while (hist.length > 2 && hist[hist.length - 2].age > LIFE) hist.pop();
+    const old = hist[hist.length - 1].age;
+    src.forEach((S_, k) => { for (let i = 0; i < M; i++) { const u = i / (M - 1), age = Math.min(old, u * LIFE), p = at(k, age), r = lerp(S_.r0, S_.r1, Math.sqrt(u)) * (1 + .12 * Math.sin(u * 26 - T * 7 + k)), sw = S_.sp * Math.min(1, u * 5), cx = p[0] + Math.cos(u * 30 - T * 5) * sw, cy = p[1] + Math.sin(u * 30 - T * 5) * sw + (k ? 0 : .25 * u), z = p[2] + age * v; for (let j = 0; j <= N; j++) { const o = (i * (N + 1) + j) * 3, t = j / N * TAU; S_.P[o] = cx + Math.cos(t) * r; S_.P[o + 1] = cy + Math.sin(t) * r; S_.P[o + 2] = z; } } S_.q.attributes.position.needsUpdate = true; });
+    for (due += dt * 105; due > 1; due--) { const b = B_[bi = (bi + 1) % NB], p = here[R() < .3 ? 0 : R() < .5 ? 1 : 2], s_ = R(); Object.assign(b, { t: 0, l: rr(.8, 1.6), x: p[0] + rr(-.1, .1), y: p[1] + rr(-.1, .1), z: p[2] + rr(0, .4), vx: rr(-.5, .5), up: rr(.7, 2.2), s: .07 + s_ * s_ * s_ * .3, ph: R() * 6 }); }
+    B_.forEach((b, i) => { b.t += dt; const on = b.t < b.l, e = b.t; bs[i] = on ? b.s * Math.min(1, e * 9) * Math.min(1, (b.l - e) * 5) : 0; if (!on) { bp[i * 3 + 1] = -999; return; } bp[i * 3] = b.x + b.vx * e + Math.sin(e * 9 + b.ph) * .07; bp[i * 3 + 1] = b.y + b.up * e * e * .8; bp[i * 3 + 2] = b.z + e * v * .82; }); bg.attributes.position.needsUpdate = bg.attributes.sz.needsUpdate = true;
+  } };
+}
 place('reef', { title: 'Beneath the Waves', env: env('day', { top: '#3fc0d0', mid: '#0f7a9a', bot: '#04283e', fog: '#0c5f7c', fogD: .0115, sunCol: '#b0fff0', sunI: 1, sunSize: 60, cl: 0, rays: 1.4, dust: '#c0fff4', dustA: .8, hs: '#a0f4f0', hg: '#1a5060', hi: .6, lc: '#c0fff0', li: .85, rc: '#60e0ff', ri: 1.2, bloom: .8, sd: [.1, .8, -.8] }), tags: ['water', 'under'], mus: 'space', wind: 0, v: 19, fly: { freq: 3.6, vol: .15 }, build(g) {
   const w = world(g, 170), a = C('#1f6a70'), b = C('#a89a6a');
   const h = (x, z) => -9 + pfbm(x, z, .04, 170) * 5 + sm(16, 70, Math.abs(x)) * 14; terrain(w, { h, c: (o, x, y, z) => mixC(o, b, a, sm(-7, 2, y) + pn(x, z, .2, 170) * .4) });
@@ -2002,9 +2123,10 @@ place('reef', { title: 'Beneath the Waves', env: env('day', { top: '#3fc0d0', mi
   const kp = model(...[0, 1, 2, 3, 4, 5].map(i => part(G3.box(), i % 2 ? '#3f9a4a' : '#2c7a3c', [Math.sin(i * 1.1) * .22, i * .95 + .5, 0], [.34, 1.05, .06], [0, i * .5, Math.cos(i * 1.1) * .25]))); sow(w, [[kp, vcMat]], 110, o => { const x = side(5, 40), z = rr(0, 170); o.position.set(x, h(x, z) - .2, z); o.scale.set(1.2, rr(1, 2.4), 1.2); o.rotation.y = R() * 6; });
   const fish = model(part(G3.sph(8, 6), '#ffffff', [0, 0, 0], [.13, .26, .5]), part(G3.cone(3), '#e0e0e0', [0, 0, .6], [.05, .4, .3], [-Math.PI / 2, 0, 0])), N = 150, im = new THREE.InstancedMesh(fish, instMat(vcMat), N), fp = []; const fc = ['#ff8a20', '#ffd840', '#40b0ff', '#ff5a6a'].map(C);
   for (let i = 0; i < N; i++) { const q = i % 5; fp.push({ c: q, x: [-7, 8, -14, 13, 3][q] + rr(-3, 3), y: [1, 3, -2, 0, 6][q] + rr(-1.6, 1.6), z: [-14, -24, -34, -9, -44][q] + rr(-4, 4), ph: R() * 6 }); im.setColorAt(i, fc[q % 4]); } im.frustumCulled = false; g.add(im);
-  const bub = new THREE.Mesh(new THREE.SphereGeometry(2.1, 40, 28), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, blending: THREE.AdditiveBlending, uniforms: { time: moteU.time }, vertexShader: 'varying vec3 vN,vV;uniform float time;void main(){vec3 p=position*(1.+.02*sin(time*3.+position.y*3.)+.015*sin(time*4.1+position.x*4.));vec4 mv=modelViewMatrix*vec4(p,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}', fragmentShader: 'varying vec3 vN,vV;void main(){float f=pow(1.-abs(dot(normalize(vN),vV)),3.);vec3 c=.6+.4*cos(6.28*(f*1.2+vec3(0.,.33,.6)));float s=pow(max(dot(reflect(-vV,normalize(vN)),normalize(vec3(.4,.8,.5))),0.),40.);gl_FragColor=vec4(c*f*.7+s*.5,1.);}' })); g.add(bub);
-  return { w, im, fp, bub, f: flurry(g, { n: 380, colors: ['#d8fff8'], size: .2, ring: 1, sway: .7 }) };
-}, tick(lt, dt, b) { b.f.go(dt, 0, 4, 14); b.bub.position.set(pose.x, 0, 0); b.fp.forEach((f, i) => { dummy.position.set(f.x + Math.sin(T * .9 + f.c) * 2, f.y + Math.sin(T * 1.3 + f.ph) * .4, f.z + Math.sin(T * .5 + f.c * 2) * 5 + lt * 1.5); dummy.rotation.set(0, Math.sin(T * .9 + f.c + 1.6) * .4 + Math.sin(T * 9 + f.ph) * .12, 0); dummy.scale.setScalar(1.3); dummy.updateMatrix(); b.im.setMatrixAt(i, dummy.matrix); }); b.im.instanceMatrix.needsUpdate = true; dummy.rotation.set(0, 0, 0); } });
+  const wk = wake(g, 19);
+  return { w, im, fp, wk, f: flurry(g, { n: 380, colors: ['#d8fff8'], size: .2, ring: 1, sway: .7 }) };
+}, tick(lt, dt, b) { b.f.go(dt, 0, 4, 14); { const u = (lt * .47 + .1) % 1, go = sm(.05, .42, u) * (1 - sm(.5, 1.0, u)); pose.swim = 1; pose.su = u; pose.flap = 0; pose.z = .22 - .5 * go; pose.pitch += .16 * Math.sin(u * TAU + .6); pose.y += .13 * Math.sin(u * TAU - .4); pose.tail = .25 + .5 * go; pose.headPitch = -.1 * Math.sin(u * TAU); b.w.move(dt * 13 * (go - .4)); }
+  b.wk.go(lt, dt); b.fp.forEach((f, i) => { dummy.position.set(f.x + Math.sin(T * .9 + f.c) * 2, f.y + Math.sin(T * 1.3 + f.ph) * .4, f.z + Math.sin(T * .5 + f.c * 2) * 5 + lt * 1.5); dummy.rotation.set(0, Math.sin(T * .9 + f.c + 1.6) * .4 + Math.sin(T * 9 + f.ph) * .12, 0); dummy.scale.setScalar(1.3); dummy.updateMatrix(); b.im.setMatrixAt(i, dummy.matrix); }); b.im.instanceMatrix.needsUpdate = true; dummy.rotation.set(0, 0, 0); } });
 
 /* ============================== scene library: sky ============================== */
 // a hot-air balloon: twelve swelling gores sewn together, any pattern, a basket on ropes and a burner going
@@ -2218,16 +2340,17 @@ ENV.ledge = env('night', { cl: .3, rays: .3, dust: '#a8bcff', dustA: .4, hz: .01
   const mi = new THREE.Mesh(new THREE.RingGeometry(32.6, 38, 64), new THREE.MeshBasicMaterial({ color: 0x000000, fog: false, transparent: true, depthWrite: false })); mi.position.copy(m.position).multiplyScalar(.995); mi.quaternion.copy(m.quaternion); mi.renderOrder = 6; dawn.add(mi);
   const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: C('#8fb0ff'), blending: THREE.AdditiveBlending, transparent: true, opacity: .45, depthWrite: false, fog: false })); gl.position.copy(m.position).multiplyScalar(1.01); gl.scale.setScalar(260); dawn.add(gl); }
 // the building in detail: carved slabs on corbels, dressed stone at the window and corners, ivy, a lantern, a pot of flowers
-{ const lit = [], ink = [], glow = [], IK = .026, sh = (c, k) => '#' + C(c).multiplyScalar(k).getHexString();
-  const blk = (w, h, d, p, c, r = [0, 0, 0], b = .035) => { const s_ = new THREE.Shape(), x = w / 2 - b, y = h / 2 - b; s_.moveTo(-x, -y); s_.lineTo(x, -y); s_.lineTo(x, y); s_.lineTo(-x, y); s_.lineTo(-x, -y); const q = new THREE.ExtrudeGeometry(s_, { depth: d - b * 2, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 1, curveSegments: 1 }); q.translate(0, 0, -(d - b * 2) / 2); lit.push(part(q, c, p, 1, r)); ink.push(part(G3.box(), '#ffffff', p, [w + IK * 2, h + IK * 2, d + IK * 2], r)); };
+{ const lit = [], ink = [], glow = [], sh = (c, k) => '#' + C(c).multiplyScalar(k).getHexString();
+  const blk = (w, h, d, p, c, r = [0, 0, 0], b = .035, IK = .026) => { const s_ = new THREE.Shape(), x = w / 2 - b, y = h / 2 - b; s_.moveTo(-x, -y); s_.lineTo(x, -y); s_.lineTo(x, y); s_.lineTo(-x, y); s_.lineTo(-x, -y); const q = new THREE.ExtrudeGeometry(s_, { depth: d - b * 2, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 1, curveSegments: 1 }); q.translate(0, 0, -(d - b * 2) / 2); lit.push(part(q, c, p, 1, r)); ink.push(part(G3.box(), '#ffffff', p, [w + IK * 2, h + IK * 2, d + IK * 2], r)); };
   const st = ['#cdb9a2', '#bdaa94', '#d8c4aa', '#b09e8c'], pick = i => sh(st[i % 4], .78 + R() * .16);
   // top slabs, all level with the pigeon's feet
   { let x = -3.62, i = 0; for (const w of [1.18, 1.42, 1.05, 1.36, 1.2, 1.03]) { blk(w - .045, .22, 1.7, [x + w / 2, -.43, .15], pick(i++), [0, 0, 0], .045); x += w; } }
-  lit.push(part(G3.box(), '#0b0a12', [0, -.6, .25], [7, .46, 1.5]));
-  for (let i = 0; i < 7; i++) blk(.99, .17, 1.4, [-3 + i, -.66, .2], pick(i + 1));
-  for (let i = 0; i < 22; i++) blk(.17, .17, .3, [-3.3 + i * .314, -.86, -.27], pick(i + 2), [0, 0, 0], .02);
-  lit.push(part(G3.box(), sh('#6d6258', .8), [0, -.86, .3], [6.8, .2, .9]));
-  for (let i = 0; i < 5; i++) { const x = -3 + i * 1.5; blk(.42, .3, 1, [x, -1.13, .16], pick(i)); blk(.36, .3, .72, [x, -1.45, .3], pick(i + 1)); blk(.3, .28, .42, [x, -1.76, .45], pick(i + 2)); }
+  // under them, course sits tight on course: a string course, a plain band set back a little, a thin bed, then brackets
+  lit.push(part(G3.box(), sh('#8a7c6e', .8), [0, -.62, .3], [6.96, .42, 1.3]), part(G3.box(), sh('#a39482', .8), [0, -.845, .3], [6.9, .22, 1.26]));
+  for (let i = 0; i < 7; i++) blk(.985, .19, 1.46, [-3 + i, -.642, .14], pick(i + 1), [0, 0, 0], .03, .011);
+  for (let i = 0; i < 6; i++) blk(1.135, .185, 1.3, [-2.875 + i * 1.15, -.842, .26], pick(i + 2), [0, 0, 0], .03, .011);
+  for (let i = 0; i < 6; i++) blk(1.185, .085, 1.42, [-3 + i * 1.2, -.985, .22], pick(i + 3), [0, 0, 0], .02, .011);
+  for (let i = 0; i < 5; i++) { const x = -3 + i * 1.5; blk(.42, .3, 1, [x, -1.185, .16], pick(i)); blk(.36, .3, .72, [x, -1.505, .3], pick(i + 1)); blk(.3, .28, .42, [x, -1.815, .45], pick(i + 2)); }
   // dressed corners, above and all the way down
   for (const x of [-1, 1]) { for (let i = 0; i < 17; i++) { const w = i % 2 ? .62 : .4; blk(w, .32, .16, [x * (3.53 - w / 2), -.14 + i * .35, .97], pick(i)); } for (let i = 0; i < 60; i++) { const w = i % 2 ? .8 : .5; blk(w, .5, .2, [x * (3.36 - w / 2), -2.3 - i * .54, .57], pick(i)); } }
   // the arched window: jambs, a ring of wedges and a keystone
@@ -2371,13 +2494,13 @@ function coastline() { if (coast) return coast; return coast = LAND.split('.').m
 const miller = la => 1.25 * Math.log(Math.tan(Math.PI / 4 + .4 * clamp(la, -88, 88) * Math.PI / 180)) * 180 / Math.PI;
 const wrapLon = d => ((d + 540) % 360 + 360) % 360 - 180;
 const MAPW = 66;
-function drawMap(lon0, y0, span) {
-  const N = MOBILE ? 1280 : 2048, k = N / span, X = lo => N / 2 + lo * k, Y = m => N / 2 - (m - y0) * k;
-  return cv(N, N, g => {
-    g.fillStyle = '#e6cf9c'; g.fillRect(0, 0, N, N); g.lineJoin = 'round';
-    for (let i = 0; i < 260; i++) { const x = R() * N, y = R() * N, r = N * (.02 + R() * .1), gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, R() < .5 ? 'rgba(120,76,30,.07)' : 'rgba(255,244,214,.1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+function drawMap(lon0, y0, span, tall) {
+  const N = MOBILE ? 1280 : 2048, H = Math.round(N * tall), k = N / span, X = lo => N / 2 + lo * k, Y = m => H / 2 - (m - y0) * k;
+  return cv(N, H, g => {
+    g.fillStyle = '#e6cf9c'; g.fillRect(0, 0, N, H); g.lineJoin = 'round';
+    for (let i = 0; i < 260 * tall; i++) { const x = R() * N, y = R() * H, r = N * (.02 + R() * .1), gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, R() < .5 ? 'rgba(120,76,30,.07)' : 'rgba(255,244,214,.1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
     g.strokeStyle = 'rgba(110,72,34,.22)'; g.lineWidth = N / 1400; const st = span > 150 ? 30 : span > 70 ? 15 : 5;
-    for (let lo = Math.ceil((lon0 - span / 2) / st) * st; lo < lon0 + span / 2; lo += st) { g.beginPath(); g.moveTo(X(lo - lon0), 0); g.lineTo(X(lo - lon0), N); g.stroke(); }
+    for (let lo = Math.ceil((lon0 - span / 2) / st) * st; lo < lon0 + span / 2; lo += st) { g.beginPath(); g.moveTo(X(lo - lon0), 0); g.lineTo(X(lo - lon0), H); g.stroke(); }
     for (let la = -75; la <= 75; la += st) { g.beginPath(); g.moveTo(0, Y(miller(la))); g.lineTo(N, Y(miller(la))); g.stroke(); }
     // land: ripples of ink in the water, then the ground, then a firm coast
     const fill = new Path2D(), line = new Path2D();
@@ -2385,9 +2508,9 @@ function drawMap(lon0, y0, span) {
       let lo = 1e9, hi = -1e9; for (let i = 0; i < p.length; i += 2) { const x = p[i] - lon0 + off; if (x < lo) lo = x; if (x > hi) hi = x; } if (hi < -span / 2 - 5 || lo > span / 2 + 5) continue;
       for (let i = 0; i < p.length; i += 2) { const x = X(p[i] - lon0 + off), y = Y(miller(p[i + 1])), seam = v => Math.abs(Math.abs(v) % 360 - 180) < .6, edge = i && ((seam(p[i]) && seam(p[i - 2])) || p[i + 1] < -84); if (i) { fill.lineTo(x, y); edge ? line.moveTo(x, y) : line.lineTo(x, y); } else { fill.moveTo(x, y); line.moveTo(x, y); } } fill.closePath();
     }
-    { const y = Y(miller(-83)); if (y < N) fill.rect(0, y, N, N - y); }
+    { const y = Y(miller(-83)); if (y < H) fill.rect(0, y, N, H - y); }
     const u = N / 1000; for (const [w, a] of [[26, .07], [17, .1], [9, .16]]) { g.strokeStyle = `rgba(74,104,110,${a})`; g.lineWidth = w * u; g.stroke(line); }
-    g.fillStyle = '#c69a56'; g.fill(fill); g.save(); g.clip(fill); for (let i = 0; i < 500; i++) { const x = R() * N, y = R() * N, r = N * (.01 + R() * .05), gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, R() < .5 ? 'rgba(96,84,34,.2)' : 'rgba(240,206,140,.22)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); } g.strokeStyle = 'rgba(80,46,16,.3)'; g.lineWidth = 9 * u; g.stroke(line); g.restore();
+    g.fillStyle = '#c69a56'; g.fill(fill); g.save(); g.clip(fill); for (let i = 0; i < 500 * tall; i++) { const x = R() * N, y = R() * H, r = N * (.01 + R() * .05), gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, R() < .5 ? 'rgba(96,84,34,.2)' : 'rgba(240,206,140,.22)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); } g.strokeStyle = 'rgba(80,46,16,.3)'; g.lineWidth = 9 * u; g.stroke(line); g.restore();
     g.strokeStyle = '#4a2a12'; g.lineWidth = 2.1 * u; g.stroke(line);
   });
 }
@@ -2399,15 +2522,15 @@ function buildMap(from, to, L, r) {
   // both in the same place: go right round the world and come home from the other side
   const dir = r() < .5 ? -1 : 1, dx = hop ? 360 * dir : dx0, d = Math.hypot(dx, dy);
   const span = hop ? 500 : to ? clamp(d * 2.1, 40, 250) * 1.35 : 120, u = MAPW / span, bulge = ya > 0 ? -(ya * .5 + 38) : -ya * .5 + 38, lon0 = from.lon + dx / 2, y0 = ya + (hop ? bulge / 2 : dy / 2); M.hop = hop; M.open = !to;
-  M.map = new THREE.Group(); M.g.add(M.map);
-  const pl = new THREE.Mesh(new THREE.PlaneGeometry(MAPW, MAPW).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tex(drawMap(lon0, y0, span)), fog: false, color: new THREE.Color(.62, .6, .58) })); M.map.add(pl);
+  const tall = camera.aspect < .9 ? 1.8 : 1; M.map = new THREE.Group(); M.g.add(M.map);
+  const pl = new THREE.Mesh(new THREE.PlaneGeometry(MAPW, MAPW * tall).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tex(drawMap(lon0, y0, span, tall)), fog: false, color: new THREE.Color(.62, .6, .58) })); M.map.add(pl);
   const desk = new THREE.Mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: C('#1c0f08'), fog: false, depthWrite: false })); desk.position.y = -.3; desk.renderOrder = -5; pl.renderOrder = -4; M.map.add(desk);
   const zA = (hop ? bulge / 2 : dy / 2) * u, A0 = new THREE.Vector3(-dx / 2 * u, 0, zA), B0 = new THREE.Vector3(dx / 2 * u, 0, hop ? zA : -zA), len = A0.distanceTo(B0), pts = [];
   if (hop) { for (let i = 0; i <= 80; i++) { const t = i / 80; pts.push(new THREE.Vector3(lerp(A0.x, B0.x, t), 0, zA - bulge * u * Math.sin(t * Math.PI))); } }
   else { const E_ = to ? B0 : new THREE.Vector3(Math.cos(r() * TAU) * 24, 0, (r() < .5 ? -1 : 1) * 15), l2 = A0.distanceTo(E_), n = new THREE.Vector3(E_.z - A0.z, 0, A0.x - E_.x).normalize(); if (n.z > 0) n.negate(); const m = A0.clone().add(E_).multiplyScalar(.5).addScaledVector(n, l2 * .1); const q = new THREE.QuadraticBezierCurve3(A0, m, E_); pts.push(...q.getPoints(60)); }
   M.path = new THREE.CatmullRomCurve3(pts); M.len = M.path.getLength();
   // three looks at the same map. each starts further along and closes in on what is left of the route, with the pin always in the picture
-  M.leg = [0, .34, .67, .985]; M.dir = B0.clone().sub(A0).setY(0).normalize(); M.left = [0, .34, .5, .67, .82].map(e => { const q = []; for (let i = 0; i <= 24; i++) q.push(M.path.getPointAt(lerp(e, 1, i / 24))); return q; });
+  M.leg = [0, .34, .67, .985]; M.left = [0, .34, .5, .67, .82].map(e => { const q = []; for (let i = 0; i <= 24; i++) q.push(M.path.getPointAt(lerp(e, 1, i / 24))); return q; });
   const nd = Math.max(6, Math.round(M.len / .85)); M.dash = new THREE.InstancedMesh(new THREE.BoxGeometry(.17, .03, .5), new THREE.MeshBasicMaterial({ color: C('#a01c14'), fog: false }), nd); M.nd = nd; M.dash.frustumCulled = false;
   for (let i = 0; i < nd; i++) { const t = (i + .5) / nd, p = M.path.getPointAt(t), tn = M.path.getTangentAt(t); dummy.position.set(p.x, .04, p.z); dummy.scale.set(1, 1, Math.min(1, M.len / nd / .85)); dummy.rotation.set(0, Math.atan2(tn.x, tn.z), 0); dummy.updateMatrix(); M.dash.setMatrixAt(i, dummy.matrix); } dummy.scale.set(1, 1, 1); dummy.rotation.set(0, 0, 0); M.map.add(M.dash);
   const pin = c => model(part(G3.cone(10), '#c8a050', [0, .5, 0], [.09, 1, .09], [Math.PI, 0, 0]), part(G3.sph(16, 12), c, [0, 1.2, 0], .36));
@@ -2415,14 +2538,14 @@ function buildMap(from, to, L, r) {
   add(A0, '#c8202a'); add(B0, '#2468b8');
   M.shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: puffTex, color: 0x000000, transparent: true, opacity: .5, depthWrite: false, fog: false })); M.g.add(M.shadow);
 }
-const mfF = new THREE.Vector3(), mfN = new THREE.Vector3(0, 0, -1), mfA = {}, mfB = {};
+const mfN = new THREE.Vector3(0, 0, -1), mfA = {}, mfB = {};
 function mapFrame(leg, lt) {
     const M = mapSet, len = LIB[MAPS[leg]].len, G = M.leg; setEnv(ENV.mapRoom); moteU.flow.value.set(.4, .2, .5);
     // the bird never settles: it is still at full speed when the picture fades
     const u = clamp(lt / len, 0, 1), s = lerp(G[leg], G[leg + 1], leg ? u : u * u * (1.7 - .7 * u)), k = leg ? sm(0, len + .3, lt) : sm(.25, 2.6, lt), P = M.path.getPointAt(s), tn = M.path.getTangentAt(clamp(s, .001, .999));
-    // wide screens keep north at the top. tall ones turn the map so the route climbs the screen, pin ahead
-    const tall = camera.aspect < .9, F = mfF.copy(tall ? M.dir : mfN), rx = -F.z, rz = F.x, th = Math.tan((camera.aspect < 1 ? lerp(1.55, 1, camera.aspect) : 1) * 20 * Math.PI / 180);
-    const frame = (q, o) => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const p of q) { const x = p.x * rx + p.z * rz, y = p.x * F.x + p.z * F.z; a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); } const x = (a + b) / 2, y = (c + d) / 2; o.x = x * rx + y * F.x; o.z = x * rz + y * F.z; o.D = Math.max(17, (b - a) / 2 / (th * camera.aspect * .6), (d - c) / 2 / (th * .5)); return o; };
+    // north is always at the top; it's the bird that turns
+    const F = mfN, fill_ = camera.aspect < .9 ? .7 : .6, rx = -F.z, rz = F.x, th = Math.tan((camera.aspect < 1 ? lerp(1.55, 1, camera.aspect) : 1) * 20 * Math.PI / 180);
+    const frame = (q, o) => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const p of q) { const x = p.x * rx + p.z * rz, y = p.x * F.x + p.z * F.z; a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); } const x = (a + b) / 2, y = (c + d) / 2; o.x = x * rx + y * F.x; o.z = x * rz + y * F.z; o.D = Math.max(17, (b - a) / 2 / (th * camera.aspect * fill_), (d - c) / 2 / (th * .5)); return o; };
     const f0 = leg ? frame(M.left[leg * 2 - 1], mfA) : Object.assign(mfA, { x: P.x, z: P.z, D: 13 }), f1 = leg ? frame(M.left[leg * 2], mfB) : Object.assign(mfB, { x: P.x + tn.x * 1.6, z: P.z + tn.z * 1.6, D: 14.5 }), D = lerp(f0.D, f1.D, k), size = clamp(D / 17, .9, 5);
     pose.size = size; pose.yaw = Math.atan2(-tn.x, -tn.z); pose.freq = 5; pose.amp = .9; pose.flapVol = .4; pose.y = .1 * Math.sin(lt * 2);
     M.map.position.set(-P.x, -1.3 * size, -P.z); M.dash.count = Math.floor(s * M.nd); // the trail only ever lies behind the bird
@@ -2531,7 +2654,19 @@ const warmRT = new THREE.WebGLRenderTarget(32, 32);
 
 /* ============================== audio ============================== */
 const A = { ctx: null, on: true };
+// a phone's silent switch mutes sound made by a page unless it counts as playing media, the way a song or a video does.
+// newer iPhones let a page say so; older ones only believe it while a media player is running, so a silent one runs alongside
+let hush = null;
+function asMedia() {
+  try { if (navigator.audioSession) { navigator.audioSession.type = 'playback'; return; } } catch (e) {}
+  if (!/iP(hone|ad|od)/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform))) return;
+  if (!hush) { const n = 8000, b = new DataView(new ArrayBuffer(44 + n)), w = (o, t) => [...t].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+    w(0, 'RIFF'); b.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, 8000, true); b.setUint32(28, 8000, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); w(36, 'data'); b.setUint32(40, n, true); for (let i = 0; i < n; i++) b.setUint8(44 + i, 128);
+    hush = document.createElement('audio'); hush.src = URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); hush.loop = true; hush.setAttribute('playsinline', ''); hush.setAttribute('x-webkit-airplay', 'deny'); }
+  if (hush.paused) { const p = hush.play(); if (p && p.catch) p.catch(() => {}); }
+}
 function initAudio() {
+  asMedia();
   if (A.ctx) { if (A.ctx.state !== 'running') A.ctx.resume(); return; }
   try {
     const c = new (window.AudioContext || window.webkitAudioContext)(); A.ctx = c;
@@ -2548,12 +2683,15 @@ function initAudio() {
       if (pl.pan) { pl.pan.value = -.8; pr.pan.value = .8; }
       A.dly = c.createGain(); A.dly.gain.value = .5; A.dly.connect(dl); dl.connect(lp); lp.connect(pl); pl.connect(A.mus); lp.connect(dr); dr.connect(pr); pr.connect(A.mus); dr.connect(fb); fb.connect(dl);
       A.echo = c.createGain(); A.echo.gain.value = .8; const eh = c.createBiquadFilter(); eh.type = 'highpass'; eh.frequency.value = 240; A.echo.connect(eh); eh.connect(A.dly);
+      // the electric piano's own amp: a slow tremolo that leans from one side to the other
+      A.ep = c.createGain(); let sway = A.ep; if (c.createStereoPanner) { sway = c.createStereoPanner(); A.ep.connect(sway); const o = c.createOscillator(), og = c.createGain(); o.frequency.value = 4.4; og.gain.value = .42; o.connect(og); og.connect(sway.pan); o.start(); }
+      sway.connect(A.mus); sway.connect(A.echo);
       const dsr = c.createGain(); dsr.gain.value = .5; pr.connect(dsr); dsr.connect(A.rev); }
     A.fx = c.createGain(); A.fx.gain.value = .8; A.fx.connect(A.master); const fs = c.createGain(); fs.gain.value = .25; A.fx.connect(fs); fs.connect(A.rev);
     const nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
     const bb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), bd = bb.getChannelData(0); let last = 0; for (let i = 0; i < bd.length; i++) { last = (last + .02 * (Math.random() * 2 - 1)) / 1.02; bd[i] = last * 3.5; }
     A.nb = nb; A.bb = bb;
-    [48, 52, 56, 60, 64, 68, 72, 76].forEach((m, i) => setTimeout(() => { if (!music.grand) music.key(m); }, 1500 + i * 45)); music.loadGrand();
+    [48, 52, 56, 60, 64, 68, 72, 76].forEach((m, i) => setTimeout(() => { if (!music.ep) music.key(m); }, 1500 + i * 45)); music.loadEp();
     const loop = (buf, type, f, q) => { const s = c.createBufferSource(); s.buffer = buf; s.loop = true; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(A.fx); s.start(); return { g, fl }; };
     A.wind = loop(nb, 'bandpass', 500, .8); A.rain = loop(nb, 'highpass', 2500, .3); A.roarL = loop(bb, 'lowpass', 400, .7); A.surf = loop(bb, 'lowpass', 700, .4);
   } catch (e) { A.ctx = null; }
@@ -2593,6 +2731,8 @@ const PV = 1.0, TUNE = [[0, 74, .75], [.75, 81, 1.25], [2, 79, .5, 1], [2.5, 78,
   [8, 83, .75], [8.75, 86, 1.25], [10, 85, .5, 1], [10.5, 83, .5], [11, 78, 1], [12, 79, .75], [12.75, 83, 1.25], [14, 81, .5, 1], [14.5, 79, .5], [15, 81, 1, 1],
   [16, 86, .75], [16.75, 90, 1.75], [18.5, 88, .5, 1], [19, 86, 1], [20, 85, .75], [20.75, 88, 1.25], [22, 81, .5], [22.5, 85, .5], [23, 88, 1],
   [24, 90, 1.5], [25.5, 88, .5, 1], [26, 86, 1], [27, 83, 1], [28, 91, 1.5], [29.5, 90, .5, 1], [30, 86, .5], [30.5, 88, .5, 1], [31, 86, 1]];
+// left-hand figures: sixteen steps to the bar, each a rung on the chord's ladder, a dot for a rest
+const FIG = { dawn: ['0.2.3.4.5.4.3.2.', '0.2.5.2.1.3.6.3.'], sea: ['0123432112345432', '0.2434.20.3545.3', '0.4.2.4.0.5.3.5.'], storm: ['0.003.4.0.005.4.', '0033004400550033'], rise: ['0123123423453456', '0246135724563467'], fall: ['7654654365434321', '7.5.6.4.5.3.4.2.', '0033004400550033'], space: ['0...4.2...6.5.3.', '0.2.4.6.7.6.4.2.'], city: ['0.24.42.0.35.53.', '0124012401350135'] };
 const near = (m, set) => { for (let d = 0; d < 7; d++) for (const x of [m + d, m - d]) if (set.includes(((x % 12) + 12) % 12)) return x; return m; };
 const toneSet = ch => ch.slice(1).map(m => m % 12), scaleSet = ch => { const c = toneSet(ch); return [2, 4, 6, 7, 9, 11, 1].filter(x => !(x === 9 && c.includes(10))).concat(c); };
 const music = {
@@ -2606,39 +2746,34 @@ const music = {
     const DET = [-22, -13, -6, 0, 6, 13, 22];
     for (const m of ch.slice(1)) DET.forEach((d, k) => { const os = c.createOscillator(); os.type = 'sawtooth'; os.frequency.value = mtof(m); os.detune.value = d + (Math.random() - .5) * 4; const g = c.createGain(); envG(g, t, .9, vol * .022, dur - .9, 1.8);
       const pn = this.pan((k / 6 - .5) * 1.6); os.connect(g); if (pn) { g.connect(pn); pn.connect(fl); } else g.connect(fl); os.start(t, Math.random() * .01); os.stop(t + dur + 2); }); },
-  // the grand: every third semitone from 39 to 78, 4.6 seconds each, end to end in one file. fetched quietly while the letter is written
-  grand: null, file: null,
-  fetchGrand() { if (!this.file) this.file = fetch('snd/grand.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => { this.file = null; return null; }); return this.file; },
-  loadGrand() { if (this.grand) return; const c = A.ctx, use = b => { const d = b.getChannelData(0); let i = 0; while (i < 9000 && Math.abs(d[i]) < .006) i++; this.grand = { b, off: i >= 9000 ? 0 : Math.max(0, i / b.sampleRate - .001) }; };
-    const p = this.fetchGrand(); if (p) p.then(a => { if (!a || this.grand) return; const q = c.decodeAudioData(a.slice(0), use, () => {}); if (q && q.catch) q.catch(() => {}); }); },
-  // stand-in while that loads. struck strings: slightly stretched overtones, two strings a hair apart, the high ones dying first. made once per few notes and re-pitched
+  // the electric piano, struck tines beside a pickup: every third semitone from 39 to 78, 4.6 seconds each, end to end in one file. fetched quietly while the letter is written
+  ep: null, file: null,
+  fetchEp() { if (!this.file) this.file = fetch('snd/ep.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => { this.file = null; return null; }); return this.file; },
+  loadEp() { if (this.ep) return; const c = A.ctx, use = b => { const d = b.getChannelData(0); let i = 0; while (i < 9000 && Math.abs(d[i]) < .006) i++; this.ep = { b, off: i >= 9000 ? 0 : Math.max(0, i / b.sampleRate - .001) }; };
+    const p = this.fetchEp(); if (p) p.then(a => { if (!a || this.ep) return; const q = c.decodeAudioData(a.slice(0), use, () => {}); if (q && q.catch) q.catch(() => {}); }); },
+  // stand-in while that loads: the same voice in brief, made once per few notes and re-pitched
   keys: {},
-  key(m) { const r = Math.round(m / 4) * 4; if (this.keys[r]) return this.keys[r]; const sr = 24000, f = mtof(r), len = Math.floor(sr * 3.6), b = A.ctx.createBuffer(2, len, sr), N = Math.min(14, Math.floor(9500 / f));
-    for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch);
-      for (let k = 1; k <= N; k++) { const w = TAU * k * f * Math.sqrt(1 + .00035 * k * k) * (1 + (ch ? .00035 : -.00035)) / sr, a = Math.abs(Math.sin(Math.PI * k / 7.6)) / Math.pow(k, 1.25) * (k === 1 ? 1.5 : 1), slow = Math.exp(-(.55 + k * .42 + f / 900) / sr), fast = Math.exp(-(5 + k * 1.6) / sr), c2 = 2 * Math.cos(w);
-        let y1 = Math.sin(-w + ch * .5 * k), y2 = Math.sin(-2 * w + ch * .5 * k), e = a * .62, q = a * .38; for (let i = 0; i < len; i++) { const y = c2 * y1 - y2; y2 = y1; y1 = y; d[i] += y * (e + q); e *= slow; q *= fast; } }
-      let lp = 0; for (let i = 0; i < sr * .03; i++) { lp += .25 * (Math.random() * 2 - 1 - lp); d[i] += lp * .3 * Math.exp(-i / (sr * .007)); }
-      let pk = 0; for (let i = 0; i < len; i++) pk = Math.max(pk, Math.abs(d[i])); for (let i = 0; i < len; i++) d[i] *= Math.min(1, i / 40) * Math.min(1, (len - i) / 4000) / pk; }
+  key(m) { const r = Math.round(m / 4) * 4; if (this.keys[r]) return this.keys[r]; const sr = 24000, f = mtof(r), len = Math.floor(sr * 3), b = A.ctx.createBuffer(2, len, sr);
+    for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < len; i++) { const t = i / sr, w = TAU * f * t * (ch ? 1.0009 : .9991); d[i] = .62 * Math.min(1, i / 40, (len - i) / 4000) * (Math.sin(w + 1.1 * Math.exp(-t * 2.4) * Math.sin(w)) * Math.exp(-t * .9) + .2 * Math.sin(w * 7) * Math.exp(-t * 9)); } }
     return this.keys[r] = { b, r }; },
-  piano(m, t, dur, vol) { const c = A.ctx, G = this.grand, s = c.createBufferSource(), g = c.createGain(), fl = c.createBiquadFilter(), pn = this.pan(clamp((m - 60) / 55, -.35, .35)); let r, at = 0;
+  piano(m, t, dur, vol) { const c = A.ctx, G = this.ep, s = c.createBufferSource(), g = c.createGain(), fl = c.createBiquadFilter(), pn = this.pan(clamp((m - 60) / 55, -.35, .35)); let r, at = 0;
     if (G) { const k = clamp(Math.round((m - 39) / 3), 0, 13); r = 39 + k * 3; at = G.off + k * 4.6; s.buffer = G.b; } else { const K = this.key(m); r = K.r; s.buffer = K.b; }
     // the harder a key is struck the brighter it rings; when the pedal lifts, the dampers take a moment to settle
     s.playbackRate.value = Math.pow(2, (m - r) / 12); fl.type = 'lowpass'; fl.Q.value = .3; fl.frequency.value = 1500 + 9500 * Math.pow(vol, 1.4); g.gain.setValueAtTime(vol * (G ? PV : .95), t); g.gain.setTargetAtTime(0, t + dur, .16);
-    s.connect(fl); fl.connect(g); let o = g; if (pn) { g.connect(pn); o = pn; } o.connect(A.mus); o.connect(A.echo); s.start(t, at, Math.min(4.5, (dur + 1.1) * s.playbackRate.value)); },
+    s.connect(fl); fl.connect(g); let o = g; if (pn) { g.connect(pn); o = pn; } o.connect(A.ep || A.mus); s.start(t, at, Math.min(4.5, (dur + 1.1) * s.playbackRate.value)); },
   // a round plucked bass: deep underneath, with enough warmth above it to be heard on a phone's speaker
   pluck(m, t, dur, vol) { const f = mtof(m); tone('sine', f, t, dur, vol * .23, A.pump, { a: .012, hold: dur * .45 }); tone('triangle', f * 2, t, dur * .9, vol * .13, A.pump, { a: .008, hold: dur * .2, lp: 900, lp2: 260 });
     tone('sawtooth', f * 2, t, dur * .7, vol * .06, A.pump, { a: .006, lp: 1300, lp2: 220, q: 1.2 }); noiseHit(t, .03, { type: 'lowpass', f: 700, vol: vol * .05, dest: A.mus }); },
   bass(m, t, dur, vol) { const c = A.ctx; tone('sine', mtof(m), t, dur, vol * .42, A.pump, { a: .02, hold: dur * .7 });
     tone('sawtooth', mtof(m + 12), t, dur, vol * .09, A.pump, { a: .01, hold: dur * .4, lp: 500, lp2: 180 }); },
-  // gliding lead: saw + square an octave apart blend, portamento from the last note, delayed vibrato, sent to the ping-pong delay
-  lead(m, t, dur, vol) { const c = A.ctx, f = mtof(m), from = this.lastLead ? mtof(this.lastLead) : f; this.lastLead = m;
-    const g = c.createGain(), fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.Q.value = 2; fl.frequency.setValueAtTime(900, t); fl.frequency.exponentialRampToValueAtTime(4200, t + .15); fl.frequency.exponentialRampToValueAtTime(2200, t + dur);
-    envG(g, t, .05, vol * .07, Math.max(.05, dur - .25), .9); fl.connect(g); g.connect(A.syn); const send = c.createGain(); send.gain.value = .8; g.connect(send); send.connect(A.dly);
-    const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 5.4; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(14, t + Math.min(.6, dur * .6)); lfo.connect(lg);
-    for (const [type, mul, det, v] of [['sawtooth', 1, -7, 1], ['sawtooth', 1, 7, 1], ['square', .5, 0, .55], ['triangle', 2, 0, .35]]) {
-      const os = c.createOscillator(); os.type = type; os.frequency.setValueAtTime(from * mul, t); os.frequency.exponentialRampToValueAtTime(f * mul, t + .09); os.detune.value = det; lg.connect(os.detune);
-      const og = c.createGain(); og.gain.value = v; os.connect(og); og.connect(fl); os.start(t); os.stop(t + dur + 1); }
-    lfo.start(t); lfo.stop(t + dur + 1); },
+  // the big lead: four detuned saws spread wide, one an octave up, a square underneath, sliding from note to note with a late vibrato
+  lead(m, t, dur, vol) { const c = A.ctx, f = mtof(m), from = this.lastLead && Math.abs(this.lastLead - m) < 13 ? mtof(this.lastLead) : f; this.lastLead = m;
+    const g = c.createGain(), fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.Q.value = 1.6; fl.frequency.setValueAtTime(1100, t); fl.frequency.exponentialRampToValueAtTime(6200, t + .11); fl.frequency.exponentialRampToValueAtTime(2700, t + .2 + dur);
+    envG(g, t, .025, vol * .075, Math.max(.04, dur - .08), .45); fl.connect(g); g.connect(A.syn); const send = c.createGain(); send.gain.value = .55; g.connect(send); send.connect(A.dly);
+    const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 5.6; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(dur > .6 ? 16 : 0, t + Math.min(.7, dur * .7)); lfo.connect(lg);
+    for (const [type, mul, det, v, pn] of [['sawtooth', 1, -15, .8, -.7], ['sawtooth', 1, -5, .8, -.25], ['sawtooth', 1, 6, .8, .25], ['sawtooth', 1, 16, .8, .7], ['sawtooth', 2, 4, .3, 0], ['square', .5, 0, .45, 0]]) {
+      const os = c.createOscillator(), og = c.createGain(), p = this.pan(pn); os.type = type; os.frequency.setValueAtTime(from * mul, t); os.frequency.exponentialRampToValueAtTime(f * mul, t + .07); os.detune.value = det; lg.connect(os.detune); og.gain.value = v; os.connect(og); if (p) { og.connect(p); p.connect(fl); } else og.connect(fl); os.start(t); os.stop(t + dur + .6); }
+    lfo.start(t); lfo.stop(t + dur + .6); },
   arp(m, t, vol) { tone('square', mtof(m), t, .2, vol * .035, A.dly, { lp: 2400, lp2: 500, a: .003 }); tone('sawtooth', mtof(m), t, .16, vol * .03, A.syn, { lp: 3000, lp2: 400, a: .003 }); },
   kick(t, vol) { tone('sine', 150, t, .42, vol * .66, A.mus, { f2: 42, glide: .14, a: .002 }); noiseHit(t, .02, { type: 'highpass', f: 3000, vol: vol * .15, dest: A.mus });
     const p = A.pump.gain; p.cancelScheduledValues(t); p.setValueAtTime(1, t); p.linearRampToValueAtTime(.3, t + .02); p.linearRampToValueAtTime(1, t + BEAT * .8); },
@@ -2656,9 +2791,9 @@ const music = {
     const S_ = SEC[ch.mus], bar = Math.floor(n / 4), bi = n % 4, chord = CHD[S_.prog[bar % 4]], lt = time - ch.t;
     if (ch.id === 'city' && lt > 8.5) { if (!this.cad && lt < 9.5) { this.cad = 1; this.lastLead = 0; this.bass(38, t, 9, 1);
         // the last climb: three broad rolled chords, then home, with an arpeggio running up out of it as the letter leaps
-        const st = 1.1; [['D', [38, 50, 57, 62, 66, 69]], ['G', [43, 50, 55, 62, 67, 71]], ['A', [45, 52, 57, 61, 69, 73]], ['D', [38, 45, 54, 62, 66, 74]]].forEach(([c, ks], i) => { const u = t + i * st, last = i === 3; this.pad(CHD[c], u, last ? 6 : st, .8, 3000); this.lead(ks[5], u, last ? 4 : st, .3);
-          ks.forEach((m, q) => this.piano(m, u + q * (last ? .045 : .028), last ? 4 : st, (q === 5 ? .95 : .62) + i * .03)); if (!last) for (let h = 0; h < 4; h++) this.piano(ks[1 + h], u + st * (.35 + h * .16), st * .5, .32); });
-        [57, 62, 66, 69, 74, 78, 81].forEach((m, q) => this.piano(m, t + 3 * st + .5 + q * .11, 3.4, .4 + q * .05)); this.bell(86, t + 3 * st + 1.4, .3); } return; }
+        const st = 1.1; [['D', [38, 50, 57, 62, 66, 69]], ['G', [43, 50, 55, 62, 67, 71]], ['A', [45, 52, 57, 61, 69, 73]], ['D', [38, 45, 54, 62, 66, 74]]].forEach(([c, ks], i) => { const u = t + i * st, last = i === 3; this.pad(CHD[c], u, last ? 6 : st, .8, 3000); this.lead(ks[5], u, last ? 3.6 : st, last ? .85 : .95);
+          [...new Set(ks.map((m, q) => q ? Math.max(38, m - 12) : m))].forEach((m, q) => this.piano(m, u + q * (last ? .045 : .028), last ? 4 : st, (q === 0 || q > 3 ? .92 : .6) + i * .03)); if (!last) for (let h = 0; h < 4; h++) this.piano(ks[1 + h] - (h > 1 ? 12 : 0), u + st * (.35 + h * .16), st * .5, .34); });
+        [45, 50, 54, 57, 62, 66, 69].forEach((m, q) => this.piano(m, t + 3 * st + .5 + q * .11, 3.4, .42 + q * .05)); this.bell(86, t + 3 * st + 1.4, .3); } return; }
     if (ch.id !== 'city') this.cad = 0;
     if (bi === 0) this.pad(chord, t, BEAT * 4, S_.pad * .85, S_.cut);
     // the bass: root, fifth, octave, then a step that leans into whatever chord is next
@@ -2666,17 +2801,20 @@ const music = {
     { const tn = (n - bi + 4) * BEAT; let cn = ch; for (const c of CH) if (tn >= c.t) cn = c; const to = low(CHD[SEC[cn.mus].prog[(bar + 1) % 4]][0]), lead_ = to === root ? root + 7 : near(to + (to > root ? -2 : 2), scaleSet(chord));
       if (S_.bass8) { const L8 = [0, 12, 0, 7, 0, 12, 7][bi * 2], R8 = [0, 12, 0, 7, 0, 12, 7][bi * 2 + 1]; this.pluck(root + L8, t, BEAT * .5, .95); if (bi === 3) this.pluck(lead_, t + BEAT / 2, BEAT * .5, .85); else this.pluck(root + R8, t + BEAT / 2, BEAT * .45, .7); }
       else if (bi === 0) this.pluck(root, t, BEAT * 1.6, 1); else if (bi === 1) this.pluck(root + 7, t + BEAT / 2, BEAT * .55, .72); else if (bi === 2) this.pluck(root + 12, t, BEAT * 1.4, .8); else this.pluck(lead_, t + BEAT / 2, BEAT * .5, .75); }
-    // the piano. right hand: the tune on top of full chords. left hand: arpeggios rolling up and down beneath, faster as the journey builds
-    { const b = n % 32, far = clamp(time / END, 0, 1), calm = ch.mus === 'dawn' && far < .3, loud = ({ dawn: .74, sea: .88, storm: 1, rise: 1, space: .82, fall: 1, city: .9 }[ch.mus] || .88) * lerp(.86, 1.06, far), cs = toneSet(chord), ss = scaleSet(chord);
-      const under = k => { do k--; while (!cs.includes(k % 12)); return k; };
-      TUNE.forEach(([at, m, d, pass], i) => { if (Math.floor(at) !== b) return; let k = near(m, pass ? ss : cs); if (pass) { const pv = near(TUNE[i - 1][1], cs); if (k === pv) k = near(k + (m >= TUNE[i - 1][1] ? 2 : -2), ss); } k -= 12;
-        const hu = Math.sin(n * 12.9 + i * 7.3), tt = t + (at - b) * BEAT + .012 + hu * .006, v = loud * (1 + hu * .05) * (at % 4 === 0 || at % 4 === .75 ? 1 : pass ? .72 : .86), len = (pass ? d : Math.min(d + 1, 4 - at % 4)) * BEAT;
-        this.piano(k, tt, len, v); if (pass || d < .75) this.piano(k - 12 < 50 ? under(k) : k - 12, tt, len, v * .42);
-        else { const p = under(k), q = under(p); this.piano(p, tt - .006, len, v * .6); this.piano(q, tt - .011, len, v * .54); if (!calm && k - 12 >= 50) this.piano(k - 12, tt - .014, len, v * .5); }
-        if (S_.lead && d >= 1.25) this.lead(k, tt, d * BEAT, S_.lead * .3); });
-      const run = []; for (let k = 45; run.length < 7; k++) if (cs.includes(k % 12)) run.push(k); const per = calm ? 2 : 4, st = [0, 1, 2, 3, 4, 3, 2, 1, 1, 2, 3, 4, 5, 4, 3, 2];
-      for (let h = 0; h < per; h++) { const q = bi * per + h, k = run[st[q % 16]]; this.piano(k, t + h * BEAT / per + .01, BEAT * (calm ? 1.6 : .8), loud * (h === 0 ? .42 : h % 2 ? .26 : .32)); }
-      if (bi === 0 || (bi === 2 && !calm)) [0, 2, 3].forEach((q, i) => this.piano(run[q], t + .004 * i, BEAT * 1.9, loud * .4)); }
+    // the piano, deep and wide: the tune in octaves with a fifth or so between, over figures that change with every scene and every couple of bars.
+    // the synth answers it for half the tune, then soars an octave above it for the rest; later on it hardly lets go
+    { const b = n % 32, cyc = Math.floor(n / 32), far = clamp(time / END, 0, 1), calm = ch.mus === 'dawn' && far < .3, loud = ({ dawn: .76, sea: .88, storm: 1, rise: 1, space: .82, fall: 1, city: .92 }[ch.mus] || .88) * lerp(.88, 1.06, far), cs = toneSet(chord), ss = scaleSet(chord);
+      const under = k => { do k--; while (!cs.includes(k % 12)); return k; }, syn = calm ? 0 : { dawn: .6, sea: .85, storm: 1, rise: 1.05, space: .8, fall: 1.05, city: .9 }[ch.mus] || .85, soar = b >= 16 || cyc >= 2;
+      TUNE.forEach(([at, m, d, pass], i) => { if (Math.floor(at) !== b) return; let k = near(m, pass ? ss : cs); if (pass) { const pv = near(TUNE[i - 1][1], cs); if (k === pv) k = near(k + (m >= TUNE[i - 1][1] ? 2 : -2), ss); } k -= 24;
+        const hu = Math.sin(n * 12.9 + i * 7.3), tt = t + (at - b) * BEAT + .014 + hu * .006, v = loud * (1 + hu * .05) * (at % 4 === 0 || at % 4 === .75 ? 1 : pass ? .74 : .88), len = (pass ? d : Math.min(d + 1, 4 - at % 4)) * BEAT;
+        let inn = under(k); if (k - inn < 5) inn = under(inn); const hit = (u, w) => { this.piano(k, u, len, v * w); if (k - 12 >= 38) this.piano(k - 12, u - .008, len, v * w * .62); if (!pass && inn >= 43) this.piano(inn, u - .004, len, v * w * .5); };
+        hit(tt, 1); if (cyc % 2 && d >= 1.25 && !calm) hit(tt + BEAT * .75, .5);
+        if (syn && soar) this.lead(k + 12, tt, d * BEAT, syn * (pass ? .8 : 1)); });
+      if (syn && !soar && (bi === 2 || bi === 3)) { const hi = near([74, 73, 71, 74][bar % 4] + (bi === 3 ? 3 : 0), cs); this.lead(hi, t, BEAT * (bi === 3 ? .9 : .95), syn * .6); }
+      const run = []; for (let k = 43; run.length < 8; k++) if (cs.includes(k % 12)) run.push(k);
+      const F = FIG[ch.mus] || FIG.sea, fig = bar % 8 === 7 && !calm ? '0.2.4.5.01234567' : F[(bar >> 1) % F.length];
+      for (let h = 0; h < 4; h++) { const q = fig[bi * 4 + h]; if (q !== '.') this.piano(run[+q], t + h * BEAT / 4 + .01, BEAT * (calm || ch.mus === 'space' ? 1.8 : .75), loud * (h === 0 ? .46 : h === 2 ? .36 : .28)); }
+      if (bi === 0) [0, 2].forEach((q, i) => this.piano(run[q], t + .004 * i, BEAT * 1.9, loud * .42)); }
     const d = S_.drums || 0;
     if (d) { this.kick(t, bi === 0 ? 1 : .85); this.hat(t + BEAT / 2, .8, d > 1 && bi % 2); }
     if (d === 1 && bi === 2) this.hat(t, .5);
@@ -2720,6 +2858,11 @@ const sfx = {
       fl.type = 'lowpass'; fl.frequency.value = 900; envG(g, t + d, .06, .28 * v, len * .5, len * .4); os.connect(fl); fl.connect(g); g.connect(A.fx); os.start(t + d); am.start(t + d); os.stop(t + d + len + .1); am.stop(t + d + len + .1);
     }); },
   whistle() { if (!this.ok()) return; const t = A.ctx.currentTime; for (const [d, len] of [[0, .5], [.7, 1.5]]) for (const f of [466, 554, 698, 830]) tone('sawtooth', f * .97, t + d, len + .4, .05, A.fx, { f2: f, glide: .12, a: .06, hold: len, lp: 2200 }); noiseHit(t, 2.2, { type: 'bandpass', f: 2400, q: .8, a: .05, vol: .06 }); },
+  // four engines: a far drone that swells, roars past and drops in pitch
+  plane(at) { if (!this.ok()) return; const c = A.ctx, t = c.currentTime, g = c.createGain(), fl = c.createBiquadFilter(), P = t + at, E_ = P + 3; fl.type = 'lowpass'; fl.frequency.setValueAtTime(220, t); fl.frequency.exponentialRampToValueAtTime(700, P - .9); fl.frequency.exponentialRampToValueAtTime(3600, P); fl.frequency.exponentialRampToValueAtTime(260, E_);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.05, t + at * .5); g.gain.exponentialRampToValueAtTime(.16, P - .8); g.gain.exponentialRampToValueAtTime(.62, P); g.gain.exponentialRampToValueAtTime(.0001, E_); fl.connect(g); g.connect(A.fx);
+    for (const [f, v] of [[92, .3], [94.5, .3], [138, .16], [46, .34]]) { const o = c.createOscillator(), q = c.createGain(); o.type = 'sawtooth'; q.gain.value = v; o.frequency.setValueAtTime(f * 1.12, t); o.frequency.setValueAtTime(f * 1.12, P - .18); o.frequency.exponentialRampToValueAtTime(f * .8, P + .3); o.connect(q); q.connect(fl); o.start(t); o.stop(E_ + .1); }
+    noiseHit(P - .5, 2.2, { type: 'bandpass', f: 1600, f2: 260, q: .7, a: .45, vol: .7, pan: .1, pan2: .5 }); noiseHit(P - .1, 1.8, { type: 'lowpass', f: 420, f2: 90, a: .1, vol: .8, brown: true }); },
   whale() { if (!this.ok()) return; const t = A.ctx.currentTime; for (const [d, a, b, len] of [[.3, 160, 320, 2], [2.4, 300, 130, 2.4], [4.7, 190, 260, 1.8]]) { tone('sine', a, t + d, len, .2, A.dly, { f2: b, glide: len * .8, a: .5, hold: .3 }); tone('triangle', a * 1.5, t + d, len, .05, A.fx, { f2: b * 1.5, glide: len * .8, a: .6 }); } },
   stamp() { if (!this.ok()) return; const t = A.ctx.currentTime; tone('sine', 150, t, .16, .32, A.fx, { f2: 62 }); noiseHit(t, .07, { type: 'lowpass', f: 900, vol: .5 }); noiseHit(t + .03, .16, { type: 'bandpass', f: 1500, q: .8, vol: .1 }); },
   crack() { if (!this.ok()) return; const t = A.ctx.currentTime; noiseHit(t, .06, { type: 'highpass', f: 1800, vol: .7 }); noiseHit(t + .05, .05, { type: 'highpass', f: 2600, vol: .5 }); tone('sine', 220, t, .15, .2, A.fx, { f2: 90 }); },
@@ -2748,8 +2891,8 @@ function keepTime(raw) {
   const c = A.ctx.currentTime; if (c === sndLast) sndStill += awake ? raw : 0; else sndStill = 0; sndLast = c;
   if (Math.abs(c - clk - sndOff) > .08) sndOff = c - clk;
 }
-function wakeSound() { if (!A.ctx || document.hidden) return; const go = () => { const p = A.ctx.resume(); if (p && p.catch) p.catch(() => {}); }; if (A.ctx.state !== 'running') go(); else if (sndStill > 1) { const p = A.ctx.suspend(); if (p && p.then) p.then(go, go); go(); } }
-document.addEventListener('visibilitychange', () => { if (!A.ctx) return; if (document.hidden) { const p = A.ctx.suspend(); if (p && p.catch) p.catch(() => {}); } else wakeSound(); });
+function wakeSound() { if (!A.ctx || document.hidden) return; if (hush && hush.paused) asMedia(); const go = () => { const p = A.ctx.resume(); if (p && p.catch) p.catch(() => {}); }; if (A.ctx.state !== 'running') go(); else if (sndStill > 1) { const p = A.ctx.suspend(); if (p && p.then) p.then(go, go); go(); } }
+document.addEventListener('visibilitychange', () => { if (!A.ctx) return; if (document.hidden) { if (hush) hush.pause(); const p = A.ctx.suspend(); if (p && p.catch) p.catch(() => {}); } else wakeSound(); });
 for (const e of ['pageshow', 'focus']) addEventListener(e, wakeSound);
 for (const e of ['pointerdown', 'touchend', 'keydown']) addEventListener(e, wakeSound, { passive: true, capture: true });
 const glEl = $('gl'), viewW = () => glEl.clientWidth || innerWidth, viewH = () => glEl.clientHeight || innerHeight;
@@ -2794,6 +2937,10 @@ function paperMaterial(glow) {
   return m;
 }
 const lfWood = new THREE.MeshStandardMaterial({ color: C('#7a4520'), roughness: .5, fog: false, emissive: C('#3a1c08'), emissiveIntensity: .6 });
+// the turned ends of a scroll's rods: a brass collar, a slim neck, a wooden bulb and a brass tip. [distance out, radius], in rod widths
+const turned = (pts, ink = 0) => { const q = ink ? pts.map(([a, r], i) => [a + (i === 0 ? -ink : i === pts.length - 1 ? ink : 0), r + ink]) : pts; return new THREE.LatheGeometry([...(ink ? [[-ink, 0]] : []), ...q, ...(ink ? [[pts[pts.length - 1][0] + ink * 1.3, 0]] : [])].map(([a, r]) => new THREE.Vector2(Math.max(1e-4, r), a)), 22); };
+const FINIAL = { all: [[-.32, 1.18], [-.22, 1.34], [.06, 1.34], [.18, 1.2], [.26, .8], [.46, .66], [.62, .84], [.86, 1.2], [1.12, 1.3], [1.4, 1.2], [1.66, .86], [1.8, .5], [1.92, .44], [2.04, .54], [2.18, .5], [2.3, .28]] };
+FINIAL.brass = [turned([[-.32, 0], ...FINIAL.all.slice(0, 5)]), turned([...FINIAL.all.slice(11), [2.36, 0]])]; FINIAL.wood = turned(FINIAL.all.slice(4, 12));
 const lfKnob = new THREE.MeshStandardMaterial({ color: C('#d9a648'), roughness: .3, metalness: .6, fog: false, emissive: C('#5a3a10'), emissiveIntensity: .7 });
 const lfInk = new THREE.MeshBasicMaterial({ color: C('#0b0a12'), side: THREE.BackSide, fog: false }), lfInk2 = new THREE.MeshBasicMaterial({ color: C('#0b0a12'), side: THREE.DoubleSide, fog: false });
 function makeScroll(glow) {
@@ -2807,10 +2954,10 @@ function makeScroll(glow) {
     S.paper = new THREE.Mesh(S.geo, S.mat); S.paper.frustumCulled = false;
     // ink: a black strip down each side that curls with the paper, and a black shell around each rod and knob
     S.edges = [-1, 1].map(sx => { const g = new THREE.PlaneGeometry(ik, H, 1, 140); g.translate(sx * (W + ik) / 2, 0, 0); const m = new THREE.Mesh(g, lfInk2); m.frustumCulled = false; m.userData.base = Float32Array.from(g.attributes.position.array); return m; });
-    S.r0 = W * .028; S.gap = W * .008; S.rodL = W * 1.08;
+    S.r0 = W * .028; S.gap = W * .008; S.rodL = W * 1.05;
     const rod = () => { const g = new THREE.Group(), m = new THREE.Mesh(new THREE.CylinderGeometry(S.r0 * .85, S.r0 * .85, S.rodL, 16), lfWood); m.rotation.z = Math.PI / 2; g.add(m);
       const mi = new THREE.Mesh(new THREE.CylinderGeometry(S.r0 * .85 + ik, S.r0 * .85 + ik, S.rodL, 16), lfInk); mi.rotation.z = Math.PI / 2; g.add(mi);
-      for (const sx of [-1, 1]) { const kb = new THREE.Mesh(new THREE.SphereGeometry(S.r0 * 1.4, 14, 10), lfKnob); kb.position.x = sx * S.rodL / 2; g.add(kb); const ki = new THREE.Mesh(new THREE.SphereGeometry(S.r0 * 1.4 + ik, 18, 12), lfInk); ki.position.x = kb.position.x; g.add(ki); } return g; };
+      for (const sx of [-1, 1]) { const f = new THREE.Group(); f.position.x = sx * S.rodL / 2; f.rotation.z = -sx * Math.PI / 2; f.scale.setScalar(S.r0); f.add(...FINIAL.brass.map(q => new THREE.Mesh(q, lfKnob)), new THREE.Mesh(FINIAL.wood, lfWood), new THREE.Mesh(turned(FINIAL.all, ik / S.r0), lfInk)); g.add(f); } return g; };
     S.rodB = rod(); S.rodT = rod(); S.curl = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, W + ik * 2, 28), lfInk); S.curl.rotation.z = Math.PI / 2; S.ik = ik;
     S.inner.add(S.paper, ...S.edges, S.curl, S.rodB, S.rodT);
     S.g.traverse(o => o.layers.enable(2)); S.k = -1;
@@ -2890,7 +3037,7 @@ if (TOUCH) {
   addEventListener('scroll', fitKeyboard);
 }
 
-setTimeout(() => music.fetchGrand(), 2500);
+setTimeout(() => music.fetchEp(), 2500);
 const LF = { on: false, landed: true, t: 0 };
 function startLetterFly() { setInk(false); drawCompose(); drawSeal(initialOf({ from: $('from').value })); Object.assign(LF, { on: true, landed: false, t: 0, stamped: false }); sfx.rustle && sfx.rustle(); }
 function updWriteScroll(dt) {
@@ -3072,14 +3219,14 @@ function tick(raw, at) {
     let dip = 0; for (const j of [i, i + 1]) if (soft(j)) { const d = t - CH[j].t; dip = Math.max(dip, d < 0 ? sm(-.7, -.04, d) : 1 - sm(.04, .8, d)); }
     if (dip > 0 || dipOn) { dipOn = dip > 0; fadeEl.style.transition = 'none'; fadeEl.style.background = '#070510'; fadeEl.style.opacity = dip; }
     lt = t - CH[i].t; chId = CH[i].id;
-    CH[i].update(lt, dt);
+    CH[i].update(lt, dt); stunt(CH[i], i, lt);
   }
   audioFrame(chId, lt); music.tick();
   poseBird(dt, T);
   updParticles(dt);
   const fovT = fovNow * (camera.aspect < 1 ? lerp(1.55, 1, camera.aspect) : 1); camera.fov += (fovT - camera.fov) * Math.min(1, dt * 6); camera.updateProjectionMatrix();
   if (shake) camera.position.add(tmpV.set(Math.sin(T * 37) + Math.sin(T * 23), Math.sin(T * 31 + 1) + Math.sin(T * 19), 0).multiplyScalar(shake));
-  camera.lookAt(look.x + bird.root.position.x * .3, look.y + bird.root.position.y, look.z);
+  camera.lookAt(look.x + bird.root.position.x * .3, look.y + bird.root.position.y, look.z); if (tilt && mode === 'play') camera.rotateZ(tilt);
   sky.position.copy(camera.position); stars.position.copy(camera.position); backdrop.position.copy(camera.position);
   // on the ledge the moonlight comes from higher up than the moon is drawn, so the shadow falls across the stone and then up the wall
   if (dawn.visible) sun.position.set(.34, .46, -.95).normalize(); else sun.position.copy(skyU.sunDir.value); sun.position.multiplyScalar(8).add(bird.root.position);
@@ -3339,7 +3486,7 @@ function start(data) {
   setTimeout(() => $('load').classList.add('gone'), 200);
 }
 // ?debug: step any scene to any moment, for checking places without watching whole flights
-if (PARAMS.has('debug')) window.__pp = { renderer, tick, thaw: v => { frozen = v; }, composer, scene, camera, grade, bloom, sky, perf, pr: () => PR, LIB, planJourney, zoneOf, ZONES, sets, get CH() { return CH; }, encodeLetter, decodeLetter, renderer, camera, freeze(v) { frozen = v; },
+if (PARAMS.has('debug')) window.__pp = { bird, renderer, tick, thaw: v => { frozen = v; }, composer, scene, camera, grade, bloom, sky, perf, pr: () => PR, LIB, planJourney, zoneOf, ZONES, sets, get CH() { return CH; }, encodeLetter, decodeLetter, renderer, camera, freeze(v) { frozen = v; },
   look(p, q, f) { camera.position.set(...p); camera.up.set(0, 1, 0); camera.fov = f || 40; camera.updateProjectionMatrix(); camera.lookAt(...q); cullTiles(); composer.render(); },
   state() { return { mode, t: +(now() - t0).toFixed(1), at: CUR && CUR.id, snd: A.ctx && A.ctx.state, st: A.ctx && +A.ctx.currentTime.toFixed(1), still: +sndStill.toFixed(1), off: +sndOff.toFixed(1) }; },
   snd: { A, music, CH: () => CH, end: () => END, init: initAudio, sfx }, shoot(L, who, id, lt, envI, shotI) { frozen = true; mode = 'play'; A.on = false; for (const k of ['compose', 'sent', 'arrive', 'lost', 'letter']) $(k).hidden = true; applyView(); CS.g.visible = false; setJourney(L, who); const i = CH.findIndex(c => c.id === id), c = CH[i]; readyScene(c); if (envI !== undefined) c.env = c.envs[envI % c.envs.length]; if (shotI !== undefined) c.shots = SHOTS[shotI % SHOTS.length]; curCh = -1; clearParticles(); perf.warm = 0; const n = 24; for (let k = n; k >= 0; k--) tick(.04, c.t + Math.max(.01, lt - k * .04)); return c.title; } };
