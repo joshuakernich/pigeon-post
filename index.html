@@ -10,17 +10,16 @@
 <meta property="og:site_name" content="Pigeon Post">
 <meta property="og:title" content="A pigeon is on its way to you">
 <meta property="og:description" content="Someone sent you a letter by pigeon. Watch it fly to your window.">
-<meta property="og:url" content="https://joshuakernich.github.io/pigeon-post/">
-<meta property="og:image" content="https://joshuakernich.github.io/pigeon-post/img/share.jpg">
+<meta property="og:image" content="https://joshuakernich.github.io/pigeon-post/img/letter.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="A pigeon with a leather backpack on a moonlit ledge beside the Pigeon Post logo">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://joshuakernich.github.io/pigeon-post/img/share.jpg">
+<meta name="twitter:image" content="https://joshuakernich.github.io/pigeon-post/img/letter.jpg">
 <link rel="preload" as="image" href="img/logo-inked.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&family=Caveat:wght@700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--ink:#f6f0e6;--soft:#c9c3d8;--gold:#f4b942;--glass:rgba(11,13,36,.74);--line:rgba(255,255,255,.14)}
 *{box-sizing:border-box;min-width:0}
@@ -138,7 +137,7 @@ body.cine #bars::before,body.cine #bars::after{height:9vh}
 #skip{right:10px}#mute{left:10px}
 #skip[hidden],#mute[hidden]{display:none}
 #load{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:#090b20;font:600 22px 'Cormorant Garamond',serif;color:var(--gold);transition:opacity .8s}
-#load.gone{opacity:0;pointer-events:none}
+#load.gone{opacity:0;pointer-events:none}#load>div{width:min(480px,78vw);text-align:center}#load img{display:block;width:100%;height:auto;animation:logoIn 2.4s ease-in-out infinite alternate}#load p{margin:14px 0 0}@keyframes logoIn{from{transform:translateY(5px) scale(.985)}to{transform:translateY(-5px) scale(1.015)}}@media(prefers-reduced-motion:reduce){#load img{animation:none}}
 #letter{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:4vh 16px;background:radial-gradient(ellipse at center,rgba(8,10,30,.15),rgba(4,5,16,.78));animation:rise 1.2s both}
 #letter[hidden]{display:none}
 @keyframes rise{from{opacity:0;transform:translateY(30px)}}
@@ -236,7 +235,7 @@ body.cine #bars::before,body.cine #bars::after{height:9vh}
   <div class="btns" id="lBtns" hidden><button id="reply" class="primary"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z"/></svg><span>Send Reply</span></button><button id="replay"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v5.5h5.5M4.6 9.5A8.5 8.5 0 1 1 3.6 14"/></svg><span>Watch Again</span></button><button id="newl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.8L16.5 3.9a2 2 0 0 1 2.8 0l.8.8a2 2 0 0 1 0 2.8L8.8 18.8zM14.5 6l3.5 3.5"/></svg><span>New Letter</span></button></div>
 </div>
 
-<div id="load">Feeding the pigeon…</div>
+<div id="load"><div><img src="img/logo-inked.webp" alt="Pigeon Post" width="1100" height="367"><p id="loadMsg" role="status"></p></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
@@ -262,7 +261,7 @@ function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 10139
 const R = rng(20261221);
 const rr = (a, b) => a + (b - a) * R();
 
-if (!window.THREE) { $('load').textContent = 'The 3D engine could not load. Check your connection and reload.'; throw new Error('no three'); }
+if (!window.THREE) { $('loadMsg').textContent = 'The 3D engine could not load. Check your connection and reload.'; throw new Error('no three'); }
 const C = h => new THREE.Color(h).convertSRGBToLinear();
 
 function h3(x, y, z) { const n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return n - Math.floor(n); }
@@ -294,7 +293,7 @@ float fbm(vec3 p){float v=0.,a=.5;for(int i=0;i<${Q.oct};i++){v+=a*vn(p);p*=2.03
 const canvas = $('gl');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: !(window.THREE && THREE.EffectComposer), powerPreference: 'high-performance' }); }
-catch (e) { $('load').textContent = 'This device could not start 3D graphics.'; throw e; }
+catch (e) { $('loadMsg').textContent = 'This device could not start 3D graphics.'; throw e; }
 const PRMAX = Math.min(devicePixelRatio || 1, Q.prMax); let PR = PRMAX;
 renderer.setPixelRatio(PR);
 renderer.shadowMap.enabled = true;
@@ -895,8 +894,8 @@ function makeBird() {
       const paperTex = tex(cv(64, 64, (g, w) => { g.fillStyle = '#ead7a8'; g.fillRect(0, 0, w, w); for (let i = 0; i < 12; i++) { g.strokeStyle = 'rgba(120,80,30,.25)'; g.beginPath(); g.moveTo(0, i * 5.5 + R() * 2); g.lineTo(w, i * 5.5 + R() * 2); g.stroke(); } }));
       const paper = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .11, 20), new THREE.MeshStandardMaterial({ map: paperTex, roughness: .9 })); sc.add(paper); inkHull(paper, .006);
       for (const y of [-.057, .057]) { const cap = new THREE.Mesh(new THREE.CylinderGeometry(.028, .028, .007, 20), std('#9a6a34', .45, { metalness: .3 })); cap.position.y = y; sc.add(cap); inkHull(cap, .005); }
-      for (const y of [-.02, .02]) { const rib = new THREE.Mesh(new THREE.TorusGeometry(.0265, .004, 6, 24), std('#b3202c', .5)); rib.rotation.x = Math.PI / 2; rib.position.y = y; sc.add(rib); inkHull(rib, .003); }
-      const seal = new THREE.Mesh(new THREE.CylinderGeometry(.011, .012, .006, 14), std('#9c0f1a', .3)); seal.rotation.z = Math.PI / 2; seal.position.set(.028, 0, 0); sc.add(seal); inkHull(seal, .004);
+      const rib = new THREE.Mesh(new THREE.CylinderGeometry(.0268, .0268, .017, 24), std('#8f1a26', .6)); sc.add(rib); inkHull(rib, .0045);
+      const seal = new THREE.Mesh(new THREE.CylinderGeometry(.0125, .0135, .007, 16), std('#c0121a', .35)); seal.rotation.z = Math.PI / 2; seal.position.set(.03, 0, 0); sc.add(seal); inkHull(seal, .004);
     }
   }
   // a little leather backpack on the back, strapped round the body, holding the rolled letter
@@ -1570,6 +1569,10 @@ const v3env = {
 };
 
 /* ============================== scene library: land ============================== */
+// smooth value along a list, a tapering tube along a curve, and an ink shell a little larger than a model
+const curveAt = (A, s) => { const f = s * (A.length - 1), i = Math.min(A.length - 2, Math.floor(f)), t = f - i, g = k => A[clamp(k, 0, A.length - 1)], a = g(i - 1), b = g(i), c = g(i + 1), d = g(i + 2); return .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t); };
+const limbTube = (pts, rad, sq, tint, nu = 14, nv = 12) => { const cv_ = new THREE.CatmullRomCurve3(pts.map(q => new THREE.Vector3(...q))), P = new THREE.Vector3(), T_ = new THREE.Vector3(), X = new THREE.Vector3(1, 0, 0), U = new THREE.Vector3(); return skin(nu, nv, (u, v) => { cv_.getPoint(u, P); cv_.getTangent(u, T_); U.crossVectors(X, T_).normalize(); const a = v * TAU, r = Math.max(.004, curveAt(rad, u)), sx = Math.sin(a) * r * sq, uy = Math.cos(a) * r; return [P.x - sx, P.y + U.y * uy, P.z + U.z * uy]; }, tint); };
+const inked = (g, w) => { const q = g.attributes.position, n = g.attributes.normal, hull = g.clone(), h = hull.attributes.position; for (let i = 0; i < q.count; i++) h.setXYZ(i, q.getX(i) + n.getX(i) * w, q.getY(i) + n.getY(i) * w, q.getZ(i) + n.getZ(i) * w); return hull; };
 // a dromedary lofted from cross-sections: one tall hump, a long dipping neck, knobbly knees, and a woven blanket with rolled rugs for the road
 const camelFur = vcSoft.clone(), camelLine = new THREE.MeshBasicMaterial({ color: C('#0b0a12'), side: THREE.BackSide });
 function strideMat(m) {
@@ -1583,12 +1586,11 @@ function strideMat(m) {
   m.customProgramCacheKey = () => 'stride' + m.type; m.needsUpdate = true;
 }
 function camelGeo() {
-  const fur = C('#c9935a'), dark = C('#8a5a34'), pale = C('#e6c08a'), red = C('#a83a34'), gold = C('#e2b04e'), teal = C('#2f6a6c'), at = (A, s) => { const f = s * (A.length - 1), i = Math.min(A.length - 2, Math.floor(f)), t = f - i, g = k => A[clamp(k, 0, A.length - 1)], a = g(i - 1), b = g(i), c = g(i + 1), d = g(i + 2); return .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t); };
+  const fur = C('#c9935a'), dark = C('#8a5a34'), pale = C('#e6c08a'), red = C('#a83a34'), gold = C('#e2b04e'), teal = C('#2f6a6c'), at = curveAt;
   const W = [.08, .32, .42, .47, .49, .47, .42, .33, .08], TP = [.1, .34, .42, .72, 1.12, .84, .5, .36, .08], BT = [.1, .38, .5, .53, .5, .44, .36, .28, .08];
   const shape = (s, a, k) => { const c = Math.cos(a), t = at(TP, s); return [at(W, s) * Math.sin(a) * k * (c > 0 ? 1 - .3 * c * sm(.5, 1, t) : 1), 1.95 + (c > 0 ? t : at(BT, s)) * c * k, -1.15 + 2.3 * s]; };
   const body = skin(30, 26, (s, v) => shape(s, v * TAU, 1), (o, s, v) => { const c = Math.cos(v * TAU); mixC(o, pale, fur, sm(-.9, -.2, c)); if (c > .5) o.lerp(dark, sm(.6, 1, c) * sm(.45, .95, at(TP, s)) * .7); });
-  // a tapering tube along a curve, for the neck, head, legs and tail
-  const tube = (pts, rad, sq, tint, nu = 14, nv = 12) => { const cv_ = new THREE.CatmullRomCurve3(pts.map(q => new THREE.Vector3(...q))), P = new THREE.Vector3(), T_ = new THREE.Vector3(), X = new THREE.Vector3(1, 0, 0), U = new THREE.Vector3(); return skin(nu, nv, (u, v) => { cv_.getPoint(u, P); cv_.getTangent(u, T_); U.crossVectors(X, T_).normalize(); const a = v * TAU, r = Math.max(.004, at(rad, u)), sx = Math.sin(a) * r * sq, uy = Math.cos(a) * r; return [P.x - sx, P.y + U.y * uy, P.z + U.z * uy]; }, tint); };
+  const tube = limbTube;
   const plain = (o, u) => mixC(o, fur, pale, .15), ps = [body];
   ps.push(tube([[0, 2.0, -.8], [0, 1.78, -1.3], [0, 2.05, -1.72], [0, 2.65, -1.86], [0, 3.02, -1.95]], [.34, .27, .2, .165, .15], .8, (o, u, v) => mixC(o, fur, dark, sm(.2, -.7, Math.cos(v * TAU)) * .5), 20));
   ps.push(tube([[0, 2.98, -1.74], [0, 3.1, -1.95], [0, 3.04, -2.22], [0, 2.93, -2.48], [0, 2.86, -2.6]], [.03, .2, .165, .14, .05], .85, (o, u) => mixC(o, fur, pale, sm(.5, .85, u)), 18));
@@ -1601,7 +1603,7 @@ function camelGeo() {
   for (const sx of [-1, 1]) { for (let i = 0; i < 6; i++) { const q = shape(lerp(.3, .71, i / 5), sx * 1.75, 1.09); ps.push(part(G3.cone(6), i % 2 ? '#e2b04e' : '#a83a34', [q[0], q[1] - .1, q[2]], [.04, .18, .04])); } ps.push(part(G3.cyl(1, 1, 12), sx > 0 ? '#2f6a6c' : '#d08a3e', [sx * .56, 2.12, .0], [.17, .95, .17], [Math.PI / 2, 0, 0])); for (const z of [-.28, .28]) ps.push(part(G3.cyl(1, 1, 12), '#efe0bd', [sx * .56, 2.12, z], [.178, .07, .178], [Math.PI / 2, 0, 0])); }
   // halter
   ps.push(part(G3.tor(.12, 6, 18), '#a83a34', [0, 3.0, -2.33], [.135, .15, .16], [.25, 0, 0]));
-  const g = model(...ps), q = g.attributes.position, n = g.attributes.normal, hull = g.clone(), h = hull.attributes.position; for (let i = 0; i < q.count; i++) h.setXYZ(i, q.getX(i) + n.getX(i) * .045, q.getY(i) + n.getY(i) * .045, q.getZ(i) + n.getZ(i) * .045); return { g, hull };
+  const g = model(...ps); return { g, hull: inked(g, .045) };
 }
 place('dunes', { title: 'The Red Dunes', env: [v3env.goldDay, v3env.dusk, v3env.moon], tags: ['land', 'dry'], v: 36, build(g) {
   const w = world(g), a = C('#7a3416'), b = C('#e08a45'), c = C('#f4b878');
@@ -1663,30 +1665,98 @@ place('blossom', { title: 'The Blossom Gates', env: [v3env.morn, v3env.dusk, v3e
   return { w, f: flurry(g, { n: 1000, colors: ['#ffc8da', '#ffe0ec', '#ff9cc0'], size: .26, leaf: 1, sway: 1.5 }) };
 }, tick(lt, dt, b) { b.f.go(dt, 3, -2, 18); } });
 
+// a packed bed of tulips. the planting repeats every 10 units, so a patch that stays with the bird can slide and wrap unseen:
+// sculpted flowers close by, simple cups beyond them. every flower nods in the wind
+const tulipLit = { value: new THREE.Color(1, 1, 1) };
+function tulipBed(g, cs, hy) {
+  const mat = vcMat.clone(), P = 10, grp = new THREE.Group(), grey = v => new THREE.Color(v, v, v), lo = grey(.56), hi = grey(1.08); g.add(grp);
+  mat.onBeforeCompile = s => { s.uniforms.wt = moteU.time; s.vertexShader = 'uniform float wt;\n' + s.vertexShader.replace('#include <color_vertex>', 'vColor=color.r>.5?color*instanceColor:color;').replace('#include <begin_vertex>', `vec3 transformed=position;{vec3 wp=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;float b=position.y*position.y*.1;transformed.x+=b*(sin(wt*1.8+wp.x*.22+wp.z*.12)+.4*sin(wt*4.1+wp.x*1.7));transformed.z+=b*.6*cos(wt*1.5+wp.x*.3);}`); s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*.38*ambientLightColorT;').replace('void main() {', 'uniform vec3 ambientLightColorT;\nvoid main() {'); s.uniforms.ambientLightColorT = tulipLit; };
+  mat.customProgramCacheKey = () => 'tulip'; // petals glow a little, as if the light came through them
+  const cup = (nu, nv, k) => skin(nu, nv, (u, v) => { const a = v * TAU, tip = Math.round(v * nv) % 2, r = curveAt([.05, .24, .27, .19], u) * k; return [Math.sin(a) * r * (tip ? 1.06 : .9), .8 + u * (tip ? .62 : .46) * k, Math.cos(a) * r * (tip ? 1.06 : .9)]; }, (o, u) => mixC(o, lo, hi, u));
+  const near = model(cup(3, 12, 1), part(G3.cyl(.028, .036, 3), '#4f9a3c', [0, .4, 0], [1, .84, 1]), part(G3.cone(3), '#3f8a38', [.13, .36, .02], [.1, .8, .035], [0, .3, -.3]), part(G3.cone(3), '#57a044', [-.12, .3, -.03], [.09, .68, .035], [0, -.4, .34]));
+  const far = model(cup(2, 6, 1.25), part(G3.cone(3), '#3f8a38', [0, .4, 0], [.2, .8, .2]));
+  const plant = (step, zs, xm) => { const out = []; for (let k = Math.floor((400 - xm) / 9); k * 9 - 400 < xm; k++) { const nx = Math.round(7.6 / step), nz = Math.round(P / step); for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const x = k * 9 - 400 + 1.25 + (i + .5) / nx * 7.6 + rr(-.17, .17) * step; if (Math.abs(x) < xm) out.push({ x, z: (j + (i % 2) * .5 + rr(-.2, .2)) / nz * P, s: rr(.95, 1.3), r: R() * 6, t: rr(-.1, .1), c: cs[k % 6].clone().multiplyScalar(rr(.8, 1.12)) }); } } return out; };
+  const lay = (geo, pat, z0, z1, keep) => { const ms = [], co = []; for (let z = z0; z < z1; z += P) for (const q of pat) { if (keep && !keep(q.x, z)) continue; dummy.position.set(q.x, hy(q.x) - .05, z + q.z); dummy.rotation.set(q.t, q.r, q.t); dummy.scale.setScalar(q.s); dummy.updateMatrix(); ms.push(dummy.matrix.clone()); co.push(q.c); }
+    dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); const im = new THREE.InstancedMesh(geo, mat, ms.length); ms.forEach((m, i) => { im.setMatrixAt(i, m); im.setColorAt(i, co[i]); }); im.frustumCulled = false; grp.add(im); };
+  const nb = MOBILE ? 18 : 27; lay(near, plant(MOBILE ? .95 : .72, 0, nb), -40, MOBILE ? 10 : 20);
+  lay(far, plant(MOBILE ? 1.35 : 1, 0, MOBILE ? 40 : 54), MOBILE ? -120 : -150, MOBILE ? 50 : 80, (x, z) => Math.abs(x) >= nb || z < -40 || z >= (MOBILE ? 10 : 20));
+  return grp;
+}
 place('tulips', { title: 'The Tulip Fields', env: [v3env.noon, v3env.morn, v3env.dusk], tags: ['land', 'green'], v: 30, build(g) {
-  const w = world(g), cs = ['#e02a3a', '#ffc21e', '#f05a9a', '#ffffff', '#8a3ac0', '#ff7a20'].map(C), gr = C('#3f8a34');
-  terrain(w, { W: 280, nx: 180, nz: 12, h: (x, z) => -8 + sm(40, 140, Math.abs(x)) * 6, c: (o, x, y, z) => { const k = Math.floor((x + 400) / 9), f = ((x + 400) % 9) / 9; if (f < .2) o.copy(gr); else o.copy(cs[k % 6]).lerp(gr, .12 + .2 * h3(Math.floor(x * 2), 0, Math.floor(z))); } });
-  const fl = model(part(G3.cone(5), '#ffffff', [0, .5, 0], [.32, .7, .32], [Math.PI, 0, 0]), part(G3.cyl(.05, .05, 4), '#3f8a34', [0, 0, 0]));
-  sow(w, [[fl, vcMat]], MOBILE ? 700 : 1600, o => { const x = rr(-34, 34), k = Math.floor((x + 400) / 9), f = ((x + 400) % 9) / 9; if (f < .2) return false; o.position.set(x, -7.7, rr(0, 200)); o.scale.setScalar(rr(.9, 1.4)); return cs[k % 6]; });
+  const w = world(g), cs = ['#e02a3a', '#ffc21e', '#f05a9a', '#fff0d8', '#8a3ac0', '#ff7a20'].map(C), gr = C('#2f6e2c'), hy = x => -8 + sm(40, 140, Math.abs(x)) * 6, bed = tulipBed(g, cs, hy);
+  terrain(w, { W: 280, nx: 280, nz: 20, h: hy, c: (o, x, y, z) => { const k = Math.floor((x + 400) / 9), f = ((x + 400) % 9) / 9; if (f < .12) o.copy(gr).multiplyScalar(.6); else { o.copy(cs[k % 6]).multiplyScalar(.8).lerp(gr, .3 + .25 * h3(Math.floor(x * 2), 0, Math.floor(z))); if (Math.abs(x) < (MOBILE ? 39 : 53)) o.lerp(gr, .6).multiplyScalar(.5); } } });
   const mill = model(part(G3.cyl(.62, 1, 8), '#e8dcc4', [0, 1.5, 0], [1.5, 3, 1.5]), part(G3.cyl(1, 1.02, 8), '#7a3a24', [0, .3, 0], [1.55, .6, 1.55]), part(G3.cone(8), '#5a2c1c', [0, 3.4, 0], [1.1, .9, 1.1]), part(G3.box(), '#ffdc90', [0, 1.6, 1.2], [.4, .5, .3], [0, 0, 0], 1.5));
   const ms = []; for (let i = 0; i < 9; i++) ms.push({ p: [side(15, 60), -8, i * 22 + 6], s: rr(2.4, 3.6) });
   sow(w, [[mill, vcMat]], 9, (o, i) => { o.position.set(...ms[i].p); o.scale.setScalar(ms[i].s); });
   const sail = model(...[0, 1, 2, 3].map(i => part(G3.box(), '#f4ead4', [Math.cos(i * Math.PI / 2) * 1.5, Math.sin(i * Math.PI / 2) * 1.5, 0], i % 2 ? [.5, 2.5, .06] : [2.5, .5, .06])), part(G3.box(), '#4a2c1c', [0, 0, 0], [.35, .35, .5]));
   const spin = spinner(w, sail, vcMat, ms.map(m => ({ p: [m.p[0], m.p[1] + 3 * m.s, m.p[2] + 1.35 * m.s], s: m.s, ph: R() * 6, sp: rr(.7, 1.2) })));
-  return { w, spin, f: flurry(g, { n: 220, colors: ['#f05a9a', '#ffd040', '#ffffff'], size: .2, leaf: 1 }) };
-}, tick(lt, dt, b) { b.spin(T); b.f.go(dt, 2, -.6, 24); } });
+  return { w, bed, spin, f: flurry(g, { n: 220, colors: ['#f05a9a', '#ffd040', '#ffffff'], size: .2, leaf: 1 }) };
+}, tick(lt, dt, b) { tulipLit.value.copy(this.env.lc).multiplyScalar(.55 * (this.env.li || 1)); b.bed.position.z = b.w.s % 10; b.spin(T); b.f.go(dt, 2, -.6, 24); } });
 
+// a giraffe: sloping back, long neck with a mane, and a coat of net-like patches worked out per pixel. patches lie only where the hide is cream
+const grassMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, side: THREE.DoubleSide }), girFur = vcSoft.clone(), girLine = camelLine.clone();
+function giraffeMat(m, coat) {
+  m.onBeforeCompile = s => { s.uniforms.wt = moteU.time; s.vertexShader = 'uniform float wt;varying vec3 vP,vHide;\n' + s.vertexShader.replace('#include <begin_vertex>', `vP=position;${coat ? 'vHide=color;' : 'vHide=vec3(0.);'}vec3 transformed=position;{float t=wt*2.3;
+    #ifdef USE_INSTANCING
+    t+=instanceMatrix[3].z*.7+instanceMatrix[3].x;
+    #endif
+    float leg=step(position.y,2.3)*step(.12,abs(position.x))*step(abs(position.z),1.2),d=clamp((2.3-position.y)/2.3,0.,1.),ph=t+(position.x>0.?3.14:0.)+(position.z>0.?.8:0.);
+    transformed.z+=leg*sin(ph)*.5*d;transformed.y+=leg*max(0.,cos(ph))*.26*d;
+    float nk=smoothstep(3.5,6.,position.y);transformed.z+=nk*(.16*sin(t*2.)-.05);transformed.y+=(1.-leg)*sin(t*2.+.6)*.03;transformed.x+=nk*.08*sin(t);}`);
+    if (coat) s.fragmentShader = 'varying vec3 vP,vHide;\nvec3 gh(vec3 p){p=vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6)));return fract(sin(p)*43758.5453);}\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      {float hide=1.-smoothstep(.08,.25,distance(vHide,vec3(${C('#f0d6a0').toArray().map(x => x.toFixed(3)).join()})));if(hide>.01){vec3 q=vP*vec3(2.3,2.1,2.5)+7.,c=floor(q),f=q-c;float a=9.,b=9.,id=0.;
+       for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)for(int k=-1;k<=1;k++){vec3 o=vec3(float(i),float(j),float(k)),h=gh(c+o),r=o+.15+h*.7-f;float e=length(r);if(e<a){b=a;a=e;id=h.x;}else if(e<b)b=e;}
+       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.085,.025)*(.75+id*.6)*(1.25-.45*a),smoothstep(.09,.14,b-a)*hide);}diffuseColor.rgb*=.56;}`); };
+  m.customProgramCacheKey = () => 'giraffe' + coat; m.needsUpdate = true;
+}
+function giraffeGeo() {
+  const hide = C('#f0d6a0'), pale = C('#fbf0d8'), tan = C('#d9a05a'), dark = C('#7a4322'), black = '#0b0a12';
+  const W = [.08, .33, .42, .45, .46, .43, .36, .08], TP = [.1, .5, .64, .52, .42, .38, .32, .08], BT = [.1, .46, .58, .56, .5, .42, .3, .08];
+  const ps = [skin(24, 24, (u, v) => { const a = v * TAU, c = Math.cos(a); return [curveAt(W, u) * Math.sin(a), 3.05 + (c > 0 ? curveAt(TP, u) : curveAt(BT, u)) * c, -1.1 + 2.15 * u]; }, (o, u, v) => mixC(o, pale, hide, sm(-.95, -.65, Math.cos(v * TAU))))];
+  ps.push(limbTube([[0, 3.02, -.55], [0, 3.62, -.98], [0, 4.6, -1.34], [0, 5.55, -1.62], [0, 5.95, -1.72]], [.46, .37, .25, .185, .165], .8, o => o.copy(hide), 20, 14));
+  ps.push(limbTube([[0, 3.72, -.62], [0, 4.6, -1.09], [0, 5.5, -1.41], [0, 6.08, -1.56]], [.05, .1, .1, .05], .42, o => o.copy(dark), 12, 6));
+  ps.push(limbTube([[0, 5.95, -1.5], [0, 6.08, -1.74], [0, 6.02, -2.06], [0, 5.87, -2.4], [0, 5.79, -2.54]], [.03, .2, .165, .125, .05], .86, (o, u) => mixC(o, tan, pale, sm(.45, .8, u)), 16, 12));
+  for (const x of [-1, 1]) {
+    ps.push(part(G3.sph(10, 8), black, [x * .148, 6.08, -1.9], [.035, .055, .062]), part(G3.sph(6, 5), '#ffffff', [x * .176, 6.1, -1.92], .014), part(G3.sph(7, 5), black, [x * .055, 5.9, -2.52], [.02, .014, .02]));
+    ps.push(part(G3.cyl(.028, .04, 7), '#d9a05a', [x * .08, 6.36, -1.68], [1, .28, 1], [.25, 0, -x * .12]), part(G3.sph(8, 6), '#3a2016', [x * .1, 6.51, -1.64], [.05, .055, .05]), part(G3.sph(8, 6), '#d9a05a', [x * .29, 6.15, -1.6], [.16, .06, .035], [0, x * .35, x * .25]));
+    for (const [z, k] of [[-.7, .05], [.74, -.13]]) ps.push(limbTube([[x * .25, 3.0, z], [x * .27, 2.2, z - k * .4], [x * .27, 1.28, z + k], [x * .27, .6, z], [x * .27, .1, z]], [z > 0 ? .34 : .28, .19, .125, .075, .085], .8, (o, u) => mixC(o, hide, pale, sm(.42, .62, u)), 16, 9), part(G3.cyl(.085, .12, 8), '#3a2418', [x * .27, .07, z - .02], [1, .15, 1.2]));
+  }
+  ps.push(limbTube([[0, 3.3, .98], [0, 3.05, 1.24], [0, 2.4, 1.3]], [.05, .035, .025], 1, o => o.copy(tan), 7, 6), part(G3.ball(1), '#2a1812', [0, 2.2, 1.3], [.07, .24, .07]));
+  const g = model(...ps); return { g, hull: inked(g, .045) };
+}
+// an umbrella thorn: a leaning trunk that forks and forks again under flat, overlapping crowns
+function acaciaGeo(seed) {
+  const f = i => { const x = Math.sin(seed * 91.7 + i * 47.3) * 4375.5; return x - Math.floor(x); }, bark = C('#5a3a26'), barkL = C('#8a6040'), under = C('#38431e'), mid = C('#6a7c2c'), top = C('#a3ae48'), ps = [], fk = [.12 * (f(1) - .5), 1.05, .1];
+  const wood = (pts, rad) => ps.push(limbTube(pts, rad, 1, (o, u, v) => mixC(o, bark, barkL, .5 + .5 * Math.sin(v * TAU)), 5, 6));
+  wood([[0, -.2, 0], [.1 * (f(2) - .5), .5, .05], fk], [.17, .12, .1]);
+  for (let i = 0; i < 5; i++) { const a = i * TAU / 5 + f(i + 3), r = i ? .75 + f(i + 9) * .45 : .1, x = Math.cos(a) * r, z = Math.sin(a) * r, y = 2.05 + f(i + 15) * .28 + (i ? 0 : .28), rx = .78 + f(i + 21) * .35, h = .2 + f(i + 27) * .08, w1 = f(i + 33) * 6;
+    wood([fk, [x * .5, 1.55, z * .5], [x, y, z]], [.085, .055, .03]);
+    ps.push(skin(6, 11, (u, v) => { const t = u * Math.PI, b = v * TAU, k = 1 + .09 * Math.sin(b * 3 + w1) + .06 * Math.sin(b * 5 + w1 * 2), c = Math.cos(t); return [x + Math.sin(b) * Math.sin(t) * rx * k, y + (c > 0 ? c * h : c * .07), z + Math.cos(b) * Math.sin(t) * rx * k]; }, (o, u, v, n) => { if (n.y < 0) o.copy(under); else mixC(o, mid, top, sm(.35, .95, n.y) * (.7 + .3 * f(i + 40))); })); }
+  const g = model(...ps); return { g, hull: inked(g, .022) };
+}
 place('savanna', { title: 'The Long Grass', env: [v3env.dusk, v3env.goldDay], tags: ['land', 'dry'], v: 30, build(g) {
-  const w = world(g), a = C('#8a6424'), b = C('#e0b050');
-  const h = (x, z) => -9 + pfbm(x, z, .025, 200) * 4; terrain(w, { h, c: (o, x, y, z) => mixC(o, a, b, pfbm(x, z, .12, 200)) });
-  const aca = model(part(G3.cyl(.09, .16, 5), '#4a3020', [0, 1, 0], [1, 2.2, 1], [0, 0, .12]), part(G3.cyl(.06, .09, 5), '#4a3020', [.45, 1.9, 0], [1, 1.2, 1], [0, 0, -.8]), part(G3.ball(), '#5a6a28', [0, 2.4, 0], [2, .32, 1.8]), part(G3.ball(), '#6f7c30', [.7, 2.7, .3], [1.3, .26, 1.2]));
-  sow(w, [[aca, vcMat]], 70, o => { const x = side(9, 100), z = rr(0, 200); o.position.set(x, h(x, z) - .2, z); o.scale.setScalar(rr(2, 4)); o.rotation.y = R() * 6; });
-  const gir = model(part(G3.ball(), '#d89a48', [0, 2.6, 0], [.55, .65, 1.1]), part(G3.cyl(.16, .3, 6), '#d89a48', [0, 4.1, -1.2], [1, 3.2, 1], [-.3, 0, 0]), part(G3.box(), '#c08038', [0, 5.7, -1.95], [.34, .36, .9], [.25, 0, 0]), part(G3.box(), '#7a4a20', [0, 4.4, -1.05], [.12, 2.6, .12], [-.3, 0, 0]), ...[[-.3, -.7], [.3, -.7], [-.3, .7], [.3, .7]].map(([x, z]) => part(G3.cyl(.1, .08, 5), '#b87a38', [x, 1.1, z], [1, 2.4, 1])), ...[0, 1, 2, 3, 4, 5].map(i => part(G3.ball(0), '#8a5020', [i % 2 ? .46 : -.46, 2.7 + (i % 3) * .15, -.6 + i * .24], [.14, .2, .2])));
-  sow(w, [[gir, vcMat]], 14, o => { const x = side(9, 34), z = rr(0, 200); o.position.set(x, h(x, z), z); o.scale.setScalar(rr(1, 1.5)); o.rotation.y = rr(-1, 1); });
-  const gr = model(part(G3.cone(3), '#e8bc58', [0, .5, 0], [.12, 1.4, .05], [0, 0, .15]), part(G3.cone(3), '#d0a040', [.2, .4, .1], [.1, 1.1, .05], [0, 1, -.2]), part(G3.cone(3), '#f0cc70', [-.2, .4, -.1], [.1, 1.2, .05], [0, 2, .3]));
-  sow(w, [[gr, vcMat]], MOBILE ? 500 : 1100, o => { const x = rr(-30, 30), z = rr(0, 200); o.position.set(x, h(x, z), z); o.scale.setScalar(rr(.9, 2)); o.rotation.y = R() * 3; });
-  return { w, birds: flock(g, 22, { x: [-40, 40], y: [5, 18], z: [-160, -50], s: 1.4 }) };
-}, tick(lt, dt, b) { flyFlock(b.birds, lt, 6); } });
+  const w = world(g), a = C('#9a6a28'), b = C('#e2ae4c'), c = C('#8f9440'), PX = -19, PZ = 74, pond = (x, z) => 1 - sm(8, 15, Math.hypot(x - PX, (z - PZ) * .75));
+  const h = (x, z) => lerp(-9.5 + pfbm(x, z, .025, 200) * 4 + sm(45, 120, Math.abs(x)) * 5, -8.7 - 1 * (1 - sm(5, 10, Math.hypot(x - PX, (z - PZ) * .75))), pond(x, z));
+  terrain(w, { soft: 1, W: 300, nx: 110, nz: 80, h, c: (o, x, y, z) => { mixC(o, a, b, sm(.3, .7, pfbm(x, z, .07, 200))); o.lerp(c, Math.max(sm(.52, .75, pfbm(x, z, .035, 200, 30)) * .6, pond(x, z) * .8)); } });
+  const wm = new THREE.MeshLambertMaterial({ color: C('#3d7f94') }), wg = new THREE.CircleGeometry(12, 40); wg.rotateX(-Math.PI / 2); wg.scale(1, 1, 1.33); wg.translate(PX, -9.0, PZ); w.add(() => new THREE.Mesh(wg, wm));
+  // blue hills and one great snow-capped mountain, always the same distance away
+  const hills = skin(12, 420, (u, v) => { const t = v * TAU, d = Math.atan2(Math.sin(t - 3.16), Math.cos(t - 3.16)), R1 = 640, pk = 135 * Math.pow(Math.max(0, 1 - Math.abs(d) / .42), 1.35), flat = Math.min(pk, 104) + (pk > 104 ? 5 * Math.sin(t * 70) * .4 : 0), y = 14 + 11 * Math.sin(t * 5 + 1) + 8 * Math.sin(t * 11) + 4 * Math.sin(t * 29) + flat; return [Math.sin(t) * R1, lerp(-70, Math.max(6, y), u), Math.cos(t) * R1]; }, () => tmpC.setRGB(1, 1, 1));
+  const hu = { fogC: { value: new THREE.Color() } }, hm = new THREE.Mesh(hills, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: hu, vertexShader: 'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform vec3 fogC;varying vec3 vP;void main(){float t=atan(vP.x,vP.z);vec3 c=mix(fogC,fogC*vec3(.42,.42,.62),smoothstep(-25.,60.,vP.y)*.8);float l=vP.y+6.*sin(t*61.)+4.*sin(t*137.+vP.y*.1)+2.5*sin(t*293.);c=mix(c,mix(fogC,vec3(1.),.65),smoothstep(77.,79.,l));gl_FragColor=vec4(c,1.);}' })); hm.frustumCulled = false; g.add(hm);
+  const ink = camelLine, trees = [acaciaGeo(1), acaciaGeo(2), acaciaGeo(3)];
+  for (const t of trees) sow(w, [[t.g, vcSoft], [t.hull, ink]], MOBILE ? 9 : 15, o => { const x = side(15, 105), z = rr(0, 200); if (pond(x, z) > 0) return false; o.position.set(x, h(x, z) - .1, z); o.scale.setScalar(rr(2.6, 4.6)); o.rotation.y = R() * 6; const k = rr(.86, 1.1); return new THREE.Color(k, k, k * .95); });
+  // small herds with calves, some of them down at the water
+  const gir = giraffeGeo(); giraffeMat(instMat(girFur), true); giraffeMat(instMat(girLine), false);
+  const herd = [[PX + 11, PZ + 4, 1.9], [PX + 9, PZ + 14, 2.2], [PX + 12, PZ - 9, 1.3], [11, 28, .25], [16, 34, .1], [13, 40, .3, .62], [22, 22, .5], [-12, 128, -.3], [-17, 135, -.15], [-13, 141, -.2, .6], [12, 172, .2], [17, 180, .4], [24, 168, .1], [-24, 186, -.4]];
+  sow(w, [[gir.g, girFur], [gir.hull, girLine]], herd.length, (o, i) => { const [x, z, r, k] = herd[i]; o.position.set(x, h(x, z) + .02, z); o.scale.setScalar((k || 1) * rr(1.2, 1.45)); o.rotation.y = r; });
+  // knee-high grass in bending sheaves that take their root colour from the ground
+  const root = C('#a87630'), tipA = C('#f6d684'), tipB = C('#d9a444'), blades = []; for (let i = 0; i < 11; i++) { const t = i * 2.4, r = .1 + .5 * ((i * .618) % 1), ht = .75 + .55 * ((i * .381) % 1), le = .3 + .25 * ((i * .73) % 1), cx = Math.cos(t), cz = Math.sin(t), wd = .06, q = [], cl = [], P = (u, k) => [cx * (r + le * u * u) - cz * wd * k * (1 - u), ht * u, cz * (r + le * u * u) + cx * wd * k * (1 - u)]; for (const [u, k] of [[0, -1], [0, 1], [.55, -1], [.55, -1], [0, 1], [.55, 1], [.55, -1], [.55, 1], [1, 0]]) { q.push(...P(u, k)); const o = root.clone().lerp(i % 2 ? tipA : tipB, u); cl.push(o.r, o.g, o.b); } const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); bg.setAttribute('normal', new THREE.Float32BufferAttribute(q.map((_, j) => j % 3 === 1 ? 1 : 0), 3)); bg.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); blades.push(bg); }
+  const gm = instMat(grassMat); gm.onBeforeCompile = s => { s.uniforms.wt = moteU.time; s.vertexShader = 'uniform float wt;\n' + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed=position;{vec2 q=instanceMatrix[3].xz;float k=position.y*position.y*.16;transformed.x+=k*(sin(wt*2.+q.x*.2+q.y*.1)+.4*sin(wt*4.7+q.x));}'); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 geometryNormal=normal;'); }; gm.customProgramCacheKey = () => 'grass';
+  sow(w, [[model(...blades), grassMat]], MOBILE ? 1900 : 5600, o => { const x = rr(-1, 1), X = x * (30 + 22 * Math.abs(x)), z = rr(0, 200); if (pond(X, z) > .45) return false; o.position.set(X, h(X, z) - .05, z); o.scale.set(rr(1.5, 2.6), rr(.8, 1.6), rr(1.5, 2.6)); o.rotation.y = R() * 6; const k = rr(.82, 1.12); return new THREE.Color(k, k * rr(.92, 1.04), k * .9); });
+  const reeds = model(...[0, 1, 2, 3, 4].map(i => part(G3.cone(3), i % 2 ? '#6f8a3a' : '#8aa04a', [Math.cos(i * 1.3) * .25, .8, Math.sin(i * 1.3) * .25], [.06, 1.5 + i * .12, .06], [Math.sin(i * 1.3) * .15, 0, -Math.cos(i * 1.3) * .15])));
+  sow(w, [[reeds, vcMat]], 46, o => { const t = R() * TAU, r = rr(9.4, 11), x = PX + Math.cos(t) * r, z = PZ + Math.sin(t) * r * 1.33; o.position.set(x, h(x, z) - .1, z); o.scale.setScalar(rr(.8, 1.3)); o.rotation.y = R() * 6; });
+  sow(w, [[model(part(G3.rock(1), '#b0835a', [0, .3, 0], [1.3, .8, 1.1]), part(G3.rock(2), '#96683f', [1.1, .1, .5], [.7, .5, .6]), part(G3.rock(3), '#c09a6c', [-.2, 1, -.1], [.7, .55, .7])), vcMat]], 12, o => { const x = side(18, 80), z = rr(0, 200); if (pond(x, z) > 0) return false; o.position.set(x, h(x, z), z); o.scale.setScalar(rr(1, 3)); o.rotation.y = R() * 6; });
+  return { w, hu, birds: flock(g, 22, { x: [-40, 40], y: [5, 18], z: [-160, -50], s: 1.4 }), f: flurry(g, { n: 220, colors: ['#ffe2a0', '#f0c060'], size: .11, sway: .7 }) };
+}, tick(lt, dt, b) { b.hu.fogC.value.copy(this.env.fog); flyFlock(b.birds, lt, 6); b.f.go(dt, 2, 0, 26); } });
 
 place('temple', { title: 'The Lost Temple', env: [v3env.mist, v3env.goldDay, v3env.dusk], tags: ['land', 'green'], mus: 'space', v: 28, build(g) {
   const w = world(g, 220), a = C('#1f4a24'), b = C('#5a8a34');
@@ -2344,6 +2414,7 @@ const sfx = {
     }); },
   whistle() { if (!this.ok()) return; const t = A.ctx.currentTime; for (const [d, len] of [[0, .5], [.7, 1.5]]) for (const f of [466, 554, 698, 830]) tone('sawtooth', f * .97, t + d, len + .4, .05, A.fx, { f2: f, glide: .12, a: .06, hold: len, lp: 2200 }); noiseHit(t, 2.2, { type: 'bandpass', f: 2400, q: .8, a: .05, vol: .06 }); },
   whale() { if (!this.ok()) return; const t = A.ctx.currentTime; for (const [d, a, b, len] of [[.3, 160, 320, 2], [2.4, 300, 130, 2.4], [4.7, 190, 260, 1.8]]) { tone('sine', a, t + d, len, .2, A.dly, { f2: b, glide: len * .8, a: .5, hold: .3 }); tone('triangle', a * 1.5, t + d, len, .05, A.fx, { f2: b * 1.5, glide: len * .8, a: .6 }); } },
+  stamp() { if (!this.ok()) return; const t = A.ctx.currentTime; tone('sine', 150, t, .16, .32, A.fx, { f2: 62 }); noiseHit(t, .07, { type: 'lowpass', f: 900, vol: .5 }); noiseHit(t + .03, .16, { type: 'bandpass', f: 1500, q: .8, vol: .1 }); },
   crack() { if (!this.ok()) return; const t = A.ctx.currentTime; noiseHit(t, .06, { type: 'highpass', f: 1800, vol: .7 }); noiseHit(t + .05, .05, { type: 'highpass', f: 2600, vol: .5 }); tone('sine', 220, t, .15, .2, A.fx, { f2: 90 }); },
   unroll() { if (!this.ok()) return; const t = A.ctx.currentTime; for (let i = 0; i < 16; i++) noiseHit(t + i * .1 + Math.random() * .05, .12, { type: 'highpass', f: 2500 + Math.random() * 2500, vol: .12 + Math.random() * .12 }); noiseHit(t, 1.8, { type: 'bandpass', f: 1200, q: .5, vol: .08, a: .3 }); },
   chime() { if (!this.ok()) return; const t = A.ctx.currentTime; [74, 78, 81, 86, 90].forEach((m, i) => music.bell(m, t + .3 + i * .14, .7)); }
@@ -2513,28 +2584,30 @@ if (TOUCH) {
 }
 
 const LF = { on: false, landed: true, t: 0 };
-function startLetterFly() { setInk(false); drawCompose(); Object.assign(LF, { on: true, landed: false, t: 0 }); sfx.rustle && sfx.rustle(); }
+function startLetterFly() { setInk(false); drawCompose(); drawSeal(initialOf({ from: $('from').value })); Object.assign(LF, { on: true, landed: false, t: 0, stamped: false }); sfx.rustle && sfx.rustle(); }
 function updWriteScroll(dt) {
   const composing = !$('compose').hidden;
   if (bird.scroll) bird.scroll.visible = $('compose').hidden || LF.landed;
-  if (!composing && !LF.on) { CS.g.visible = false; return; }
+  if (!LF.on && (!composing || $('compose').classList.contains('rolling'))) { CS.g.visible = false; return; }
   const el = document.querySelector('#compose .sheet'), r = el.getBoundingClientRect();
   if (!LF.on) {
     if (r.width < 10) { CS.g.visible = false; return; }
     setInk(CS.openT > 1.05);
     if (CS.dirty || Math.abs(r.width - (CS.texW || 0)) > .5 || Math.abs(r.height - (CS.texH || 0)) > .5) drawCompose();
     CS.place(r, 1.1); CS.inner.position.set(0, 0, 0); CS.g.scale.setScalar(1);
-    CS.openT += dt; CS.roll(ease(clamp((CS.openT - .15) / .9, 0, 1))); CS.g.visible = true; return;
+    CS.openT += dt; CS.roll(ease(clamp((CS.openT - .15) / .9, 0, 1))); CS.bind(0, 0, 0); CS.g.visible = true; return;
   }
   // sending: roll it up from the bottom, then carry it in an arc onto the pack, spinning as it goes
-  LF.t += dt; const t = LF.t, ROLL = 1.15, HOLD = .2, FLY = 1.05;
+  LF.t += dt; const t = LF.t, ROLL = 1.05, HOLD = 1.25, FLY = 1.05, tb = t - ROLL + .1, sb = clamp((tb - .72) / .24, 0, 1);
   if (t < ROLL + HOLD) { CS.place(r, 1.1); CS.roll(1 - ease(clamp(t / ROLL, 0, 1))); CS.inner.position.set(0, 0, 0);
+    // rolled up: the ribbon winds round it, its ends drop, and the wax seal is pressed on where they cross
+    CS.bind(ease(clamp(tb / .55, 0, 1)), ease(clamp((tb - .45) / .35, 0, 1)), sb * sb); if (sb >= 1 && !LF.stamped) { LF.stamped = true; sfx.stamp(); }
     LF.start = (LF.start || new THREE.Vector3()).copy(CS.g.position).add(_lw.set(0, CS.H / 2, CS.Rf).applyQuaternion(camera.quaternion)); LF.q0 = (LF.q0 || new THREE.Quaternion()).copy(camera.quaternion); return; }
-  CS.roll(0); CS.inner.position.set(0, -CS.H / 2, -CS.Rf);
+  CS.roll(0); CS.inner.position.set(0, -CS.H / 2, -CS.Rf); CS.bind(1, 1, 1);
   const f = clamp((t - ROLL - HOLD) / FLY, 0, 1), e = ease(f);
   bird.scroll.getWorldPosition(_lw); bird.scroll.getWorldQuaternion(_lq); const ws = bird.scroll.getWorldScale(_lp).x;
   CS.g.position.lerpVectors(LF.start, _lw, e).addScaledVector(camera.up, Math.sin(f * Math.PI) * .14);
-  _lq2.copy(_lq).multiply(lfQZ); CS.g.quaternion.copy(LF.q0).slerp(_lq2, e).multiply(_lq.setFromAxisAngle(_lw.set(1, 0, 0), -e * TAU));
+  _lq2.copy(_lq).multiply(lfQZ); CS.g.quaternion.copy(LF.q0).slerp(_lq2, e).multiply(_lq.setFromAxisAngle(_lw.set(1, 0, 0), -e * TAU * .75));
   CS.g.scale.set(lerp(1, .11 * ws / CS.W, e), lerp(1, .027 * ws / CS.Rf, e), lerp(1, .027 * ws / CS.Rf, e));
   for (const rd of [CS.rodB, CS.rodT]) rd.scale.x = lerp(1, CS.W / CS.rodL, e);
   if (f >= 1) { LF.on = false; LF.landed = true; CS.g.visible = false; CS.g.scale.setScalar(1); for (const rd of [CS.rodB, CS.rodT]) rd.scale.x = 1; idleFlutter = .7; sfx.coo(.9); sfx.whoosh(.15); if (LF.done) LF.done(); }
@@ -2552,24 +2625,37 @@ function drawSeal(ch) {
   g.fillStyle = '#5c0205'; g.fillText(ch, x + 3, y + 5); g.fillStyle = '#ffe3c8'; g.fillText(ch, x, y); if (FS.sealMat) FS.sealMat.map.needsUpdate = true;
 }
 { FS.sealCnv = cv(256, 256, () => {}); drawSeal('P');
-  FS.sealMat = new THREE.MeshBasicMaterial({ map: tex(FS.sealCnv), fog: false, transparent: true });
-  FS.sealInk = lfInk.clone(); FS.sealInk.transparent = true;
-  FS.seal = new THREE.Group(); FS.halves = [];
-  for (const [a0, sx] of [[0, 1], [Math.PI, -1]]) { const geo = new THREE.CylinderGeometry(1, 1.05, .28, 28, 1, false, a0, Math.PI), gp = geo.attributes.position; for (let i = 0; i < gp.count; i++) geo.attributes.uv.setXY(i, gp.getX(i) * .475 + .5, .5 - gp.getZ(i) * .475); const m = new THREE.Mesh(geo, FS.sealMat); m.rotation.x = Math.PI / 2; const mi = new THREE.Mesh(m.geometry, FS.sealInk); mi.scale.set(1.1, 1.1, 1.1); m.add(mi); const h = new THREE.Group(); h.add(m); h.userData.sx = sx; FS.seal.add(h); FS.halves.push(h); }
-  FS.g.add(FS.seal); FS.seal.traverse(o => o.layers.enable(2)); }
+  for (const S of [FS, CS]) {
+    S.sealMat = S === FS ? new THREE.MeshBasicMaterial({ map: tex(FS.sealCnv), fog: false, transparent: true }) : FS.sealMat.clone(); S.sealInk = lfInk.clone(); S.sealInk.transparent = true; S.seal = new THREE.Group(); S.halves = [];
+    for (const [a0, sx] of [[0, 1], [Math.PI, -1]]) { const geo = new THREE.CylinderGeometry(1, 1.05, .28, 28, 1, false, a0, Math.PI), gp = geo.attributes.position; for (let i = 0; i < gp.count; i++) geo.attributes.uv.setXY(i, gp.getX(i) * .475 + .5, .5 - gp.getZ(i) * .475); const m = new THREE.Mesh(geo, S.sealMat); m.rotation.x = Math.PI / 2; const mi = new THREE.Mesh(m.geometry, S.sealInk); mi.scale.set(1.1, 1.1, 1.1); m.add(mi); const h = new THREE.Group(); h.add(m); h.userData.sx = sx; S.seal.add(h); S.halves.push(h); }
+    // the ribbon: a band that winds round the roll, and two swallow-tailed ends that hang from under the seal
+    S.ribMat = new THREE.MeshStandardMaterial({ color: C('#7d1420'), roughness: .8, fog: false, side: THREE.DoubleSide, emissive: C('#6a0f1a'), emissiveIntensity: .8 });
+    const band = () => { const q = new THREE.CylinderGeometry(1, 1, 1, 48, 1, true); q.rotateZ(Math.PI / 2); return q; }, tail = w => { const q = new THREE.Shape(); q.moveTo(-.5 - w, 0); q.lineTo(-.5 - w, -1 - w * 1.6); q.lineTo(0, -.84 - w * .4); q.lineTo(.5 + w, -1 - w * 1.6); q.lineTo(.5 + w, 0); return new THREE.ShapeGeometry(q); };
+    S.rib = new THREE.Group(); S.band = new THREE.Mesh(band(), S.ribMat); S.bandInk = new THREE.Mesh(band(), lfInk2); S.bandOut = new THREE.Mesh(band(), lfInk); S.rib.add(S.band, S.bandInk, S.bandOut);
+    S.tails = [-1, 1].map(sx => { const q = new THREE.Group(), i = new THREE.Mesh(tail(.13), lfInk2), f = new THREE.Mesh(tail(0), S.ribMat); i.position.z = -.02; q.add(i, f); q.userData.sx = sx; S.rib.add(q); return q; });
+    S.g.add(S.rib, S.seal); S.rib.traverse(o => { o.layers.enable(2); o.frustumCulled = false; }); S.seal.traverse(o => o.layers.enable(2));
+    // wrap: how far round the ribbon has gone. hang: how far the ends have dropped. press: 0 no seal, 1 seal set in place. fall: the ends slipping off once it's opened
+    S.bind = (wrap, hang, press, fall = 0) => {
+      const ik = S.ik, R = S.Ro, w = S.W * .13, tw = S.W * .06, y = S.inner.position.y + S.p, z = S.inner.position.z + R; S.rib.visible = wrap > .001 || (hang > .01 && fall < 1); S.rib.position.set(0, y, z);
+      const n = Math.round(48 * wrap) * 6; S.band.scale.set(w, R + ik * 1.3, R + ik * 1.3); S.bandInk.scale.set(w + ik * 2, R + ik * 1.1, R + ik * 1.1); S.bandOut.scale.set(w + ik * 2, R + ik * 2.3, R + ik * 2.3); for (const o of [S.band, S.bandInk, S.bandOut]) { o.visible = n > 0; o.geometry.setDrawRange(0, n); }
+      for (const o of S.tails) { const sx = o.userData.sx; o.visible = hang > .01 && fall < 1; o.scale.set(tw, Math.max(.001, S.W * .2 * hang * (sx > 0 ? 1 : .88)) * (1 - fall * .5), S.W * .1); o.position.set(sx * tw * .4 * (1 + fall * 4), -fall * fall * S.W * .55, R + ik * (sx > 0 ? 2.1 : 1.8)); o.rotation.z = sx * (.34 + fall * .9); }
+      const sr = S.W * .062; S.seal.visible = press > .01; S.seal.scale.setScalar(sr * lerp(1.9, 1, press)); S.seal.position.set(0, y, z + R + ik * 2.4 + sr * (.14 + (1 - press) * .8)); if (S === CS) S.sealInk.opacity = S.sealMat.opacity = clamp(press * 3, 0, 1);
+    };
+  }
+}
 // the words are part of the 3D paper while it unrolls. once it lies flat they are handed to a plain sheet of ink over the top,
 // drawn at the screen's own resolution and untouched by the film effects, so they read as sharp as print
 function letterLayout(L) {
   const paper = document.querySelector('#scroll .paper'), w = paper.getBoundingClientRect().width || Math.min(554, innerWidth - 58), maxH = Math.min(innerHeight * .62, 720), g = FS.cnv.getContext('2d'), padX = Math.max(20, Math.min(42, innerWidth * .05)), padY = 30;
   const date = (() => { try { return L.at ? new Date(L.at).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : ''; } catch (e) { return ''; } })();
   let fs = Math.max(19, Math.min(27, innerWidth * .034)), lh, body, tot;
-  for (; fs >= 14; fs -= 1) { g.setTransform(TEXS, 0, 0, TEXS, 0, 0); g.font = `italic 700 ${fs}px "Cormorant Garamond", serif`; lh = fs * 1.42; body = wrapLines(g, L.msg, w - padX * 2); tot = padY + lh + 12 + body.length * lh + 12 + (L.from ? lh : 0) + (date ? 24 : 0) + padY; if (tot <= maxH) break; }
+  for (; fs >= 14; fs -= 1) { g.setTransform(TEXS, 0, 0, TEXS, 0, 0); g.font = `italic 700 ${fs}px "Cormorant Garamond", serif`; lh = fs * 1.42; body = wrapLines(g, L.msg, w - padX * 2); tot = padY + lh + 12 + body.length * lh + 12 + (L.from ? lh : 0) + (date ? fs * 1.3 : 0) + padY; if (tot <= maxH) break; }
   const h = Math.max(200, Math.min(maxH, tot)); paper.style.height = h + 'px'; return { w, h, padX, padY, fs, lh, body, date };
 }
 function writeLetter(g, L, m) {
   g.textBaseline = 'top'; g.textAlign = 'left'; g.fillStyle = '#0d0703'; g.font = `italic 700 ${m.fs}px "Cormorant Garamond", serif`;
   let y = m.padY; g.fillText('Dear ' + (L.to || 'friend') + ',', m.padX, y); y += m.lh + 12; for (const ln of m.body) { g.fillText(ln, m.padX, y); y += m.lh; } y += 12;
-  g.textAlign = 'right'; if (L.from) { g.fillText('— ' + L.from, m.w - m.padX, y); y += m.lh; } if (m.date) { g.font = '700 13px Inter, sans-serif'; g.fillStyle = '#5c4326'; g.fillText(m.date, m.w - m.padX, y + 4); } g.textAlign = 'left';
+  g.textAlign = 'right'; if (L.from) { g.fillText('— ' + L.from, m.w - m.padX, y); y += m.lh; } if (m.date) { g.save(); g.font = `700 ${Math.round(m.fs * 1.08)}px Caveat, "Cormorant Garamond", cursive`; g.translate(m.w - m.padX, y); g.rotate(-.022); g.fillText(m.date, 0, 0); g.restore(); } g.textAlign = 'left';
 }
 function drawLetter() {
   const L = FS.L, m = FS.m = letterLayout(L), c = FS.cnv, g = c.getContext('2d'); c.width = Math.round(m.w * TEXS); c.height = Math.round(m.h * TEXS); g.setTransform(TEXS, 0, 0, TEXS, 0, 0); parchment(g, m.w, m.h);
@@ -2593,7 +2679,7 @@ function updReadScroll(dt) {
   const ot = FS.openAt < 0 ? 0 : T - FS.openAt, k = FS.openAt < 0 ? 0 : ease(clamp((ot - .3) / 1.9, 0, 1));
   FS.roll(k); FS.inner.position.y = -(FS.H / 2) * (1 - k); if (k >= 1 && !FS.crisp) crispLetter();
   // the seal rides on the front of the roll, pulsing gently until it's broken
-  const sr = FS.W * .075; FS.seal.scale.setScalar(sr); FS.seal.position.set(0, FS.inner.position.y + FS.p, FS.Ro * 2 + sr * .1);
+  const sr = FS.W * .062, off = clamp(ot / .75, 0, 1); FS.bind(1 - clamp(ot / .3, 0, 1), 1, 1, off);
   if (FS.openAt < 0) { const pu = .5 + .5 * Math.sin(T * 3.7); FS.sealMat.color.setScalar(.78 + .22 * pu); FS.seal.scale.setScalar(sr * (1 + .05 * pu)); FS.seal.visible = true; }
   else { const c = clamp(ot / .7, 0, 1); for (const h of FS.halves) { const sx = h.userData.sx; h.position.set(sx * c * 1.6, -c * c * 3, c * 1.2); h.rotation.set(c * 2 * sx, 0, sx * c * 1.4); } FS.sealInk.opacity = FS.sealMat.opacity = 1 - c; FS.seal.visible = c < 1; }
 }
@@ -2741,7 +2827,8 @@ async function decodeLetter(h) {
 }
 function clean(o) { const s = (v, n) => typeof v === 'string' ? v.slice(0, n) : ''; return { to: s(o.to, 40), from: s(o.from, 40), msg: s(o.msg, 600), at: typeof o.at === 'number' ? o.at : Date.now(), re: s(o.re, 20), tz: s(o.tz, 2) }; }
 function rid() { const a = 'abcdefghijkmnpqrstuvwxyz23456789'; let s = ''; const r = crypto.getRandomValues(new Uint8Array(9)); for (const b of r) s += a[b % a.length]; return s; }
-const fullLink = h => (BASE || '') + '#' + h;
+// shared links go through a tiny page that messaging apps can read quickly for the preview picture; it passes straight on to here
+const fullLink = h => BASE.replace(/[^\/]*$/, '') + 'l/#' + h;
 let selfHash = '';
 function setHash(h) { selfHash = h; try { location.hash = h; } catch (e) {} }
 
@@ -2796,7 +2883,7 @@ function revealCaret() {
 $('msg').addEventListener('input', () => { growMsg(); revealCaret(); }); $('msg').addEventListener('scroll', () => { $('msg').scrollTop = 0; });
 inkEl.addEventListener('scroll', () => { if (!CS.inked) CS.dirty = true; });
 new ResizeObserver(() => { growMsg(); revealCaret(); }).observe(inkEl);
-if (document.fonts) { document.fonts.load('italic 700 22px "Cormorant Garamond"').then(() => { growMsg(); CS.dirty = true; }).catch(() => {}); document.fonts.ready.then(growMsg); }
+if (document.fonts) { document.fonts.load('700 24px Caveat', '0123456789 December').then(() => { if (!$('letter').hidden && FS.L) drawLetter(); }).catch(() => {}); document.fonts.load('italic 700 22px "Cormorant Garamond"').then(() => { growMsg(); CS.dirty = true; }).catch(() => {}); document.fonts.ready.then(growMsg); }
 function updCount() { growMsg(); const n = $('msg').value.length; $('count').textContent = n + ' / 600'; $('count').classList.toggle('near', n > 480); $('send').disabled = !$('msg').value.trim(); }
 $('msg').addEventListener('input', updCount);
 $('form').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (!$('send').disabled) $('form').requestSubmit(); } });
@@ -2840,7 +2927,7 @@ async function route(draft) {
   const h = decodeURIComponent(location.hash.slice(1));
   if (h.startsWith('p-')) {
     shortCode = h;
-    $('load').textContent = 'Calling your pigeon…';
+    
     try {
       const db = await within(getDB(), 12000);
       if (!db) throw new Error('nodb');
