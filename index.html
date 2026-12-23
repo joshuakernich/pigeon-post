@@ -74,6 +74,8 @@ h1.logo{margin:-4px 0 6px;line-height:0}h1.logo img{display:block;width:100%;mar
 .scroll.d3 #seal{background:none;color:transparent;box-shadow:none;animation:sealGlow 1.7s ease-in-out infinite}
 .scroll.d3 #seal::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:3px solid #ffb45a;opacity:0;animation:sealRing 1.7s ease-out infinite}
 .scroll.d3.open #seal{opacity:0;animation:none}
+@media(min-width:600px){.scroll.d3 #seal{width:94px;height:94px}}
+.leaping .scroll.d3 #seal{opacity:0;animation:none;pointer-events:none}
 @keyframes sealGlow{0%,100%{box-shadow:0 0 10px 3px rgba(255,120,60,.35)}45%{box-shadow:0 0 30px 12px rgba(255,140,60,.85)}}
 @keyframes sealRing{0%,30%{transform:scale(1);opacity:0}40%{opacity:.9}100%{transform:scale(1.75);opacity:0}}
 @media(prefers-reduced-motion:reduce){.scroll.d3 #seal{animation:none;box-shadow:0 0 24px 9px rgba(255,140,60,.7)}.scroll.d3 #seal::after{animation:none}}
@@ -908,7 +910,7 @@ function makeBird() {
       const paper = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .11, 20), new THREE.MeshStandardMaterial({ map: paperTex, roughness: .9 })); sc.add(paper); inkHull(paper, .006);
       for (const y of [-.057, .057]) { const cap = new THREE.Mesh(new THREE.CylinderGeometry(.028, .028, .007, 20), std('#9a6a34', .45, { metalness: .3 })); cap.position.y = y; sc.add(cap); inkHull(cap, .005); }
       const rib = new THREE.Mesh(new THREE.CylinderGeometry(.0268, .0268, .017, 24), std('#8f1a26', .6)); sc.add(rib); inkHull(rib, .0045);
-      const seal = new THREE.Mesh(new THREE.CylinderGeometry(.0125, .0135, .007, 16), std('#c0121a', .35)); seal.rotation.z = Math.PI / 2; seal.position.set(.03, 0, 0); sc.add(seal); inkHull(seal, .004);
+      const seal = new THREE.Mesh(new THREE.CylinderGeometry(.0135, .0145, .008, 20), std('#c0121a', .35)); seal.rotation.z = Math.PI / 2; seal.position.set(.034, 0, 0); sc.add(seal); inkHull(seal, .0065);
     }
   }
   // a little leather backpack on the back, strapped round the body, holding the rolled letter
@@ -1456,15 +1458,14 @@ const STREETS = MOBILE ? [0, 35, -35, 70, -70] : [0, 35, -35, 70, -70, 105, -105
   const o = { wall: '#96483a', brick: 1, trim: '#e2c79c', door: '#2c5a58', doorAt: 2, lit: .55 }, wood = tex(cv(256, 256, (g, w) => { g.fillStyle = '#0b0a12'; g.fillRect(0, 0, w, w); for (let i = 0; i < 8; i++) for (let j = -1; j < 2; j++) { const l = 118 + R() * 34 | 0; g.fillStyle = `rgb(${l},${l * .66 | 0},${l * .42 | 0})`; g.fillRect(j * 160 + (i % 2) * 70 + 2, i * 32 + 2, 156, 28); } }), true, [2.4, 1.8]);
   const boards = new THREE.MeshPhongMaterial({ map: wood, specular: 0x000000 }), wallIn = std('#b8865c', .95), box = (w, h, d, x, y, z, m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); city.add(b); return b; }, inkBox = (w, h, d, x, y, z) => box(w + .16, h + .16, d + .16, x, y, z, cityInk);
   const fz = -92.2, FD = 10, cz = fz - FD / 2, sm3 = facade(4, 5, Object.assign({}, o, { doorAt: 9 })), one = facade(2, 1, Object.assign({}, o, { doorAt: 9, lit: 1 })), top_ = facade(5, 1, Object.assign({}, o, { doorAt: 9 }));
-  box(14, 14.5, FD, 0, -.32 - 7.25, cz, [sm3, sm3, boards, boards, facade(5, 5, o), sm3]); box(14, 2.9, FD, 0, 1.6 + 1.45, cz, [top_, top_, wallIn, wallIn, top_, top_]); inkBox(14, 14.5, FD, 0, -.32 - 7.25 - .08, cz); inkBox(14, 2.9, FD, 0, 3.13, cz);
+  box(14, 14.5, .5, 0, -.32 - 7.25, fz - .25, [std('#96483a', .95), std('#96483a', .95), wallIn, boards, facade(5, 5, o), wallIn]); box(14, 13.4, FD - .5, 0, -1.42 - 6.7, cz - .25, [sm3, sm3, boards, boards, sm3, sm3]); box(14, 2.9, FD, 0, 1.6 + 1.45, cz, [top_, top_, wallIn, wallIn, top_, top_]); inkBox(14, 14.5, FD, 0, -.32 - 7.25 - .08, cz); inkBox(14, 2.9, FD, 0, 3.13, cz);
   for (const s of [-1, 1]) { box(5.2, 1.92, FD, 4.4 * s, .64, cz, [wallIn, wallIn, wallIn, wallIn, one, one]); const jamb = box(.1, 1.92, .14, 1.76 * s, .64, -92.16, new THREE.MeshBasicMaterial({ color: C('#0b0a12') })); }
   for (const [y, h, d] of [[4.75, .5, .7], [5.15, .3, 1]]) { box(14 + d, h, FD + d, 0, y, cz, std('#d8bc90', .9)); inkBox(14 + d, h, FD + d, 0, y, cz); }
   box(4.2, .12, .6, 0, -.38, -92, std('#d8cfc0', .7)).receiveShadow = true; box(4.32, .24, .56, 0, -.42, -92, cityInk);
-  for (const s of [-1, 1]) { const c = new THREE.Mesh(new THREE.PlaneGeometry(.7, 1.9), std('#a83a34', .9, { side: THREE.DoubleSide, emissive: C('#3a0810') })); c.position.set(1.45 * s, .64, -92.8); c.rotation.y = s * .4; city.add(c); }
   box(.22, .2, .22, -1.4, -.22, -92.05, std('#a2502e', .8)); inkBox(.14, .12, .14, -1.4, -.22, -92.05).scale.setScalar(.92);
   const bush = new THREE.Mesh(new THREE.SphereGeometry(.2, 12, 10), std('#3f6e4c', .9)); bush.position.set(-1.4, .02, -92.05); city.add(bush); const bi = new THREE.Mesh(new THREE.SphereGeometry(.222, 12, 10), cityInk); bi.position.copy(bush.position); city.add(bi);
-  const lamp = new THREE.PointLight(C('#ffb36b'), 1.6, 9, 2); lamp.position.set(0, 1.1, -94); city.add(lamp);
-  const lamp2 = new THREE.PointLight(C('#ffcf9a'), 1, 4, 2); lamp2.position.set(0, .4, -92.9); city.add(lamp2);
+  const lamp = new THREE.PointLight(C('#ffb36b'), 1.15, 9, 2); lamp.position.set(-.9, 1.1, -95.6); city.add(lamp);
+  const lamp2 = new THREE.PointLight(C('#ffcf9a'), .32, 4, 2); lamp2.position.set(.5, .9, -94.3); city.add(lamp2);
 }
 const cityMist = clouds(city, 26, m => { m.position.set(rr(-110, 110), rr(-13, -9), rr(-300, 40)); const s = rr(24, 50); m.scale.set(s, s * .2, 1); m.material.color = C('#4a5c94'); m.material.opacity = .14; });
 const traffic = (() => {
@@ -2422,6 +2423,36 @@ MAPS.forEach((id, leg) => { LIB[id] = { id, envs: [null], len: [5.6, 4.6, 5.6][l
 ENV.mapRoom = env('dawn', { cl: 0, rays: 0, sunI: 0, hz: .004, fog: '#2a1a0c', top: '#1c0f08', mid: '#1c0f08', bot: '#1c0f08', hs: '#ffe8c8', hg: '#a07848', hi: 1, li: 1.6, ri: .3, dustA: .25, bloom: .25 });
 const CITYENV = [ENV.night, env('night', { top: '#141a34', mid: '#4a5478', bot: '#2a3048', fog: '#343c5a', fogD: .009, hs: '#a0b0e0', hi: .75, cl: 0, stars: 0, sunI: .2, snow: 1 }), env('night', { top: '#1c1650', mid: '#d8607a', bot: '#2a1838', fog: '#5a3050', sunCol: '#ff9a70', hs: '#e0a0c0', hi: .7, lc: '#ffb0a0', stars: .35, cl: .6 })];
 CITYENV[1].snow = true;
+// the friend's window: a painted timber frame with a raised sash in the middle and a tall pane either side, a deep sill indoors, and curtains drawn back
+{ const K = kit(.014), WH = '#c9b48c', SH = '#94805e', z = -92.5, Y0 = -.32, Y1 = 1.6, mul = .055;
+  // outer frame, the two posts, the head, and the stool with its apron
+  for (const x of [-1, 1]) { K.box(WH, [x * 1.71, .64, z], [.18, 1.92, .26]).box(WH, [x * .93, .64, z], [.13, 1.92, .24]).box(SH, [x * .93, .64, z - .13], [.06, 1.9, .04]); }
+  K.box(WH, [0, Y1 - .07, z], [3.6, .15, .28]).box(WH, [0, Y0 + .03, z], [3.6, .08, .28]);
+  K.box(WH, [0, Y0 - .02, z - .42], [3.62, .075, .62]).box(SH, [0, Y0 - .15, z - .24], [3.5, .16, .1]);
+  // side panes: two across, three up
+  for (const x of [-1, 1]) { K.box(WH, [x * 1.31, .64, z], [mul, 1.75, .06]); for (const y of [.28, .88]) K.box(WH, [x * 1.31, y, z], [.66, mul, .06]); }
+  // the top sash, and the bottom one slid up behind it, with two brass lifts
+  K.box(WH, [0, .74, z + .05], [1.76, .075, .07]); for (const x of [-.29, .29]) K.box(WH, [x, 1.13, z + .05], [mul, .76, .05]);
+  K.box(WH, [0, .66, z - .05], [1.74, .11, .07]).box(WH, [0, 1.13, z + .05], [1.74, mul, .05]); for (const x of [-.4, .4]) K.box('#d6a648', [x, .665, z - .1], [.15, .03, .04]);
+  // a radiator under the sill, and a rail for the curtains
+  for (let i = 0; i < 13; i++) K.box('#8d8a7c', [-.9 + i * .15, -.93, z - .36], [.115, .68, .12]); K.box('#8d8a7c', [0, -1.2, z - .36], [1.95, .06, .08]);
+  K.cyl('#8a6428', [0, 1.5, z - .86], .022, 3.5, [0, 0, Math.PI / 2], 10); for (const x of [-1, 1]) K.ball('#d6a648', [x * 1.74, 1.5, z - .86], [.05, .05, .05]);
+  // books and a mug on the sill
+  K.box('#2c5a58', [.98, Y0 + .055, z - .5], [.34, .07, .24], [0, .15, 0]).box('#c8772e', [.97, Y0 + .115, z - .5], [.3, .05, .22], [0, -.1, 0]).box('#e9dcc0', [.99, Y0 + .165, z - .5], [.27, .045, .2], [0, .3, 0]);
+  K.cyl('#a83a34', [.98, Y0 + .25, z - .5], .062, .12, [0, 0, 0], 14);
+  for (const [g, m] of K.sets()) { const q = new THREE.Mesh(g, m); q.frustumCulled = false; q.receiveShadow = true; city.add(q); }
+  // glass, with a slanting shine
+  const shine = tex(cv(128, 128, (g, w) => { g.fillStyle = 'rgba(140,175,235,.07)'; g.fillRect(0, 0, w, w); g.fillStyle = 'rgba(200,220,255,.085)'; for (const [a, b] of [[8, 30], [46, 9]]) { g.beginPath(); g.moveTo(a, w); g.lineTo(a + b, w); g.lineTo(a + b + 46, 0); g.lineTo(a + 46, 0); g.fill(); } })), gm = new THREE.MeshBasicMaterial({ map: shine, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  const pane = (x, y, w, h, dz) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), gm); m.position.set(x, y, z + dz); city.add(m); };
+  for (const x of [-1, 1]) for (const dx of [-.17, .17]) for (const [y, h] of [[-.01, .53], [.58, .55], [1.2, .6]]) pane(x * 1.31 + dx, y, .3, h, 0); for (const x of [-.58, 0, .58]) for (const y of [.95, 1.31]) pane(x, y, .52, .34, .05);
+  // curtains: deep folds, gathered in by a band
+  for (const sx of [-1, 1]) { const NX = 72, NY = 34, geo = new THREE.PlaneGeometry(1, 1, NX, NY), q = geo.attributes.position, col = new Float32Array(q.count * 3), a = C('#c4503f'), b = C('#6e1c1c'), t = new THREE.Color();
+    for (let r = 0; r <= NY; r++) for (let i = 0; i <= NX; i++) { const u = i / NX, v = r / NY, y = lerp(1.48, -1.22, v), pinch = Math.exp(-Math.pow((y + .02) / .3, 2)), w = lerp(.62, .5, v) * (1 - .52 * pinch), f = Math.sin(u * TAU * 6.5 + Math.sin(v * 3) * .4), dp = .055 * (1 - .45 * pinch);
+      const n = r * (NX + 1) + i; q.setXYZ(n, sx * (1.76 - u * w), y, z - .86 + f * dp); t.copy(b).lerp(a, .5 - .5 * f); col.set([t.r, t.g, t.b], n * 3); }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: THREE.DoubleSide })); m.frustumCulled = false; city.add(m);
+    const pts = []; for (let r = 0; r <= NY; r++) { const n = r * (NX + 1) + NX; pts.push(new THREE.Vector3(q.getX(n), q.getY(n), q.getZ(n))); } const e = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, .014, 6), new THREE.MeshBasicMaterial({ color: C('#0b0a12') })); e.frustumCulled = false; city.add(e);
+    const T_ = kit(.012); T_.box('#a87a2c', [sx * 1.62, -.02, z - .86], [.31, .045, .15], [0, 0, sx * .14]); for (const [g, mm] of T_.sets()) { const o = new THREE.Mesh(g, mm); o.frustumCulled = false; city.add(o); } }
+}
 LIB.city = { id: 'city', len: 11, cam: 1.35, mus: 'city', wind: .1, tags: [], envs: CITYENV, build() { if (!this.sn) this.sn = flurry(city, { n: 1300, colors: ['#ffffff', '#dfe8ff'], size: .13, sway: 1.1 }); }, title: 'Your Window', enter() { only('city'); earth.visible = false; backdrop.visible = false; setSun(.25, .28, -1); this.c1 = this.c2 = 0; },
     update(lt, dt) {
       setEnv(this.env); this.sn.m.visible = !!this.env.snow; this.sn.go(dt, .8, -2.6, 5); driveTraffic(dt); moteU.flow.value.set(.5, -.4, 3);
@@ -2437,8 +2468,8 @@ LIB.city = { id: 'city', len: 11, cam: 1.35, mus: 'city', wind: .1, tags: [], en
       runShots(lt, [
         [0, 4, [1.8, 2.4, 5.2], [1, 1.6, 3.8], [0, -1.5, -8], 46],
         [4, 8, [3.6, .5, 2.2], [2.8, .3, .6], [0, 0, -1], 38],
-        [8, 11, [.9, .3, -3.0], [.6, .15, -2.4], [0, .02, 0], 34],
-        [11, 40, [.6, .15, -2.4], [.42, .06, -2.0], [.02, -.06, 0], 32]
+        [8, 11, [.95, .5, -3.9], [.6, .3, -3.3], [0, .2, 0], 42],
+        [11, 40, [.6, .3, -3.3], [.42, .22, -3.0], [.02, .16, 0], 42]
       ]);
     } };
 let CH = [], END = 68, CUR = null;
@@ -2490,7 +2521,7 @@ function initAudio() {
   try {
     const c = new (window.AudioContext || window.webkitAudioContext)(); A.ctx = c;
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; comp.attack.value = .01; comp.release.value = .25; comp.connect(c.destination);
-    A.master = c.createGain(); A.master.gain.value = .85; A.master.connect(comp);
+    A.master = c.createGain(); A.master.gain.value = .66; A.master.connect(comp);
     const len = c.sampleRate * 3.4, ib = c.createBuffer(2, len, c.sampleRate);
     for (let ch = 0; ch < 2; ch++) { const d = ib.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
     A.rev = c.createConvolver(); A.rev.buffer = ib; const rg = c.createGain(); rg.gain.value = .7; A.rev.connect(rg); rg.connect(A.master);
@@ -2501,11 +2532,13 @@ function initAudio() {
       dl.delayTime.value = B4 * .75; dr.delayTime.value = B4 * .75; fb.gain.value = .42; lp.type = 'lowpass'; lp.frequency.value = 3800;
       if (pl.pan) { pl.pan.value = -.8; pr.pan.value = .8; }
       A.dly = c.createGain(); A.dly.gain.value = .5; A.dly.connect(dl); dl.connect(lp); lp.connect(pl); pl.connect(A.mus); lp.connect(dr); dr.connect(pr); pr.connect(A.mus); dr.connect(fb); fb.connect(dl);
+      A.echo = c.createGain(); A.echo.gain.value = .8; const eh = c.createBiquadFilter(); eh.type = 'highpass'; eh.frequency.value = 240; A.echo.connect(eh); eh.connect(A.dly);
       const dsr = c.createGain(); dsr.gain.value = .5; pr.connect(dsr); dsr.connect(A.rev); }
     A.fx = c.createGain(); A.fx.gain.value = .8; A.fx.connect(A.master); const fs = c.createGain(); fs.gain.value = .25; A.fx.connect(fs); fs.connect(A.rev);
     const nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
     const bb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), bd = bb.getChannelData(0); let last = 0; for (let i = 0; i < bd.length; i++) { last = (last + .02 * (Math.random() * 2 - 1)) / 1.02; bd[i] = last * 3.5; }
     A.nb = nb; A.bb = bb;
+    [48, 52, 56, 60, 64, 68, 72, 76].forEach((m, i) => setTimeout(() => { if (!music.grand) music.key(m); }, 1500 + i * 45)); music.loadGrand();
     const loop = (buf, type, f, q) => { const s = c.createBufferSource(); s.buffer = buf; s.loop = true; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(A.fx); s.start(); return { g, fl }; };
     A.wind = loop(nb, 'bandpass', 500, .8); A.rain = loop(nb, 'highpass', 2500, .3); A.roarL = loop(bb, 'lowpass', 400, .7); A.surf = loop(bb, 'lowpass', 700, .4);
   } catch (e) { A.ctx = null; }
@@ -2529,16 +2562,6 @@ function tone(type, f, t, dur, vol, dest, o = {}) {
 }
 // soaring synth score in D major: supersaw pads, a gliding lead, ping-pong arps, sub bass with sidechain pump
 const CHD = { D: [38, 50, 57, 62, 66, 69], A: [33, 45, 57, 61, 64, 69], Bm: [35, 47, 54, 59, 62, 66], G: [31, 43, 55, 59, 62, 67], Em: [28, 40, 55, 59, 64, 67], Fs: [30, 42, 54, 58, 61, 66], Gm7: [31, 43, 54, 59, 62, 66] };
-// melodies: [midi, beats], 32 beats each (8 bars over the 4-chord progression twice)
-const MEL = {
-  sea: [[74, 2], [73, 1], [74, 1], [76, 3], [73, 1], [71, 2], [74, 2], [79, 3], [78, 1], [74, 2], [76, 1], [78, 1], [81, 4], [78, 2], [76, 2], [74, 4]],
-  storm: [[71, 2], [74, 2], [74, 3], [71, 1], [76, 2], [74, 1], [71, 1], [73, 4], [78, 2], [76, 2], [74, 4], [79, 2], [78, 1], [76, 1], [78, 4]],
-  rise: [[79, 4], [81, 3], [76, 1], [78, 2], [83, 2], [81, 4], [86, 3], [85, 1], [81, 4], [83, 2], [78, 2], [81, 4]],
-  space: [[83, 4], [81, 4], [78, 4], [76, 4], [86, 4], [85, 2], [81, 2], [83, 4], [85, 4]],
-  fall: [[78, 2], [81, 2], [79, 3], [78, 1], [76, 2], [79, 2], [78, 4], [83, 2], [81, 2], [79, 4], [83, 2], [81, 1], [79, 1], [78, 4]],
-  city: [[79, 2], [78, 1], [76, 1], [76, 2], [73, 2], [74, 4], [78, 4]]
-};
-const MELS = {}; for (const k in MEL) { let b = 0; MELS[k] = {}; for (const [m, d] of MEL[k]) { MELS[k][b] = [m, d]; b += d; } }
 const SEC = {
   dawn: { prog: ['D', 'A', 'Bm', 'G'], pad: .45, arp: 1, cut: 1400 },
   sea: { prog: ['D', 'A', 'Bm', 'G'], pad: .55, arp: 1, drums: 1, lead: .9, cut: 2600 },
@@ -2549,6 +2572,12 @@ const SEC = {
   city: { prog: ['G', 'A', 'D', 'D'], pad: .55, arp: 1, lead: .7, cut: 2200 }
 };
 const BEAT = 60 / 92;
+// the piano's tune: [beat, pitch aimed for, length, 1 = passing note], eight bars. each note settles onto the chord sounding under it,
+// so one melody carries across every scene whatever its harmony
+const PV = 1.4, TUNE = [[0, 78, 1.5], [1.5, 79, .5, 1], [2, 81, 2], [4, 76, 1.5], [5.5, 78, .5, 1], [6, 73, 2], [8, 74, 1], [9, 76, .5, 1], [9.5, 78, .5], [10, 83, 2], [12, 81, 1, 1], [13, 79, 1], [14, 74, 2],
+  [16, 78, 1], [17, 81, 1], [18, 86, 2], [20, 85, 1.5], [21.5, 83, .5, 1], [22, 81, 2], [24, 83, 1], [25, 81, 1, 1], [26, 78, 2], [28, 79, 1.5], [29.5, 76, .5, 1], [30, 74, 2]];
+const near = (m, set) => { for (let d = 0; d < 7; d++) for (const x of [m + d, m - d]) if (set.includes(((x % 12) + 12) % 12)) return x; return m; };
+const toneSet = ch => ch.slice(1).map(m => m % 12), scaleSet = ch => { const c = toneSet(ch); return [2, 4, 6, 7, 9, 11, 1].filter(x => !(x === 9 && c.includes(10))).concat(c); };
 const music = {
   next: 0, running: false, ambient: false, ambNext: 0, lastLead: 0,
   start() { this.running = true; this.ambient = false; this.lastLead = 0; this.next = Math.max(0, Math.ceil((clk - t0) / BEAT)); },
@@ -2560,6 +2589,28 @@ const music = {
     const DET = [-22, -13, -6, 0, 6, 13, 22];
     for (const m of ch.slice(1)) DET.forEach((d, k) => { const os = c.createOscillator(); os.type = 'sawtooth'; os.frequency.value = mtof(m); os.detune.value = d + (Math.random() - .5) * 4; const g = c.createGain(); envG(g, t, .9, vol * .022, dur - .9, 1.8);
       const pn = this.pan((k / 6 - .5) * 1.6); os.connect(g); if (pn) { g.connect(pn); pn.connect(fl); } else g.connect(fl); os.start(t, Math.random() * .01); os.stop(t + dur + 2); }); },
+  // the grand: every third semitone from 39 to 78, 4.6 seconds each, end to end in one file. fetched quietly while the letter is written
+  grand: null, file: null,
+  fetchGrand() { if (!this.file) this.file = fetch('snd/grand.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => { this.file = null; return null; }); return this.file; },
+  loadGrand() { if (this.grand) return; const c = A.ctx, use = b => { const d = b.getChannelData(0); let i = 0; while (i < 9000 && Math.abs(d[i]) < .006) i++; this.grand = { b, off: i >= 9000 ? 0 : Math.max(0, i / b.sampleRate - .001) }; };
+    const p = this.fetchGrand(); if (p) p.then(a => { if (!a || this.grand) return; const q = c.decodeAudioData(a.slice(0), use, () => {}); if (q && q.catch) q.catch(() => {}); }); },
+  // stand-in while that loads. struck strings: slightly stretched overtones, two strings a hair apart, the high ones dying first. made once per few notes and re-pitched
+  keys: {},
+  key(m) { const r = Math.round(m / 4) * 4; if (this.keys[r]) return this.keys[r]; const sr = 24000, f = mtof(r), len = Math.floor(sr * 3.6), b = A.ctx.createBuffer(2, len, sr), N = Math.min(14, Math.floor(9500 / f));
+    for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch);
+      for (let k = 1; k <= N; k++) { const w = TAU * k * f * Math.sqrt(1 + .00035 * k * k) * (1 + (ch ? .00035 : -.00035)) / sr, a = Math.abs(Math.sin(Math.PI * k / 7.6)) / Math.pow(k, 1.25) * (k === 1 ? 1.5 : 1), slow = Math.exp(-(.55 + k * .42 + f / 900) / sr), fast = Math.exp(-(5 + k * 1.6) / sr), c2 = 2 * Math.cos(w);
+        let y1 = Math.sin(-w + ch * .5 * k), y2 = Math.sin(-2 * w + ch * .5 * k), e = a * .62, q = a * .38; for (let i = 0; i < len; i++) { const y = c2 * y1 - y2; y2 = y1; y1 = y; d[i] += y * (e + q); e *= slow; q *= fast; } }
+      let lp = 0; for (let i = 0; i < sr * .03; i++) { lp += .25 * (Math.random() * 2 - 1 - lp); d[i] += lp * .3 * Math.exp(-i / (sr * .007)); }
+      let pk = 0; for (let i = 0; i < len; i++) pk = Math.max(pk, Math.abs(d[i])); for (let i = 0; i < len; i++) d[i] *= Math.min(1, i / 40) * Math.min(1, (len - i) / 4000) / pk; }
+    return this.keys[r] = { b, r }; },
+  piano(m, t, dur, vol) { const c = A.ctx, G = this.grand, s = c.createBufferSource(), g = c.createGain(), fl = c.createBiquadFilter(), pn = this.pan(clamp((m - 60) / 55, -.35, .35)); let r, at = 0;
+    if (G) { const k = clamp(Math.round((m - 39) / 3), 0, 13); r = 39 + k * 3; at = G.off + k * 4.6; s.buffer = G.b; } else { const K = this.key(m); r = K.r; s.buffer = K.b; }
+    // the harder a key is struck the brighter it rings; when the pedal lifts, the dampers take a moment to settle
+    s.playbackRate.value = Math.pow(2, (m - r) / 12); fl.type = 'lowpass'; fl.Q.value = .3; fl.frequency.value = 1500 + 9500 * Math.pow(vol, 1.4); g.gain.setValueAtTime(vol * (G ? PV : .95), t); g.gain.setTargetAtTime(0, t + dur, .16);
+    s.connect(fl); fl.connect(g); let o = g; if (pn) { g.connect(pn); o = pn; } o.connect(A.mus); o.connect(A.echo); s.start(t, at, Math.min(4.5, (dur + 1.1) * s.playbackRate.value)); },
+  // a round plucked bass: deep underneath, with enough warmth above it to be heard on a phone's speaker
+  pluck(m, t, dur, vol) { const f = mtof(m); tone('sine', f, t, dur, vol * .23, A.pump, { a: .012, hold: dur * .45 }); tone('triangle', f * 2, t, dur * .9, vol * .13, A.pump, { a: .008, hold: dur * .2, lp: 900, lp2: 260 });
+    tone('sawtooth', f * 2, t, dur * .7, vol * .06, A.pump, { a: .006, lp: 1300, lp2: 220, q: 1.2 }); noiseHit(t, .03, { type: 'lowpass', f: 700, vol: vol * .05, dest: A.mus }); },
   bass(m, t, dur, vol) { const c = A.ctx; tone('sine', mtof(m), t, dur, vol * .42, A.pump, { a: .02, hold: dur * .7 });
     tone('sawtooth', mtof(m + 12), t, dur, vol * .09, A.pump, { a: .01, hold: dur * .4, lp: 500, lp2: 180 }); },
   // gliding lead: saw + square an octave apart blend, portamento from the last note, delayed vibrato, sent to the ping-pong delay
@@ -2572,9 +2623,9 @@ const music = {
       const og = c.createGain(); og.gain.value = v; os.connect(og); og.connect(fl); os.start(t); os.stop(t + dur + 1); }
     lfo.start(t); lfo.stop(t + dur + 1); },
   arp(m, t, vol) { tone('square', mtof(m), t, .2, vol * .035, A.dly, { lp: 2400, lp2: 500, a: .003 }); tone('sawtooth', mtof(m), t, .16, vol * .03, A.syn, { lp: 3000, lp2: 400, a: .003 }); },
-  kick(t, vol) { tone('sine', 150, t, .42, vol * .95, A.mus, { f2: 42, glide: .14, a: .002 }); noiseHit(t, .02, { type: 'highpass', f: 3000, vol: vol * .15, dest: A.mus });
+  kick(t, vol) { tone('sine', 150, t, .42, vol * .66, A.mus, { f2: 42, glide: .14, a: .002 }); noiseHit(t, .02, { type: 'highpass', f: 3000, vol: vol * .15, dest: A.mus });
     const p = A.pump.gain; p.cancelScheduledValues(t); p.setValueAtTime(1, t); p.linearRampToValueAtTime(.3, t + .02); p.linearRampToValueAtTime(1, t + BEAT * .8); },
-  snare(t, vol) { for (let k = 0; k < 3; k++) noiseHit(t + k * .011, .22, { type: 'bandpass', f: 1700, q: .7, vol: vol * .22, dest: A.mus }); tone('triangle', 200, t, .12, vol * .14, A.mus, { f2: 150 }); },
+  snare(t, vol) { for (let k = 0; k < 3; k++) noiseHit(t + k * .011, .22, { type: 'bandpass', f: 1700, q: .7, vol: vol * .15, dest: A.mus }); tone('triangle', 200, t, .12, vol * .14, A.mus, { f2: 150 }); },
   hat(t, vol, open) { noiseHit(t, open ? .22 : .05, { type: 'highpass', f: 8000, vol: vol * .12, dest: A.mus }); },
   tom(t, vol, p) { tone('sine', 140 * p, t, .5, vol * .6, A.mus, { f2: 60 * p, glide: .3 }); },
   bell(m, t, vol) { const c = A.ctx, f = mtof(m), car = c.createOscillator(), mod = c.createOscillator(), mg = c.createGain(), g = c.createGain();
@@ -2586,16 +2637,24 @@ const music = {
     const time = n * BEAT; let ch = CH[0]; for (const c of CH) if (time >= c.t) ch = c; if (!ch) return;
     if (time >= END + 4) return;
     const S_ = SEC[ch.mus], bar = Math.floor(n / 4), bi = n % 4, chord = CHD[S_.prog[bar % 4]], lt = time - ch.t;
-    if (ch.id === 'city' && lt > 8.5) { if (!this.cad && lt < 9.5) { this.cad = 1; this.pad(CHD.D, t, 9, .9, 3000); this.bass(38, t, 8, 1); this.lastLead = 0; this.lead(86, t, 6, .8); [74, 78, 81, 86].forEach((m, i) => this.bell(m, t + i * .18, .8)); } return; }
+    if (ch.id === 'city' && lt > 8.5) { if (!this.cad && lt < 9.5) { this.cad = 1; this.pad(CHD.D, t, 9, .9, 3000); this.bass(38, t, 8, 1); this.lastLead = 0; this.lead(74, t, 6, .3); [[50, 0], [57, .16], [62, .32], [66, .48], [69, .66], [74, .86], [78, 1.1], [81, 1.7], [79, 2.1], [78, 2.5], [76, 3], [74, 3.6], [86, 4.6]].forEach(([m, d], i) => this.piano(m - 12, t + d, 5 - d * .4, i < 6 ? .5 : .68)); this.bell(86, t + 4.6, .3); } return; }
     if (ch.id !== 'city') this.cad = 0;
-    if (bi === 0) { this.pad(chord, t, BEAT * 4, S_.pad, S_.cut); if (!S_.bass8) this.bass(chord[0], t, BEAT * 4, .9); }
-    if (S_.bass8) for (let h = 0; h < 2; h++) this.bass(chord[0] + (h && bi === 3 ? 12 : 0), t + h * BEAT / 2, BEAT / 2 * .9, .8);
+    if (bi === 0) this.pad(chord, t, BEAT * 4, S_.pad * .85, S_.cut);
+    // the bass: root, fifth, octave, then a step that leans into whatever chord is next
+    const low = m => { while (m < 31) m += 12; while (m > 42) m -= 12; return m; }, root = low(chord[0]);
+    { const tn = (n - bi + 4) * BEAT; let cn = ch; for (const c of CH) if (tn >= c.t) cn = c; const to = low(CHD[SEC[cn.mus].prog[(bar + 1) % 4]][0]), lead_ = to === root ? root + 7 : near(to + (to > root ? -2 : 2), scaleSet(chord));
+      if (S_.bass8) { const L8 = [0, 12, 0, 7, 0, 12, 7][bi * 2], R8 = [0, 12, 0, 7, 0, 12, 7][bi * 2 + 1]; this.pluck(root + L8, t, BEAT * .5, .95); if (bi === 3) this.pluck(lead_, t + BEAT / 2, BEAT * .5, .85); else this.pluck(root + R8, t + BEAT / 2, BEAT * .45, .7); }
+      else if (bi === 0) this.pluck(root, t, BEAT * 1.6, 1); else if (bi === 1) this.pluck(root + 7, t + BEAT / 2, BEAT * .55, .72); else if (bi === 2) this.pluck(root + 12, t, BEAT * 1.4, .8); else this.pluck(lead_, t + BEAT / 2, BEAT * .5, .75); }
+    // the piano: melody in the right hand, open chord notes rocking underneath
+    { const b = n % 32, loud = { dawn: .72, sea: .85, storm: 1, rise: 1, space: .74, fall: 1, city: .8 }[ch.mus] || .85, cs = toneSet(chord), ss = scaleSet(chord);
+      TUNE.forEach(([at, m, d, pass], i) => { if (Math.floor(at) !== b) return; let k = near(m, pass ? ss : cs); if (pass) { const pv = near(TUNE[i - 1][1], cs); if (k === pv) k = near(k + (m >= TUNE[i - 1][1] ? 2 : -2), ss); }
+        const hu = Math.sin(n * 12.9 + i * 7.3), tt = t + (at - b) * BEAT + .012 + hu * .008; this.piano(k - 12, tt, (pass ? d : Math.max(d, 4 - at % 4)) * BEAT, loud * (1 + hu * .06) * (at % 4 === 0 ? 1 : pass ? .66 : .84)); if (S_.lead && d >= 2) this.lead(k - 12, tt, d * BEAT, S_.lead * .3); });
+      const lh = [chord[2], chord[3], chord[4], chord[3]][bi]; const lo = near(lh - 12, cs); this.piano(lo < 48 ? lo + 12 : lo, t + .01, BEAT * (4 - bi), loud * (bi ? .3 : .42)); }
     const d = S_.drums || 0;
     if (d) { this.kick(t, bi === 0 ? 1 : .85); this.hat(t + BEAT / 2, .8, d > 1 && bi % 2); }
     if (d === 1 && bi === 2) this.hat(t, .5);
     if (d >= 2 && (bi === 1 || bi === 3)) this.snare(t, d > 2 ? 1 : .8);
     if (d === 3) { this.hat(t + BEAT / 4, .4); this.hat(t + BEAT * .75, .4); if (bar % 4 === 3 && bi >= 2) for (let k = 0; k < 4; k++) this.tom(t + k * BEAT / 4, .8, 1.6 - k * .2 - (bi - 2) * .3); }
-    if (S_.lead && MELS[ch.mus]) { const b = n % 32, note = MELS[ch.mus][b]; if (note) this.lead(note[0], t, note[1] * BEAT, S_.lead); }
     const ns = chord.slice(2);
     if (S_.arp === 1) for (let h = 0; h < 2; h++) this.arp(ns[(n * 2 + h) % ns.length] + 12, t + h * BEAT / 2, .7);
     if (S_.arp === 2) for (let h = 0; h < 4; h++) this.arp(ns[[0, 2, 1, 3][h] % ns.length] + 12 + (h === 3 ? 12 : 0), t + h * BEAT / 4, .6);
@@ -2804,11 +2863,12 @@ if (TOUCH) {
   addEventListener('scroll', fitKeyboard);
 }
 
+setTimeout(() => music.fetchGrand(), 2500);
 const LF = { on: false, landed: true, t: 0 };
 function startLetterFly() { setInk(false); drawCompose(); drawSeal(initialOf({ from: $('from').value })); Object.assign(LF, { on: true, landed: false, t: 0, stamped: false }); sfx.rustle && sfx.rustle(); }
 function updWriteScroll(dt) {
   const composing = !$('compose').hidden;
-  if (bird.scroll) bird.scroll.visible = $('compose').hidden || LF.landed;
+  if (bird.scroll) bird.scroll.visible = ($('compose').hidden || LF.landed) && ($('letter').hidden || FS.pop < POP0);
   if (!LF.on && (!composing || $('compose').classList.contains('rolling'))) { CS.g.visible = false; return; }
   const el = document.querySelector('#compose .sheet'), r = el.getBoundingClientRect();
   if (!LF.on) {
@@ -2853,8 +2913,8 @@ function drawSeal(ch) {
       const crack = AN.map((a, k) => { const ex = Math.cos(a) * rim(a), ey = Math.sin(a) * rim(a), dx = ex - HX, dy = ey - HY, l = Math.hypot(dx, dy), q = []; for (let i = 0; i <= 7; i++) { const t = i && i < 7 ? (i + (hr(k * 9 + i) - .5) * .7) / 7 : i / 7, o = i && i < 7 ? (hr(k * 17 + i * 3 + 2) - .5) * .19 + (i % 2 ? .02 : -.02) : 0; q.push([HX + dx * t - dy / l * o, HY + dy * t + dx / l * o]); } return q; });
       const slab = pts => { const geo = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(q => new THREE.Vector2(...q))), { depth: .2, bevelEnabled: false }), gp = geo.attributes.position; for (let i = 0; i < gp.count; i++) geo.attributes.uv.setXY(i, clamp(gp.getX(i) * .47 + .5, .01, .99), clamp(gp.getY(i) * .47 + .5, .01, .99)); geo.translate(0, 0, -.06); return geo; };
       const arc = (a, b, n = 14) => { const q = []; for (let i = 0; i <= n; i++) { const t = lerp(a, b, i / n); q.push([Math.cos(t) * rim(t), Math.sin(t) * rim(t)]); } return q; };
-      S.sealWhole = new THREE.Mesh(slab(arc(0, TAU * .999, 60)), S.sealInk); S.sealWhole.scale.set(1.1, 1.1, 1.1); S.seal.add(S.sealWhole);
-      const shard = (pts, d, crumb) => { const n = pts.length, cx = pts.reduce((v, q) => v + q[0], 0) / n, cy = pts.reduce((v, q) => v + q[1], 0) / n, h = new THREE.Group(), geo = slab(pts).translate(-cx, -cy, 0), m = new THREE.Mesh(geo, [S.sealMat, S.sealSide]), e = crumb ? .03 : .06, r = Math.max(...pts.map(q => Math.hypot(q[0] - cx, q[1] - cy))), mi = new THREE.Mesh(geo, S.sealInk); mi.scale.set(1 + e / r * 1.5, 1 + e / r * 1.5, 1); mi.position.z = -.035; h.add(m, mi); h.position.set(cx, cy, 0);
+      S.sealWhole = new THREE.Mesh(slab(arc(0, TAU * .999, 60)), S.sealInk); S.sealWhole.scale.set(1.26, 1.26, 1.1); S.seal.add(S.sealWhole);
+      const shard = (pts, d, crumb) => { const n = pts.length, cx = pts.reduce((v, q) => v + q[0], 0) / n, cy = pts.reduce((v, q) => v + q[1], 0) / n, h = new THREE.Group(), geo = slab(pts).translate(-cx, -cy, 0), m = new THREE.Mesh(geo, [S.sealMat, S.sealSide]), e = crumb ? .05 : .14, r = Math.max(...pts.map(q => Math.hypot(q[0] - cx, q[1] - cy))), mi = new THREE.Mesh(geo, S.sealInk); mi.scale.set(1 + e / r * 1.5, 1 + e / r * 1.5, 1); mi.position.z = -.035; h.add(m, mi); h.position.set(cx, cy, 0);
         const l = Math.hypot(cx - HX, cy - HY) || 1; h.userData = { cx, cy, dx: (cx - HX) / l, dy: (cy - HY) / l, d, crumb, ink: mi, a: hr(d * 91 + 1) - .5, b: hr(d * 53 + 2) - .5, c: hr(d * 37 + 3) - .5 }; S.seal.add(h); S.halves.push(h); };
       AN.forEach((a, k) => { const n = (k + 1) % 3, b = AN[n] + (n ? 0 : TAU); shard([...crack[k], ...arc(a, b).slice(1, -1), ...crack[n].slice(1).reverse()], [0, .06, .03][k]); });
     }
@@ -2879,7 +2939,7 @@ function drawSeal(ch) {
       const ik = S.ik, R = S.Ro, y = S.inner.position.y + S.p, z = S.inner.position.z + R, Cc = TAU * (R + ik * 1.5), tA = S.W * .19, tB = S.W * .165;
       if (slip) { const go = slip.go * (Cc + tB + S.W * .07); S.rib.position.set(0, 0, S.Rf); S.ribbon(-tA - go, Cc + tB - go, slip); if (slip.drop > S.W * 2.4) S.rib.visible = false; }
       else { S.rib.position.set(0, y, z); S.ribbon(-tA * hang, Cc * wrap + (wrap >= .999 ? tB * hang : 0), { notch: hang, lean: .34 * hang }); }
-      const sr = S.W * .062; S.seal.visible = press > .01; S.seal.scale.setScalar(sr * lerp(1.9, 1, press)); S.seal.position.set(0, y, z + R + ik * 2.4 + sr * (.14 + (1 - press) * .8)); if (S === CS) S.sealInk.opacity = S.sealMat.opacity = clamp(press * 3, 0, 1);
+      const sr = S.W * .062; S.seal.visible = press > .01; S.seal.scale.setScalar(sr * lerp(1.9, 1, press)); S.seal.position.set(0, y, z + R + ik * 3.4 + sr * (.3 + (1 - press) * .8)); if (S === CS) S.sealInk.opacity = S.sealMat.opacity = clamp(press * 3, 0, 1);
     };
   }
 }
@@ -2923,12 +2983,29 @@ function prepareReadScroll(L) {
   crackSeal(0); FS.sealInk.opacity = FS.sealMat.opacity = 1;
 }
 let reLetter = 0; addEventListener('resize', () => { clearTimeout(reLetter); if (!$('letter').hidden && FS.L) reLetter = setTimeout(drawLetter, 120); });
+// the letter wriggles in the pack, springs up out of it, tumbles once towards you and settles with a little bounce
+const POP0 = .5, POP1 = 1.15; FS.pop = 9;
+function leapOut(dt) {
+  const was = FS.pop; FS.pop += Math.min(dt, .05); const b = bird.scroll;
+  if (FS.pop < POP0) { const u = FS.pop / POP0; b.rotation.y = Math.sin(u * 26) * .16 * u; b.scale.setScalar(1 + .1 * Math.sin(u * Math.PI)); FS.g.visible = false; if (was === 0) sfx.rustle(); return; }
+  b.rotation.y = 0; b.scale.setScalar(1); if (was < POP0) { sfx.whoosh(.5); sfx.flap(.6); }
+  const f = clamp((FS.pop - POP0) / POP1, 0, 1), e = f < .72 ? Math.pow(ease(f / .72), 1.25) : 1, w = f > .72 ? (f - .72) / .28 : 0, bounce = Math.sin(w * Math.PI * 2) * Math.exp(-w * 3.2) * .05;
+  FS.inner.position.set(0, -FS.H / 2, -FS.Rf); FS.bind(1, 1, 1); FS.sealMat.color.setScalar(1);
+  b.getWorldPosition(_lw); b.getWorldQuaternion(_lq); const ws = b.getWorldScale(_lp).x, L = FS.leap = FS.leap || { p: new THREE.Vector3(), q: new THREE.Quaternion() };
+  L.p.copy(FS.g.position).add(_lp.set(0, 0, FS.Rf).applyQuaternion(FS.g.quaternion)); L.q.copy(FS.g.quaternion);
+  FS.g.position.copy(_lw).lerp(L.p, e).addScaledVector(camera.up, Math.sin(Math.min(1, f / .72) * Math.PI) * .3 * (1 - e * .75) - bounce * FS.W);
+  FS.g.quaternion.copy(_lq).multiply(lfQZ).slerp(L.q, ease(clamp(f / .5, 0, 1))).multiply(_lq.setFromAxisAngle(_lw.set(1, 0, 0), (1 - e) * TAU)).multiply(_lq.setFromAxisAngle(_lw.set(0, 0, 1), bounce * .8));
+  const sq = 1 + bounce * 2.2; FS.g.scale.set(lerp(.11 * ws / FS.W, 1, e) * sq, lerp(.027 * ws / FS.Rf, 1, e) / sq, lerp(.027 * ws / FS.Rf, 1, e));
+  for (const rd of [FS.rodB, FS.rodT]) rd.scale.x = lerp(FS.W / FS.rodL, 1, e);
+  if (f >= 1) { FS.pop = 9; FS.g.scale.setScalar(1); FS.inner.position.z = 0; for (const rd of [FS.rodB, FS.rodT]) rd.scale.x = 1; $('letter').classList.remove('leaping'); $('seal').disabled = false; }
+}
 function updReadScroll(dt) {
   if ($('letter').hidden) { FS.g.visible = false; return; }
   const r = document.querySelector('#scroll .paper').getBoundingClientRect(); if (r.width < 10) { FS.g.visible = false; return; }
   FS.place(r, .7); FS.g.visible = true;
   const ot = FS.openAt < 0 ? 0 : T - FS.openAt, k = FS.openAt < 0 ? 0 : ease(clamp((ot - 1.4) / 1.8, 0, 1));
   FS.roll(k); FS.inner.position.y = -(FS.H / 2) * (1 - k); if (k >= 1 && !FS.crisp) crispLetter();
+  if (FS.pop < POP0 + POP1 && FS.openAt < 0) { leapOut(dt); return; }
   // the seal rides on the front of the roll, pulsing gently until it's broken
   const sr = FS.W * .062, go = ease(clamp((ot - .2) / 1, 0, 1)), ft = Math.max(0, ot - 1.15);
   // the seal lets go, the whole length slides round and off the front, hangs a moment, then flutters down out of sight
@@ -3036,8 +3113,8 @@ function showLetter() {
   $('lFrom').textContent = L.from ? '— ' + L.from : '';
   try { $('lDate').textContent = L.at ? new Date(L.at).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : ''; } catch (e) { $('lDate').textContent = ''; }
   { const mine = viewer === 'sender'; $('reply').querySelector('span').textContent = mine ? 'Back to my link' : 'Send Reply'; $('reply').querySelector('path').setAttribute('d', mine ? 'M20 12H4M11 5l-7 7 7 7' : 'M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z'); }
-  $('scroll').classList.remove('open');  $('lBtns').hidden = true; $('letter').hidden = false;
-  prepareReadScroll(L);
+  $('scroll').classList.remove('open');  $('lBtns').hidden = true; $('letter').hidden = false; $('letter').classList.add('leaping'); $('seal').disabled = true;
+  prepareReadScroll(L); FS.pop = 0;
 }
 $('seal').addEventListener('click', () => {
   initAudio(); sfx.crack(); setTimeout(() => sfx.rustle(), 250); setTimeout(() => sfx.unroll(), 1300); setTimeout(() => sfx.chime(), 1800);
@@ -3046,7 +3123,7 @@ $('seal').addEventListener('click', () => {
   music.ambient = true; if (A.ctx) music.ambNext = A.ctx.currentTime + 2.5;
 });
 $('skip').addEventListener('click', skip);
-$('mute').addEventListener('click', () => { A.on = !A.on; $('mute').textContent = A.on ? 'Sound' : 'Muted'; $('mute').setAttribute('aria-label', A.on ? 'Sound on' : 'Sound off'); if (A.master) A.master.gain.setTargetAtTime(A.on ? .85 : 0, A.ctx.currentTime, .1); });
+$('mute').addEventListener('click', () => { A.on = !A.on; $('mute').textContent = A.on ? 'Sound' : 'Muted'; $('mute').setAttribute('aria-label', A.on ? 'Sound on' : 'Sound off'); if (A.master) A.master.gain.setTargetAtTime(A.on ? .66 : 0, A.ctx.currentTime, .1); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && mode === 'play') skip(); });
 
 /* ============================== letters: save, links, load ============================== */
@@ -3238,7 +3315,7 @@ function start(data) {
 if (PARAMS.has('debug')) window.__pp = { renderer, tick, thaw: v => { frozen = v; }, composer, scene, camera, grade, bloom, sky, perf, pr: () => PR, LIB, planJourney, zoneOf, ZONES, sets, get CH() { return CH; }, encodeLetter, decodeLetter, renderer, camera, freeze(v) { frozen = v; },
   look(p, q, f) { camera.position.set(...p); camera.up.set(0, 1, 0); camera.fov = f || 40; camera.updateProjectionMatrix(); camera.lookAt(...q); cullTiles(); composer.render(); },
   state() { return { mode, t: +(now() - t0).toFixed(1), at: CUR && CUR.id, snd: A.ctx && A.ctx.state, st: A.ctx && +A.ctx.currentTime.toFixed(1), still: +sndStill.toFixed(1), off: +sndOff.toFixed(1) }; },
-  shoot(L, who, id, lt, envI, shotI) { frozen = true; mode = 'play'; A.on = false; for (const k of ['compose', 'sent', 'arrive', 'lost', 'letter']) $(k).hidden = true; applyView(); CS.g.visible = false; setJourney(L, who); const i = CH.findIndex(c => c.id === id), c = CH[i]; readyScene(c); if (envI !== undefined) c.env = c.envs[envI % c.envs.length]; if (shotI !== undefined) c.shots = SHOTS[shotI % SHOTS.length]; curCh = -1; clearParticles(); perf.warm = 0; const n = 24; for (let k = n; k >= 0; k--) tick(.04, c.t + Math.max(.01, lt - k * .04)); return c.title; } };
+  snd: { A, music, CH: () => CH, end: () => END, init: initAudio, sfx }, shoot(L, who, id, lt, envI, shotI) { frozen = true; mode = 'play'; A.on = false; for (const k of ['compose', 'sent', 'arrive', 'lost', 'letter']) $(k).hidden = true; applyView(); CS.g.visible = false; setJourney(L, who); const i = CH.findIndex(c => c.id === id), c = CH[i]; readyScene(c); if (envI !== undefined) c.env = c.envs[envI % c.envs.length]; if (shotI !== undefined) c.shots = SHOTS[shotI % SHOTS.length]; curCh = -1; clearParticles(); perf.warm = 0; const n = 24; for (let k = n; k >= 0; k--) tick(.04, c.t + Math.max(.01, lt - k * .04)); return c.title; } };
 resize();
 requestAnimationFrame(frame);
 if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
