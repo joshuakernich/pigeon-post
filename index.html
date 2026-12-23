@@ -19,7 +19,7 @@
 <link rel="preload" as="image" href="img/logo-inked.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&family=Caveat:wght@700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&family=Caveat:wght@400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--ink:#f6f0e6;--soft:#c9c3d8;--gold:#f4b942;--glass:rgba(11,13,36,.74);--line:rgba(255,255,255,.14)}
 *{box-sizing:border-box;min-width:0}
@@ -1815,15 +1815,61 @@ place('express', { title: 'The Night Express', env: [v3env.moon, v3env.dusk], ta
   return { w, tr, st: C('#565c70') };
 }, tick(lt, dt, b) { b.tr.position.z = lerp(-1, -9, sm(0, this.len, lt)); b.tr.position.y = -6.7 + Math.sin(T * 14) * .02; for (let i = 0; i < 2; i++) emit(6 + rr(-.2, .2), -2.6, b.tr.position.z - 4.6, rr(-.4, .4), rr(3, 5), rr(26, 34), rr(.8, 1.8), rr(2, 5), b.st, 0, .3); if (!b.wh || lt < .2) b.wh = 1; if (b.wh === 1 && lt > 1) { b.wh = 2; sfx.whistle(); } if (lt < .5) b.wh = 1; } });
 
-place('crystal', { title: 'The Crystal Cavern', env: env('storm', { top: '#05030c', mid: '#120a28', bot: '#05030c', fog: '#150c30', fogD: .0125, hs: '#8a7aff', hg: '#c088ff', hi: 1.1, lc: '#a8c8ff', li: 1, rc: '#ff70e0', ri: 1.6, bloom: 1.15, dust: '#a0e8ff', dustA: .9, exp: 1.2, sd: [0, .6, -.6] }), tags: ['wall', 'dark'], mus: 'space', v: 30, wind: .06, fly: { w: 1.1, roll: .3 }, build(g) {
-  const w = world(g, 160), a = C('#1c1838'), b = C('#4a3a78'), L = 160;
+// a cluster of six-sided crystals with flat facets. the colour channel carries how far a point is from each side of its facet, and how high up it is
+function gemCluster(list, grow = 0) {
+  const P = [], N_ = [], K_ = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  for (const [x, z, r, h, tip, rx, rz, tw] of list) {
+    q.setFromEuler(e.set(rx, 0, rz)); const R1 = r + grow, at = (i, y, k) => { const t = tw + i / 6 * TAU + Math.sin(i * 2.4 + tw * 5) * .16; return new THREE.Vector3(Math.cos(t) * R1 * k, y, Math.sin(t) * R1 * k).applyQuaternion(q).add(a.set(x, 0, z)); };
+    const top = new THREE.Vector3(r * .22, h + tip + grow * 1.8, r * .1).applyQuaternion(q).add(a.set(x, 0, z));
+    const tri = (A, B, D, ka, kb, kd) => { const n = b.subVectors(B, A).cross(c.subVectors(D, A)).normalize(); for (const v of [A, B, D]) { P.push(v.x, v.y, v.z); N_.push(n.x, n.y, n.z); } K_.push(...ka, ...kb, ...kd); };
+    for (let i = 0; i < 6; i++) { const n = (i + 1) % 6, hi = h * (1 + .07 * Math.sin(i * 3 + tw)), hn = h * (1 + .07 * Math.sin(n * 3 + tw)), l0 = at(i, -.3, .84), r0 = at(n, -.3, .84), l1 = at(i, hi, 1), r1 = at(n, hn, 1), m = h / (h + tip);
+      tri(l0, l1, r1, [0, 1, 0], [0, 1, m], [1, 0, m]); tri(l0, r1, r0, [0, 1, 0], [1, 0, m], [1, 0, 0]); tri(l1, top, r1, [0, 1, m], [0, 0, 1], [1, 0, m]); }
+  }
+  const g = new THREE.BufferGeometry(); for (const [k, v] of [['position', P], ['normal', N_], ['color', K_]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(v), 3)); return g;
+}
+// polished gem: it mirrors a made-up cave of soft lamps, glows from the tip, and has bright cut edges
+const gemMat = new THREE.MeshBasicMaterial({ vertexColors: true }), gemInk = new THREE.MeshBasicMaterial({ color: 0x0b0a12, side: THREE.BackSide });
+instMat(gemMat).onBeforeCompile = s => {
+  s.uniforms.wt = moteU.time; s.vertexShader = 'varying vec3 gN,gW,gK,gT;\n' + s.vertexShader.replace('#include <fog_vertex>', `#include <fog_vertex>
+    { mat4 im = modelMatrix * instanceMatrix; gW = (im * vec4(position, 1.)).xyz; gN = mat3(im) * normal; gK = color; gT = instanceColor; }`);
+  s.fragmentShader = `varying vec3 gN,gW,gK,gT; uniform float wt;
+    vec3 lamps(vec3 d) { vec3 c = mix(vec3(.05,.02,.14), vec3(.10,.20,.42), .5 + .5 * d.y);
+      c += vec3(1.5,1.7,2.1) * smoothstep(.80, .87, dot(d, normalize(vec3(.35,.8,.45)))); c += vec3(1.5,.55,1.3) * smoothstep(.84, .90, dot(d, normalize(vec3(-.85,.25,.4))));
+      c += vec3(.35,1.1,1.5) * smoothstep(.09, .03, abs(d.x * .7 + d.y * .5 - .42)); c += vec3(.8,.7,1.2) * smoothstep(.05, .015, abs(d.y - d.x * .3 + .28)); return c; }
+    ` + s.fragmentShader.replace('#include <color_fragment>', `{
+      vec3 n = normalize(gN), v = normalize(cameraPosition - gW); float a = gK.x, c = gK.y, h = clamp(gK.z, 0., 1.), id = fract(dot(n, vec3(7.1, 3.7, 5.3)));
+      vec3 m = normalize(n + .05 * vec3(sin(h * 19. + id * 30.), sin(h * 11. + a * 5.), cos(h * 15. + id * 20.)));
+      float f = pow(1. - clamp(dot(m, v), 0., 1.), 3.), lit = .5 + .5 * dot(n, normalize(vec3(.4,.75,.5)));
+      vec3 deep = gT * gT * .22, body = mix(deep, gT * .85, h * h * .75 + .12) * (.3 + 1.1 * lit * lit);
+      vec3 inside = lamps(refract(-v, m, .62)) * gT * .5 + lamps(refract(-v, normalize(m + vec3(.5,.2,-.4)), .7)) * gT * .22;
+      vec3 col = body + inside + lamps(reflect(-v, m)) * (.32 + .9 * f);
+      float g = h * 1.5 + a * .5 + dot(v, vec3(2.2, 1.1, .7)) + id * 2.; g = abs(fract(g * .55) - .5); col += (vec3(.6) + gT * .5) * (smoothstep(.055, .04, g) + .5 * smoothstep(.02, .008, abs(g - .1))) * (.25 + .6 * lit);
+      float ed = min(a, c), w = fwidth(ed) + .001; col += (vec3(.45) + gT * .8) * (1. - smoothstep(.02, .035 + w, ed)) * (.35 + .65 * h);
+      col *= .36; float lu = dot(col, vec3(.3,.55,.15)); col = max(vec3(0.), mix(vec3(lu), col, 1.45)); diffuseColor.rgb = col; }`);
+};
+const wetRock = new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, shininess: 46, specular: 0x4a3f86 });
+wetRock.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n { float k = .5 + .5 * dot(normal, normalize(vec3(.6,.45,.35))); totalEmissiveRadiance += vColor * vec3(.75,.7,1.) * (.1 + 2.4 * k * k * k); }'); };
+// four-pointed glints that wink on and off at the crystal tips
+const glintMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { wt: moteU.time, px: { value: 1 } },
+  vertexShader: 'attribute vec4 k; uniform float wt,px; varying vec4 vk; void main(){ vec4 p = modelViewMatrix * vec4(position, 1.); vec4 w = modelMatrix * vec4(position, 1.); float t = pow(.5 + .5 * sin(wt * 3.2 + k.w * 6.28 + w.z * .22), 5.); vk = vec4(k.rgb, t * smoothstep(110., 40., -p.z)); p.z += .5; gl_Position = projectionMatrix * p; gl_PointSize = min(px * (.5 + t) * 2.1 / max(1., -p.z), px * .22); }',
+  fragmentShader: 'varying vec4 vk; void main(){ vec2 p = abs(gl_PointCoord * 2. - 1.); float r = length(p), s = .012 / (p.x * p.y + .012) * smoothstep(1., .1, r) + .7 * smoothstep(.28, 0., r); gl_FragColor = vec4((vk.rgb * .6 + .5) * s * vk.a * 1.6, 1.); }' });
+
+place('crystal', { title: 'The Crystal Cavern', env: env('storm', { top: '#05030c', mid: '#120a28', bot: '#05030c', fog: '#120a2a', fogD: .009, hs: '#8a7aff', hg: '#c088ff', hi: .75, lc: '#b8d0ff', li: 1.5, rc: '#ff70e0', ri: 1.5, bloom: 1.1, dust: '#a0e8ff', dustA: .9, exp: 1.2, sd: [.3, .6, -.6] }), tags: ['wall', 'dark'], mus: 'space', v: 30, wind: .06, fly: { w: 1.1, roll: .3 }, build(g) {
+  const w = world(g, 160), a = C('#141030'), b = C('#46357c'), L = 160;
   const hf = up => (x, z) => { const e = sm(9, 30, Math.abs(x)) * 14, n = pfbm(x + up * 30, z, .07, L, up + 3) * 8; return up > 0 ? -12 + n + e : 13 - n - e; };
-  for (const up of [1, -1]) terrain(w, { W: 90, nx: 60, nz: 70, h: hf(up), c: (o, x, y, z) => mixC(o, a, b, pfbm(x, z, .16, L)) });
-  const cr = model(part(G3.cyl(.8, 1, 6), '#ffffff', [0, .4, 0], [.22, .8, .22]), part(G3.cone(6), '#ffffff', [0, .95, 0], [.18, .3, .18]), part(G3.cyl(.8, 1, 6), '#c0c0c0', [.24, .25, .05], [.13, .5, .13], [0, 0, -.45]), part(G3.cone(6), '#d0d0d0', [.38, .57, .05], [.11, .2, .11], [0, 0, -.45]), part(G3.cyl(.8, 1, 6), '#b0b0b0', [-.2, .22, -.08], [.12, .46, .12], [.2, 0, .5]));
-  const cs = [[.25, 1.6, 2.2], [1.7, .4, 1.9], [.7, .5, 2.4], [.3, 2, 1.1], [2, 1.1, .4]].map(c => new THREE.Color(...c));
-  sow(w, [[cr, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .86 })]], 150, (o, i) => { const x = side(3, 22), z = rr(0, L), t = i % 3 === 0; o.position.set(x, hf(t ? -1 : 1)(x, z) + (t ? .4 : -.4), z); o.scale.setScalar(rr(2, 6)); o.rotation.set(rr(-.4, .4), R() * 6, (t ? Math.PI : 0) + Math.sign(x) * rr(0, .7) * (t ? -1 : 1)); return cs[(z / 34 | 0) % 5].clone().multiplyScalar(rr(.35, .8)); });
+  for (const up of [1, -1]) {
+    const q = terrain(w, { W: 90, nx: 60, nz: 70, h: hf(up), c: (o, x, y, z) => mixC(o, a, b, pfbm(x, z, .16, L)).multiplyScalar(up > 0 ? .55 : 3.4) }); for (const t of w.tiles) t.children[t.children.length - 1].material = wetRock;
+    if (up < 0) for (const k of ['position', 'normal', 'color']) { const v = q.attributes[k].array, m = k === 'normal' ? -1 : 1; for (let i = 0; i < v.length; i += 9) for (let j = 0; j < 3; j++) { const x = v[i + 3 + j]; v[i + j] *= m; v[i + 3 + j] = v[i + 6 + j] * m; v[i + 6 + j] = x * m; } } // the roof is seen from below
+  }
+  const sets_ = [[[0, 0, .25, .95, .42, 0, 0, .3], [.26, .06, .15, .5, .27, .1, -.5, 1.1], [-.22, -.08, .14, .55, .25, -.2, .45, 2.2], [.04, .26, .12, .34, .22, .55, .05, .8], [-.06, -.26, .11, .4, .2, -.5, -.1, 1.7]],
+    [[0, 0, .2, 1.15, .36, .06, .1, 1.3], [.22, -.05, .19, .72, .34, -.05, -.26, .2], [-.24, .06, .13, .42, .24, .15, .62, 2.7], [.1, .24, .1, .3, .2, .6, -.3, .5]]];
+  const cs = [[.12, .95, 1.25], [1.25, .22, .85], [.55, .32, 1.4], [.15, 1.15, .7], [1.35, .72, .18]].map(c => new THREE.Color(...c)), tips = [], kc = [], up = new THREE.Vector3();
+  sets_.forEach((l, vi) => sow(w, [[gemCluster(l, .024), gemInk], [gemCluster(l), gemMat]], MOBILE ? 62 : 88, (o, i) => {
+    const big = i % 9 === 0, x = big ? side(16, 25) : side(3.4, 22), z = rr(0, L), t = i % 3 === 0; o.scale.setScalar(big ? rr(6, 9) : rr(1.8, 4.6)); o.position.set(x, hf(t ? -1 : 1)(x, z), z); o.rotation.set(rr(-.35, .35), R() * 6, (t ? Math.PI : 0) + Math.sign(x) * rr(0, .6) * (t ? -1 : 1));
+    const c = cs[((z / 32 | 0) + (R() < .25 ? 1 : 0)) % 5].clone().multiplyScalar(rr(.8, 1.05)); up.set(l[0][2] * .22, l[0][3] + l[0][4], 0).multiplyScalar(o.scale.x).applyEuler(o.rotation).add(o.position); tips.push(up.x, up.y, up.z); kc.push(c.r, c.g, c.b, R()); return c; }));
+  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(tips), 3)); pg.setAttribute('k', new THREE.BufferAttribute(new Float32Array(kc), 4)); w.add(() => new THREE.Points(pg, glintMat));
   return { w };
-} });
+}, tick() { glintMat.uniforms.px.value = renderer.domElement.height; } });
 
 /* ============================== scene library: water ============================== */
 function atSea(id, o) { place(id, Object.assign({}, o, { enter(b) { water(sets[id], this.env, o.water); if (o.enter) o.enter.call(this, b); }, tick(lt, dt, b) { oceanU.time.value += dt; oceanU.off.value += (o.v || 30) * dt; if (o.tick) o.tick.call(this, lt, dt, b); } })); }
@@ -2670,10 +2716,12 @@ function letterLayout(L) {
   for (; fs >= 14; fs -= 1) { g.setTransform(TEXS, 0, 0, TEXS, 0, 0); g.font = `italic 700 ${fs}px "Cormorant Garamond", serif`; lh = fs * 1.42; body = wrapLines(g, L.msg, w - padX * 2); tot = padY + lh + 12 + body.length * lh + 12 + (L.from ? lh : 0) + (date ? fs * 1.3 : 0) + padY; if (tot <= maxH) break; }
   const h = Math.max(200, Math.min(maxH, tot)); paper.style.height = h + 'px'; return { w, h, padX, padY, fs, lh, body, date };
 }
+// soft grey with the paper's tooth showing through, for the pencilled date
+const graphite = cv(64, 64, (c, w) => { const d = c.createImageData(w, w); for (let i = 0; i < d.data.length; i += 4) { d.data[i] = 62; d.data[i + 1] = 60; d.data[i + 2] = 64; d.data[i + 3] = 165 + Math.random() * 90; } c.putImageData(d, 0, 0); });
 function writeLetter(g, L, m) {
   g.textBaseline = 'top'; g.textAlign = 'left'; g.fillStyle = '#0d0703'; g.font = `italic 700 ${m.fs}px "Cormorant Garamond", serif`;
   let y = m.padY; g.fillText('Dear ' + (L.to || 'friend') + ',', m.padX, y); y += m.lh + 12; for (const ln of m.body) { g.fillText(ln, m.padX, y); y += m.lh; } y += 12;
-  g.textAlign = 'right'; if (L.from) { g.fillText('— ' + L.from, m.w - m.padX, y); y += m.lh; } if (m.date) { g.save(); g.font = `700 ${Math.round(m.fs * 1.08)}px Caveat, "Cormorant Garamond", cursive`; g.translate(m.w - m.padX, y); g.rotate(-.022); g.fillText(m.date, 0, 0); g.restore(); } g.textAlign = 'left';
+  g.textAlign = 'right'; if (L.from) { g.fillText('— ' + L.from, m.w - m.padX, y); y += m.lh; } if (m.date) { g.save(); g.font = `400 ${Math.round(m.fs * 1.12)}px Caveat, "Cormorant Garamond", cursive`; g.fillStyle = g.createPattern(graphite, 'repeat'); g.translate(m.w - m.padX, y); g.rotate(-.022); g.fillText(m.date, 0, 0); g.restore(); } g.textAlign = 'left';
 }
 function drawLetter() {
   const L = FS.L, m = FS.m = letterLayout(L), c = FS.cnv, g = c.getContext('2d'); c.width = Math.round(m.w * TEXS); c.height = Math.round(m.h * TEXS); g.setTransform(TEXS, 0, 0, TEXS, 0, 0); parchment(g, m.w, m.h);
@@ -2902,7 +2950,7 @@ function revealCaret() {
 $('msg').addEventListener('input', () => { growMsg(); revealCaret(); }); $('msg').addEventListener('scroll', () => { $('msg').scrollTop = 0; });
 inkEl.addEventListener('scroll', () => { if (!CS.inked) CS.dirty = true; });
 new ResizeObserver(() => { growMsg(); revealCaret(); }).observe(inkEl);
-if (document.fonts) { document.fonts.load('700 24px Caveat', '0123456789 December').then(() => { if (!$('letter').hidden && FS.L) drawLetter(); }).catch(() => {}); document.fonts.load('italic 700 22px "Cormorant Garamond"').then(() => { growMsg(); CS.dirty = true; }).catch(() => {}); document.fonts.ready.then(growMsg); }
+if (document.fonts) { document.fonts.load('400 24px Caveat', '0123456789 December').then(() => { if (!$('letter').hidden && FS.L) drawLetter(); }).catch(() => {}); document.fonts.load('italic 700 22px "Cormorant Garamond"').then(() => { growMsg(); CS.dirty = true; }).catch(() => {}); document.fonts.ready.then(growMsg); }
 function updCount() { growMsg(); const n = $('msg').value.length; $('count').textContent = n + ' / 600'; $('count').classList.toggle('near', n > 480); $('send').disabled = !$('msg').value.trim(); }
 $('msg').addEventListener('input', updCount);
 $('form').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (!$('send').disabled) $('form').requestSubmit(); } });
