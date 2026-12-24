@@ -1610,7 +1610,7 @@ const homeLit = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 1.9), new THREE.Mesh
 FLARES.push(
   add => { if (dawn.visible) { add(_fp.set(1.7, .4, .99).applyMatrix4(dawn.matrixWorld), .45, FLC.warm); } },
   add => { if (storm.visible && flashV > .05) { const a = bolt.geometry.attributes.position; if (a && a.count) { _fp.fromBufferAttribute(a, a.count - 1); add(_fp, clamp(flashV, 0, 1.2) * .22, FLC.bolt); add(_fp.fromBufferAttribute(a, 0), clamp(flashV, 0, 1) * .6, FLC.bolt); } } },
-  add => { if (space.visible || earth.visible) { if (pose.glow > .1 || pose.fire > .05) { bird.root.getWorldPosition(_fp); _fp.y += .1; add(_fp, Math.max(pose.glow * .45, pose.fire * 1.1), pose.fire > .05 ? FLC.fire : FLC.warm); } } },
+  add => { if (space.visible || earth.visible) { if (pose.glow > .1 || pose.fire > .05) { bird.root.getWorldPosition(_fp); _fp.y += .1; add(_fp, Math.max(pose.glow * .45, pose.fire * (CUR && CUR.id === 'meteor' ? .3 : 1.1)), pose.fire > .05 ? FLC.fire : FLC.warm); } } },
   add => { if (city.visible) { _fp.set(0, 1.1, -94).applyMatrix4(city.matrixWorld); const d = _fp.distanceTo(camera.position); add(_fp, .08 * sm(9, 28, d), FLC.warm); homeLit.material.opacity = .92 * sm(14, 34, d); homeLit.visible = d > 14; for (const m of planes) if (m.visible) add(m.getWorldPosition(_fp), .5, FLC.red); } }
 );
 
@@ -1661,7 +1661,7 @@ function stunt(c, slot, lt) {
     drift.x = x; drift.y = y; g.position.set(-x, -y, 0);
     const bank = -Math.atan(ax / 13) * .95, dive = sm(2.2, 6, -vy), pull = sm(1.5, 5, vy);
     pose.roll = pose.roll * .4 + bank + pose.spin; pose.pitch += Math.atan(vy / (R_.v || 9)) * .95; pose.yaw -= Math.atan(vx / 20); pose.x += clamp(vx * .055, -.55, .55); pose.y += clamp(vy * .06, -.5, .5);
-    pose.fold = Math.max(pose.fold, .3 * dive); pose.flap = lerp(lerp(pose.flap, 0, dive), 1, pull); pose.freq += pull * 1.6; pose.tail = Math.max(pose.tail * (1 - dive), pull * .7); pose.headPitch -= pose.pitch * .25; tilt = bank * .2;
+    pose.fold = Math.max(pose.fold, .3 * dive); pose.flap = lerp(lerp(pose.flap, 0, dive), 1, pull); pose.freq += pull * 1.6; pose.tail = Math.max(pose.tail * (1 - dive), pull * .7); pose.headPitch -= pose.pitch * .25; tilt = bank * .2 * (R_.tilt ? R_.tilt(lt) : 1);
     if (dive > .5) tips(.35); }
   (M_.s || []).forEach(([a, b, kind, n], i) => { const u = (lt / len - a) / (b - a), key = c.id + i; if (u <= 0 || u >= 1) { if (spun === key) spun = ''; return; } if (spun !== key) { spun = key; if (mode === 'play') sfx.whoosh(.55); }
     const e = u * u * (3 - 2 * u), th = e * TAU * (kind === 'loop' ? 1 : n), on = Math.sin(u * Math.PI);
@@ -2146,7 +2146,13 @@ place('village', { title: 'The Winter Village', env: [v3env.moon, env('dawn', { 
   return { w, f: flurry(g, { n: 1500, colors: ['#ffffff', '#e8f0ff'], size: .15, sway: 1.2 }) };
 }, tick(lt, dt, b) { b.f.go(dt, 1.5, -3.6, 16); if (R() < .3) emit(rr(-14, 14), -4, rr(-50, -14), .3, 1.4, 18, 2.4, 3.4, C('#3a3a4a'), 0, .2); } });
 
-place('express', { title: 'The Night Express', env: [Object.assign({}, v3env.moon, { hi: (v3env.moon.hi || .7) * 1.4 }), v3env.dusk], tags: ['land', 'dark'], mus: 'storm', v: 40, shots: [[0, .34, [-1.8, 1.5, 4.5], [-1.4, 1.2, 3.5], [2.4, -1.8, -9], 52], [.34, .68, [-3, .9, 2], [-2.8, .9, -1], [2.4, -1.5, -2.4], 54], [.68, 1, [-2, .9, -3.7], [-1.4, .7, -2.9], [2.2, -1.4, 3], 54]], build(g) {
+// the bird's line for the train: down off the bank, in and out of the arches, up the far side, and across through the cab
+const keyed = K => t => { let a = 0; while (a < K.length - 2 && t > K[a + 1][0]) a++; const m = k => { const p = K[Math.max(0, k - 1)], n = K[Math.min(K.length - 1, k + 1)]; return (n[1] - p[1]) / (n[0] - p[0]); }, [t1, p1] = K[a], [t2, p2] = K[a + 1], w = t2 - t1, u = clamp((t - t1) / w, 0, 1), u2 = u * u, u3 = u2 * u; return (2 * u3 - 3 * u2 + 1) * p1 + (u3 - 2 * u2 + u) * m(a) * w + (3 * u2 - 2 * u3) * p2 + (u3 - u2) * m(a + 1) * w; };
+const EXP = { v: 26, arch: q => (53.6 + 13.25 * q) / 26, cab: 7.05 }, EXPX = keyed([[5.12, 13.4], [5.42, 12.9], [5.8, 10.5], [6.15, 9.2], [6.6, 8.5], [7.05, 6], [7.5, 3.3], [8, .4], [8.7, -1.4], [10, -1.2]]);
+STUNTS.express = { v: 16, tilt: t => 1 - sm(5.2, 5.7, t), x: t => t < 1.1 ? lerp(0, -1.4, sm(0, 1.1, t)) : t < EXP.arch(0) ? -1.4 : t < 5.12 ? 6 - 7.4 * Math.cos(Math.PI * (t - EXP.arch(0)) / (EXP.arch(2) - EXP.arch(0))) : EXPX(t),
+  y: keyed([[-1, 0], [0, 0], [1, -.7], [1.65, -3.1], [2.1, -8], [2.57, -12.2], [3.08, -13.1], [3.59, -12.4], [4.1, -13.1], [4.61, -12.1], [5.12, -8.2], [5.55, -4.5], [6.1, -3.2], [6.6, -3.75], [7.05, -3.85], [7.5, -3.7], [8, -2.7], [8.7, -1.4], [10, -1.2]]) };
+const EXPZ = keyed([[-1, -3], [0, -4], [2, -17], [4.6, -19], [5.6, -7], [6.4, -1.4], [7.05, -.8], [7.6, -.4], [8.3, 3.5], [10, 13]]);
+place('express', { title: 'The Night Express', len: 9.8, env: [Object.assign({}, v3env.moon, { hi: (v3env.moon.hi || .7) * 1.4 }), v3env.dusk], tags: ['land', 'dark'], mus: 'storm', v: EXP.v, shots: [[0, .18, [-1.8, 1.5, 4.5], [-1.4, 1.2, 3.5], [2.4, -1.8, -9], 52], [.18, .585, [0, 0, 9], [0, 0, 9], [0, 0, 0], 54], [.585, .805, [0, 0, 5], [0, 0, 5], [0, 0, 0], 48], [.805, 1, [-1.5, .7, -3.3], [-.7, 1, -4], [1.9, -.7, 3], 54]], build(g) {
   // for part of the way the valley falls away and the line strides over a river on a stone viaduct
   const w = world(g), a = C('#223a2c'), b = C('#4a6a40'), gorge = z => { z = ((z % 200) + 200) % 200; return sm(46, 72, z) * (1 - sm(128, 154, z)); };
   const h = (x, z) => -7.55 + (sm(9, 24, Math.abs(x)) * pfbm(x, z, .035, 200) * 13) - sm(3, 8, Math.abs(x - 6)) * 1.2 - 15 * gorge(z); terrain(w, { h, nz: 90, c: (o, x, y, z) => mixC(o, a, b, pfbm(x, z, .1, 200)) });
@@ -2158,9 +2164,9 @@ place('express', { title: 'The Night Express', env: [Object.assign({}, v3env.moo
   sow(w, [[model(part(G3.box(), '#5a4030')), vcMat]], 130, (o, i) => { o.position.set(6, -7.12, i * 200 / 130); o.scale.set(3.2, .2, .6); });
   // telegraph poles, signals, and cottages with a light on
   { const K = kit(.03); K.cyl('#4a3424', [0, 3, 0], .1, 6.4, [0, 0, 0], 6); K.box('#4a3424', [0, 5.6, 0], [1.9, .12, .12]).box('#4a3424', [0, 5, 0], [1.5, .12, .12]); sow(w, K.sets(), 10, (o, i) => { o.position.set(11, h(11, i * 20) - .2, i * 20); }); }
-  { const K = kit(.035); K.cyl('#d8d0c0', [0, 3, 0], .12, 6, [0, 0, 0], 8).box('#a83a34', [-.75, 5.6, 0], [1.5, .3, .08], [0, 0, -.35]).box('#22282e', [.05, 5.4, .1], [.34, .7, .26]).box('#22282e', [0, .2, 0], [.6, .5, .6]); const G_ = model(part(G3.sph(8, 6), '#7dffb0', [.05, 5.55, .27], .11, [0, 0, 0], 3)); sow(w, [...K.sets(), [G_, vcGlow]], 3, (o, i) => { o.position.set(2.6, -7.4, 14 + i * 14 + (i > 1 ? 140 : 0)); }); }
+  { const K = kit(.035); K.cyl('#d8d0c0', [0, 3, 0], .12, 6, [0, 0, 0], 8).box('#a83a34', [-.75, 5.6, 0], [1.5, .3, .08], [0, 0, -.35]).box('#22282e', [.05, 5.4, .1], [.34, .7, .26]).box('#22282e', [0, .2, 0], [.6, .5, .6]); const G_ = model(part(G3.sph(8, 6), '#7dffb0', [.05, 5.55, .27], .11, [0, 0, 0], 3)); sow(w, [...K.sets(), [G_, vcGlow]], 3, (o, i) => { o.position.set(9.8, -7.4, 14 + i * 14 + (i > 1 ? 140 : 0)); }); }
   { const K = kit(.09); K.box('#cbb89a', [0, 1.3, 0], [4.2, 2.8, 3.2]).box('#7a3a30', [0, 3.15, .95], [4.7, .2, 2.5], [.72, 0, 0]).box('#7a3a30', [0, 3.15, -.95], [4.7, .2, 2.5], [-.72, 0, 0]).box('#8a7a68', [1.3, 4.1, -.4], [.6, 1.5, .6]).box('#4a3424', [0, .8, 1.62], [.8, 1.7, .08]); const G_ = model(...[-1, 1].flatMap(x => [1, -1].map(z => part(G3.box(), '#ffc868', [x * 1.35, 1.55, z * 1.63], [.75, .85, .06], [0, 0, 0], 2.2)))); sow(w, [...K.sets(), [G_, vcGlow]], 9, (o, i) => { let z = (i * 37 + 5) % 200; if (gorge(z) > .02) z = (z + 95) % 200; const x = (i % 2 ? -1 : 1) * (15 + (i * 7) % 17); o.position.set(x, h(x, z) - .1, z); o.rotation.y = i * 1.3; }); }
-  { const K = kit(.012); K.cone('#1c3a34', [0, .5, 0], [.36, 1, .36], [0, 0, 0], 7).cone('#28504a', [0, .78, 0], [.26, .7, .26], [0, 0, 0], 7); sow(w, K.sets(), 210, o => { const x = side(13, 90), z = rr(0, 200); o.position.set(x, h(x, z) - .3, z); o.scale.setScalar(rr(3.5, 8)); }); }
+  { const K = kit(.012); K.cone('#1c3a34', [0, .5, 0], [.36, 1, .36], [0, 0, 0], 7).cone('#28504a', [0, .78, 0], [.26, .7, .26], [0, 0, 0], 7); sow(w, K.sets(), 210, o => { let x = side(13, 90); const z = rr(0, 200); if (gorge(z) > .02 && Math.abs(x) < 20) x += Math.sign(x) * 8; o.position.set(x, h(x, z) - .3, z); o.scale.setScalar(rr(3.5, 8)); }); }
   // the engine: teal boiler with brass bands, a red buffer beam, spinning spoked wheels and their rods. it keeps pace beside the bird
   const tr = new THREE.Group(), dk = '#23272f', teal = '#24605a', br = '#d6a648', rd = '#a83a34', X9 = [Math.PI / 2, 0, 0], Z9 = [0, 0, Math.PI / 2], glow = [], wheels = []; tr.position.set(6, -6.7, -4); g.add(tr);
   const add = (K, to = tr) => { for (const [q, m] of K.sets()) to.add(new THREE.Mesh(q, m)); };
@@ -2168,9 +2174,11 @@ place('express', { title: 'The Night Express', env: [Object.assign({}, v3env.moo
     for (const z of [-4.9, -3.5, -2.1, -.75]) K.cyl(br, [0, 1.95, z], .955, .1, X9, 20);
     K.cyl(dk, [0, 3.2, -5.6], .3, .9, [0, 0, 0], 12, 1.12).cyl(br, [0, 3.7, -5.6], .43, .14, [0, 0, 0], 14).ball(br, [0, 2.92, -3.9], [.42, .5, .46]).ball(teal, [0, 2.9, -2.3], [.46, .4, .56]).cyl(br, [.2, 3.0, -1.1], .07, .5, [0, 0, 0], 8).cyl(br, [-.2, 3.0, -1.1], .07, .5, [0, 0, 0], 8);
     K.box(dk, [0, 1.1, -2.9], [2.55, .1, 6.9]).box(rd, [0, .98, -2.9], [2.5, .12, 6.8]).box(rd, [0, .72, -6.42], [2.5, .46, .2]); for (const x of [-1, 1]) K.cyl(dk, [x * .78, .74, -6.72], .1, .4, X9, 8).cyl('#5a6270', [x * .78, .74, -6.95], .24, .08, X9, 12).cyl(teal, [x * 1.16, .62, -5.2], .38, 1.25, X9, 12).cyl(br, [x * 1.16, .62, -5.86], .3, .08, X9, 12);
-    K.box(teal, [0, 1.6, .75], [2.35, 1.1, 2]).box(teal, [0, 2.95, -.12], [2.35, .5, .2]).box(dk, [0, 3.35, .8], [2.7, .14, 2.5]).box(dk, [0, 3.48, .8], [2, .14, 2.3]); for (const x of [-1.1, 1.1]) for (const z of [-.12, 1.62]) K.box(teal, [x, 2.65, z], [.14, 1.3, .2]); K.box(br, [0, 2.17, .75], [2.4, .08, 2.05]);
+    K.box(teal, [0, 1.38, .8], [2.35, .7, 2.1]).box(teal, [0, 4, -.14], [2.35, .5, .16]).box(dk, [0, 4.32, .86], [2.8, .14, 2.7]).box(dk, [0, 4.45, .86], [2.1, .14, 2.5]); for (const x of [-1.1, 1.1]) for (const z of [-.14, 1.86]) K.box(teal, [x, 3, z], [.13, 2.6, .15]).box(br, [x, 3, z + (z < 0 ? .1 : -.1)], [.06, 2.3, .05]); K.box(br, [0, 1.75, .8], [2.42, .07, 2.14]).box('#5c4230', [0, 1.79, .84], [2.1, .05, 1.9]);
+    // the footplate: firehole, gauges and levers on the back of the boiler
+    K.box('#2b2f38', [0, 2.35, -.1], [1.75, 1.2, .14]).cyl(br, [-.5, 2.72, 0], .16, .06, X9, 12).cyl(br, [0, 2.82, 0], .19, .06, X9, 12).cyl(br, [.5, 2.72, 0], .16, .06, X9, 12).box(br, [-.72, 2.3, .06], [.05, .6, .05], [0, 0, .3]).box(br, [.72, 2.3, .06], [.05, .6, .05], [0, 0, -.3]); for (const x of [-.5, 0, .5]) K.L.push(part(G3.cyl(1, 1, 10), '#f0e8d0', [x, x ? 2.72 : 2.82, .035], [x ? .11 : .14, .02, x ? .11 : .14], X9));
     K.box(teal, [0, 1.65, 3.35], [2.35, 1.45, 2.7]).box(br, [0, 2.4, 3.35], [2.42, .08, 2.78]).box(dk, [0, .8, 3.35], [2.1, .3, 2.7]); for (let q = 0; q < 16; q++) K.ball('#17181f', [-.8 + (q % 4) * .53, 2.45 + (q * 7 % 5) * .06, 2.4 + Math.floor(q / 4) * .62], [.36, .3, .36], [q, q, 0], 6);
-    K.cyl(br, [0, 3.0, -6.1], .27, .3, X9, 14); add(K); glow.push(part(G3.cyl(1, 1, 14), '#fff0b0', [0, 3.0, -6.29], [.22, .05, .22], X9, 5), part(G3.box(), '#ff9a3c', [0, 2.6, .1], [1.9, .75, .05], [0, 0, 0], 2.4)); }
+    K.cyl(br, [0, 3.0, -6.1], .27, .3, X9, 14); add(K); glow.push(part(G3.cyl(1, 1, 14), '#fff0b0', [0, 3.0, -6.29], [.22, .05, .22], X9, 5), part(G3.box(), '#ff9a3c', [0, 2.2, 0], [.62, .4, .05], [0, 0, 0], 2.4)); }
   const wheelSet = r => { const K = kit(.035); K.L.push(part(new THREE.TorusGeometry(r * .86, r * .14, 6, 22), '#b8c2d4', [0, 0, 0], 1, [0, Math.PI / 2, 0])); K.I.push(part(new THREE.TorusGeometry(r * .86, r * .14 + .04, 6, 22), '#ffffff', [0, 0, 0], 1, [0, Math.PI / 2, 0])); K.cyl(rd, [0, 0, 0], r * .24, .2, Z9, 10); for (let q = 0; q < 5; q++) K.box(rd, [0, 0, 0], [.09, r * 1.6, r * .11], [q * Math.PI / 5, 0, 0]); return K.sets(); }, big = wheelSet(.74), small = wheelSet(.42);
   const wheel = (set, r, x, z) => { const q = new THREE.Group(); set.forEach(([a_, m]) => q.add(new THREE.Mesh(a_, m))); q.position.set(x, r - .1, z); q.userData.r = r; tr.add(q); wheels.push(q); };
   for (const x of [-1, 1]) { for (const z of [-3.7, -2.05, -.4]) wheel(big, .74, x * 1.02, z); wheel(small, .42, x * .98, -5.75); wheel(small, .42, x * .98, -4.75); for (const z of [2.5, 4.1]) wheel(small, .42, x * 1.0, z); }
@@ -2185,9 +2193,14 @@ place('express', { title: 'The Night Express', env: [Object.assign({}, v3env.moo
   { const beam = new THREE.Mesh(new THREE.CylinderGeometry(.2, 3.4, 20, 24, 1, true).translate(0, -10, 0).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ map: tex(cv(4, 64, (q, x, y) => { const G_ = q.createLinearGradient(0, 0, 0, 64); G_.addColorStop(0, '#ffe9b0'); G_.addColorStop(1, '#000'); q.fillStyle = G_; q.fillRect(0, 0, 4, 64); })), transparent: true, opacity: .2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); beam.position.set(0, 3, -6.3); beam.rotation.x = -.06; tr.add(beam);
     const sp = (c, x, y, z, k, o) => { const q = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: C(c), blending: THREE.AdditiveBlending, transparent: true, opacity: o, depthWrite: false, fog: false })); q.position.set(x, y, z); q.scale.setScalar(k); tr.add(q); return q; }; sp('#ffe2a0', 0, 3, -6.6, 4.5, .8); this.fire = sp('#ff8a30', 0, 1.6, 1.9, 4, .5); }
   return { w, tr, wheels, rods, st: C('#6a7088'), sm: C('#9aa0b8'), sp: C('#ffa040') };
-}, tick(lt, dt, b) { b.tr.position.z = lerp(3, -9, sm(0, this.len, lt)); b.tr.position.y = -6.7 + Math.sin(T * 14) * .02; const d = T * 24; for (const q of b.wheels) q.rotation.x = -d / q.userData.r * .74; b.rods.forEach((q, i) => { const a = -d + i * Math.PI / 2; q.position.y = .64 + Math.sin(a) * .34; q.position.z = -2.05 + Math.cos(a) * .34; }); this.fire.material.opacity = .4 + .18 * Math.sin(T * 17) * Math.sin(T * 7);
+}, tick(lt, dt, b) { b.tr.position.z = EXPZ(lt); { const u = clamp((lt - EXP.cab + .5) / 1, 0, 1), on = HOLD(lt, 6.35, 6.75, 7.35, 7.75); pose.spin += TAU * u * u * (3 - 2 * u); pose.yaw += .85 * on; pose.fold = Math.max(pose.fold, .72 * on); pose.flap *= 1 - on; } b.tr.position.y = -6.7 + Math.sin(T * 14) * .02; pose.glow = .75 * sm(.6, 1.6, lt); const d = T * 24; for (const q of b.wheels) q.rotation.x = -d / q.userData.r * .74; b.rods.forEach((q, i) => { const a = -d + i * Math.PI / 2; q.position.y = .64 + Math.sin(a) * .34; q.position.z = -2.05 + Math.cos(a) * .34; }); this.fire.material.opacity = .4 + .18 * Math.sin(T * 17) * Math.sin(T * 7);
   const cx = 6 - drift.x, cy = -2.75 - drift.y, cz = b.tr.position.z - 5.6, chuff = .6 + .4 * Math.sin(d * 2); for (let i = 0; i < 3; i++) emit(cx + rr(-.2, .2), cy, cz, rr(-.5, .5), rr(3.5, 6) * chuff, rr(24, 33), rr(.9, 2), rr(2, 5) * chuff, i ? b.st : b.sm, 0, .3); if (R() < .5) emit(cx, cy, cz, rr(-1.5, 1.5), rr(4, 8), rr(20, 30), rr(.4, 1), rr(.08, .18), b.sp, 6, .2); if (R() < .4) emit(cx + (R() < .5 ? -1.3 : 1.3), cy - 3.3, cz + .3, rr(-3, 3), .6, 26, .7, 1.6, b.sm, 0, .5);
-  if (!b.wh || lt < .5) b.wh = 1; if (b.wh === 1 && lt > 1) { b.wh = 2; sfx.whistle(); } } });
+  if (!b.wh || lt < .5) b.wh = 1; if (b.wh === 1 && lt > 1) { b.wh = 2; sfx.whistle(); } if (lt < .3) this.ws = 0; const wt = [EXP.arch(1), EXP.arch(3), EXP.arch(5), EXP.cab - .1]; if (this.ws < 4 && lt > wt[this.ws]) { if (mode === 'play') sfx.whoosh(this.ws === 3 ? .75 : .5); this.ws++; } },
+  // two of the cameras keep their place beside the line instead of following the bird: one looking along the arches, one level with the footplate
+  after(lt) { const X = STUNTS.express.x(lt), Y = STUNTS.express.y(lt), n = this.len, at = (c, l) => { camera.position.set(c[0] - X, c[1] - Y, c[2]); look.set(l[0] - X, l[1] - Y, l[2]); };
+    // following: the camera takes exactly the line the bird took a moment ago, so it goes through the same arches
+    if (lt >= .18 * n && lt < .585 * n) { const c = lerp(5.4, 6.4, sm(4.6, 5.6, lt)), q = lt - c / EXP.v, a = lt + .09, k = sm(1.76, 2.2, lt); at([lerp(X - 2, STUNTS.express.x(q), k), STUNTS.express.y(q) + lerp(1.2, .55, k) + 1.2 * sm(5, 5.6, lt), c], [lerp(X, STUNTS.express.x(a), .7), STUNTS.express.y(a) + .1, -4]); }
+    else if (lt >= .585 * n && lt < .805 * n) { const k = sm(5.7, 7.9, lt), tall = Math.max(0, 1 - camera.aspect) * 4; at([lerp(1.1, .1, k) - tall, lerp(-2.7, -3.1, k), lerp(-2.6, -1.2, k)], [lerp(7, lerp(6, X, .45), sm(6.9, 7.8, lt)), lerp(-3.9, Y, .5), .35]); } } });
 
 // the morning commute: a great loose flock of other pigeons, all going the same way and none of them in as much of a hurry
 function flockGeo() {
@@ -2802,20 +2815,41 @@ function shard(a, b, c, dep, k0 = .012, S_ = 6) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(CL, 3)); g.computeVertexNormals(); const N = g.attributes.normal; for (let i = 0; i < nTop; i++) { tmpV.fromBufferAttribute(g.attributes.position, i).normalize(); tmpV.x += .35 * N.getX(i); tmpV.y += .35 * N.getY(i); tmpV.z += .35 * N.getZ(i); tmpV.normalize(); N.setXYZ(i, tmpV.x, tmpV.y, tmpV.z); }
   const h = g.clone(), q = h.attributes.position; for (let i = 0; i < q.count; i++) { tmpV.fromBufferAttribute(q, i).sub(IN); tmpV.addScaledVector(tmpV.clone().normalize(), k0).add(IN); q.setXYZ(i, tmpV.x, tmpV.y, tmpV.z); } return { g, h, c: IN };
 }
-inSpace('rocks', { title: 'The Broken World', len: 6.2, dim: .03, build(g) {
-  const ico = new THREE.IcosahedronGeometry(1, 1).attributes.position, L = [], I = [], away = new THREE.Vector3(.75, .1, .65).normalize(), v = k => new THREE.Vector3().fromBufferAttribute(ico, k).normalize();
-  for (let i = 0; i < ico.count; i += 3) { const s_ = shard(v(i), v(i + 1), v(i + 2), .3 + R() * .16, .008, MOBILE ? 10 : 16), n = s_.c.clone().normalize(), f = Math.max(0, n.dot(away)), out = .035 + R() * .03 + Math.pow(f, 2) * (.2 + R() * .5), e = new THREE.Euler(rr(-1, 1) * f * .8, rr(-1, 1) * f * .8, rr(-1, 1) * f * .8), M = new THREE.Matrix4().makeTranslation(-s_.c.x, -s_.c.y, -s_.c.z).premultiply(new THREE.Matrix4().makeRotationFromEuler(e)).premultiply(new THREE.Matrix4().makeTranslation(s_.c.x + n.x * out, s_.c.y + n.y * out, s_.c.z + n.z * out)); for (const [q, l] of [[s_.g, L], [s_.h, I]]) { q.applyMatrix4(M); l.push(q); } }
-  const crustMat = vcSoft.clone(); crustMat.color = C('#cdc8c0'); const o = new THREE.Group(), core = new THREE.Mesh(new THREE.SphereGeometry(.56, 40, 28), new THREE.ShaderMaterial({ fog: false, uniforms: { time: moteU.time }, vertexShader: 'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: GLSL_NOISE + LAVA + 'varying vec3 p;uniform float time;void main(){float n=vn(p*5.+time*.12),m=vn(p*9.-time*.08);gl_FragColor=vec4(lava(n*.85+.1,m*.92,0.)*vec3(.5,.42,.4),1.);}' })), halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: C('#d8622c').multiplyScalar(.2), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); halo.scale.setScalar(3.4);
-  o.add(halo, core, new THREE.Mesh(model(...I), inkShell), new THREE.Mesh(model(...L), crustMat)); o.scale.setScalar(46); o.position.set(-46, 16, -150); o.traverse(q => q.frustumCulled = false); g.add(o);
+// a world that has come apart. its heart still burns, and there's a way straight through: in at the wound, between the halves of the core, out of the far side
+const ROCKZ = [-250, -182, -116, -60, -15, 30, 80, 140, 210], HOTROCK = E({ cl: 0, rays: 0, dust: '#ffb070', dustA: .9, hz: 0, top: '#0a0304', mid: '#1c0a08', bot: '#0a0304', sunCol: '#ffb070', sunI: 0, sunSize: 300, fog: '#2a0f08', fogD: .004, hs: '#ffb488', hg: '#c04a20', hi: 1.15, lc: '#ffc090', li: .9, rc: '#ff7a3a', ri: 2, stars: .5, exp: 1.05, bloom: .7 });
+inSpace('rocks', { title: 'The Broken World', len: 10, dim: .03, build(g) {
+  const v = (q, k) => new THREE.Vector3().fromBufferAttribute(q, k).normalize(), o = new THREE.Group(), away = new THREE.Vector3(.5, .12, .85).normalize(), Rk = 46;
+  // break a ball into shards, throw them outwards, then shove aside any that would block the way through
+  const smash = (q, far, dep, k0, S_, out, clear, tw) => { const L = [], I = []; for (let i = 0; i < q.count; i += 3) { const s_ = shard(v(q, i), v(q, i + 1), v(q, i + 2), dep + R() * dep * .5, k0, S_), n = s_.c.clone().normalize(), f = Math.max(0, n.dot(away)), O = out(f), e = new THREE.Euler(rr(-1, 1) * tw * (f + .15), rr(-1, 1) * tw * (f + .15), rr(-1, 1) * tw * (f + .15)), M = new THREE.Matrix4().makeTranslation(-s_.c.x, -s_.c.y, -s_.c.z).premultiply(new THREE.Matrix4().makeRotationFromEuler(e)).premultiply(new THREE.Matrix4().makeTranslation(s_.c.x + n.x * O, s_.c.y + n.y * O, s_.c.z + n.z * O));
+      s_.g.applyMatrix4(M); s_.h.applyMatrix4(M); const p = s_.g.attributes.position; let cx = 0, cy = 0, lo = 9; for (let k = 0; k < p.count; k++) { cx += p.getX(k) / p.count; cy += p.getY(k) / p.count; } const l = Math.hypot(cx, cy) || 1; cx /= l; cy /= l; for (let k = 0; k < p.count; k++) lo = Math.min(lo, p.getX(k) * cx + p.getY(k) * cy); const sh = Math.max(0, clear - lo); s_.g.translate(cx * sh, cy * sh, 0); s_.h.translate(cx * sh, cy * sh, 0);
+      if (far !== 1) { s_.g.scale(far, far, far); s_.h.scale(far, far, far); } L.push(s_.g); I.push(s_.h); } return [L, I]; };
+  const [L, I] = smash(new THREE.IcosahedronGeometry(1, 1).attributes.position, 1, .2, .008, MOBILE ? 10 : 16, f => .035 + R() * .03 + Math.pow(f, 2) * (.16 + R() * .34), .2, .7);
+  const crustMat = vcSoft.clone(); crustMat.color = C('#cdc8c0'); o.add(new THREE.Mesh(model(...I), inkShell), new THREE.Mesh(model(...L), crustMat));
+  // the shell of the core: black plates still glowing at the seams, drifting apart
+  const hot = body => new THREE.ShaderMaterial({ fog: false, side: THREE.DoubleSide, uniforms: { time: moteU.time }, vertexShader: 'varying vec3 p,n;void main(){p=position;n=normalize(normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: GLSL_NOISE + LAVA + 'varying vec3 p,n;uniform float time;void main(){' + body + '}' });
+  const [CL, CI] = smash(new THREE.IcosahedronGeometry(1, 0).attributes.position, .5, .26, .016, MOBILE ? 7 : 10, f => .1 + R() * .12 + f * .16, .34, .45);
+  o.add(new THREE.Mesh(model(...CI), inkShell), new THREE.Mesh(model(...CL), hot('float a=vn(p*8.+3.),m=vn(p*15.),in_=smoothstep(.2,-.5,dot(n,normalize(p))),r=abs(vn(p*6.)-.5);vec3 c=mix(vec3(.05,.028,.03),vec3(.13,.07,.055),smoothstep(.35,.7,m));c+=vec3(.62,.13,.02)*smoothstep(.07,.02,r)*(.4+.6*a);c=mix(c,lava(a*.8+.12,m*.95,0.)*vec3(.55,.42,.36),in_*.85);gl_FragColor=vec4(c,1.);')));
+  // the heart itself, snapped in two, with molten threads still strung between the halves
+  const half = d => skin(26, 44, (u, w) => { const a = w * TAU, cap = u > .62, t = cap ? 1 : u / .62, th = t * Math.PI / 2, r = cap ? 1 - (u - .62) / .38 : Math.sin(th), n1 = vnoise(Math.sin(a) * r * 2 + 9, Math.cos(a) * r * 2 + 9, d + 5), rg = 1 + (vnoise(Math.sin(a) * 2 + 7, Math.cos(a) * 2 + 7, t * 2 + d + 3) - .5) * .22, x = cap ? (n1 - .5) * .75 + .16 * Math.sin(a * 5) * r * (1 - r) : -Math.cos(th) * 1 + (n1 - .5) * .75 * sm(.6, 1, t); return [d * (.105 - x * .17), Math.sin(a) * r * .185 * rg, Math.cos(a) * r * .185 * rg]; }, () => {});
+  for (const d of [-1, 1]) { const q = half(d); o.add(new THREE.Mesh(inked(q, .006 ), inkShell), new THREE.Mesh(q, hot('float a=vn(p*22.+time*.2),m=vn(p*40.-time*.12),in_=smoothstep(.16,.09,abs(p.x));float b=vn(p*70.);vec3 c=lava(a*.75+.24-.14*in_,m*mix(1.04,.9,in_)+.05*b,0.)*vec3(.56,.4,.34);c*=.7+.45*b;c+=vec3(.42,.17,.05)*in_*smoothstep(.45,.75,a)*.6;gl_FragColor=vec4(c,1.);'))); }
+  const th = []; for (let i = 0; i < 7; i++) { const a = [.35, 1.05, 2.2, 2.8, 3.7, 4.6, 5.6][i], r = .11 + .05 * (i % 3) / 2, y = Math.sin(a) * r, z = Math.cos(a) * r; if (Math.abs(y) < .075) continue; const s = Math.sign(y) * .035; th.push(limbTube([[-.12, y, z], [-.05, y + s, z + .01], [0, y + s * 1.5, z], [.05, y + s, z - .01], [.12, y, z]], [.016, .007, .0045, .007, .016], 1, q => q.setRGB(1.15, .52, .13), 16, 6)); } if (th.length) o.add(new THREE.Mesh(model(...th), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false })));
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: C('#d8622c').multiplyScalar(.3), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); halo.scale.setScalar(2.2); o.add(halo);
+  o.scale.setScalar(Rk); o.traverse(q => q.frustumCulled = false); g.add(o);
   // the pieces nearest to us: broken wedges and plain rubble
   const A3 = [[.0, 0], [.42, .1], [.12, .45]].map(([x, y]) => new THREE.Vector3(x, y, 1).normalize()), kinds = [shard(...A3, .3), shard(A3[0], A3[2], new THREE.Vector3(-.3, .25, 1).normalize(), .38)].map(q => { const k = 3.4; for (const e of [q.g, q.h]) e.translate(-q.c.x, -q.c.y, -q.c.z).scale(k, k, k); return [q.h, q.g]; });
   { const q = part(rockGeo(9, 1), '#5c5048'), n = q.attributes.position, c = q.attributes.color; for (let i = 0; i < n.count; i++) { const k = .75 + .5 * vnoise(n.getX(i) * 2 + 9, n.getY(i) * 2 + 9, n.getZ(i) * 2 + 9); c.setXYZ(i, c.getX(i) * k, c.getY(i) * k, c.getZ(i) * k); } kinds.push([q.clone().scale(1.045, 1.045, 1.045), q]); }
-  const field = kinds.map(([h, q], k) => { const n = k < 2 ? 34 : MOBILE ? 60 : 100, a = new THREE.InstancedMesh(q, instMat(vcMat), n), b = new THREE.InstancedMesh(h, instMat(camelLine), n), l = []; b.instanceMatrix = a.instanceMatrix; a.frustumCulled = b.frustumCulled = false; for (let i = 0; i < n; i++) { a.setColorAt(i, WHITE); b.setColorAt(i, WHITE); const s_ = k < 2 ? rr(.9, 2.6) : Math.pow(R(), 2) * 2 + .15; let x, y; do { x = rr(-30, 30); y = rr(-17, 17); } while (Math.hypot(x, y) < 3.4 + s_ * 1.5); l.push({ x, y, z: rr(-220, 20), s: s_, rx: R() * 6, ry: R() * 6, sp: rr(.1, .7) }); } g.add(b, a); return { a, l }; });
-  return { o, field };
+  const field = kinds.map(([h, q], k) => { const n = k < 2 ? 34 : MOBILE ? 60 : 100, a = new THREE.InstancedMesh(q, instMat(vcMat), n), b = new THREE.InstancedMesh(h, instMat(camelLine), n), l = []; b.instanceMatrix = a.instanceMatrix; a.frustumCulled = b.frustumCulled = false; for (let i = 0; i < n; i++) { a.setColorAt(i, WHITE); b.setColorAt(i, WHITE); const s_ = k < 2 ? rr(.9, 2.6) : Math.pow(R(), 2) * 2 + .15; let x, y; do { x = rr(-30, 30); y = rr(-17, 17); } while (Math.hypot(x, y) < 4.4 + s_ * 1.6); l.push({ x, y, z: rr(-220, 20), s: s_, rx: R() * 6, ry: R() * 6, sp: rr(.1, .7) }); } g.add(b, a); return { a, l }; });
+  return { o, halo, field };
 }, tick(lt, dt, b) {
-  runShots(lt, [[0, this.len * .55, [.9, .7, 4], [.5, .5, 3], [-2, .6, -9], 54], [this.len * .55, this.len, [2.3, .3, -1.7], [1.9, .3, -.5], [0, .1, -.2], 48]]); pose.freq = 5.6; pose.amp = 1; pose.x = Math.sin(lt * 1.3) * .6; pose.roll = -Math.cos(lt * 1.3) * .4; pose.headYaw = .5 * HOLD(lt, .6, 1.2, 2.6, 3.2); look.x += pose.x * .6; camera.position.x += pose.x * .5;
-  b.o.rotation.set(.25, lt * .045 + .3, .15); b.o.position.z = -150 + lt * 5; for (const f of b.field) { f.l.forEach((a, i) => { a.z += 46 * dt; if (a.z > 25) a.z -= 245; dummy.position.set(a.x, a.y, a.z); dummy.rotation.set(a.rx + lt * a.sp, a.ry + lt * a.sp * .7, 0); dummy.scale.setScalar(a.s); dummy.updateMatrix(); f.a.setMatrixAt(i, dummy.matrix); }); f.a.instanceMatrix.needsUpdate = true; } dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1);
-  if (lt < .3) this.ws = 0; const wt = [1.1, 3.1, 5]; if (this.ws < wt.length && lt > wt[this.ws]) { sfx.whoosh(.45); this.ws++; } } });
+  const zAt = t => curveAt(ROCKZ, clamp(t / 10, 0, .9999)), Z = zAt(lt), v = (zAt(lt + .05) - zAt(lt - .05)) / .1, inn = sm(-66, -36, Z) * (1 - sm(34, 60, Z)), gap = HOLD(Z, -15, -7, 5, 13);
+  if (inn > 0) setEnv(this.env, HOTROCK, inn); if (inn > .5) earth.visible = false; else earth.visible = true;
+  // weaving through the rubble, then steady, up on one wing between the halves of the heart, and level again
+  const wv = 1 - sm(2.6, 3.8, lt) + sm(7, 8.4, lt); pose.freq = 5.6; pose.amp = 1; pose.x = Math.sin(lt * 1.3) * .6 * wv; pose.roll = -Math.cos(lt * 1.3) * .4 * wv + 1.42 * gap; pose.y = .25 * Math.sin(lt * 1.1) * (1 - gap); pose.headYaw = .5 * HOLD(lt, .6, 1.2, 2, 2.6); if (gap > .3) { pose.flap = 1 - .8 * gap; }
+  runShots(lt, [[0, 4.05, [.95, .75, 3.8], [.5, .55, 2.9], [-.4, .5, -12], 54], [4.05, 7.15, [-.55, .5, 3.1], [.35, .45, 2.5], [0, .15, -9], 64], [7.15, 10, [1.9, .1, -3.2], [1.2, .55, -4], [0, .5, 7], 56]]); look.x += pose.x * .6; camera.position.x += pose.x * .5; shake = .05 * inn; pose.glow *= 1 - .92 * inn;
+  b.o.position.set(0, 0, Z); b.o.rotation.set(0, 0, lt * .05 + .3); for (const f of b.field) { f.l.forEach((a, i) => { a.z += v * .9 * dt; if (a.z > 40) a.z -= 260; const d = Math.hypot(a.x, a.y, a.z - Z); dummy.position.set(a.x, a.y, a.z); dummy.rotation.set(a.rx + lt * a.sp, a.ry + lt * a.sp * .7, 0); dummy.scale.setScalar(Math.max(.0001, a.s * sm(50, 62, d))); dummy.updateMatrix(); f.a.setMatrixAt(i, dummy.matrix); }); f.a.instanceMatrix.needsUpdate = true; } dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1);
+  // sparks swept past us inside
+  if (inn > .2) for (let i = 0; i < (MOBILE ? 2 : 4); i++) { const a = R() * TAU, r = rr(1.6, 7); emit(Math.cos(a) * r, Math.sin(a) * r, rr(-34, -12), rr(-1, 1), rr(-1, 1), v * rr(.8, 1.1), rr(.6, 1.2), rr(.05, .16), R() < .5 ? C('#ffb060') : C('#ff7030'), 0, .1); }
+  if (lt < .3) this.ws = 0; const wt = [1.1, 2.6, 3.7, 5.15, 7.2]; if (this.ws < wt.length && lt > wt[this.ws]) { if (mode === 'play') { if (this.ws === 2) sfx.rumble(); sfx.whoosh(this.ws === 3 ? .7 : .45); } this.ws++; } } });
 inSpace('warp', { title: 'Faster Than Light', kid: warp, len: 4.6, trail: C('#bcd4ff'), enter() { sfx.warp(); }, tick(lt, dt) {
   runShots(lt, [[0, this.len, [0, .25, -2.7], [0, .15, -2.0], [0, 0, 0], 70]]); const w = sm(0, 2.5, lt), spd = lerp(60, 520, w); warp.material.opacity = sm(0, 1, lt); pose.glow = 1.6;
   for (let i = 0; i < warpN; i++) { const p = warpP[i]; p[2] += spd * dt; if (p[2] > 20) p[2] -= 320; const L = 1 + w * 26; warpPos.set([p[0], p[1], p[2], p[0], p[1], p[2] - L], i * 6); } warpGeo.attributes.position.needsUpdate = true;
@@ -3240,6 +3274,38 @@ LIB.fall = { id: 'fall', len: 6, cam: 1.6, mus: 'fall', wind: .12, tags: [], env
       shake = .02 + fire * .04;
     } };
 
+// the other way home: the same fall seen from far off to one side, a spark drawing a line of fire down the sky
+LIB.meteor = { id: 'meteor', len: 7, cam: 1, mus: 'fall', wind: .12, tags: [], envs: [ENV.fire], title: 'Shooting Star',
+  build() { if (this.b) return; const g = S('meteor'), b = this.b = {}, L = 150, tr = b.tr = new THREE.Group(); g.add(tr); b.L = L;
+    // the trail lies in a sheet facing the camera: it stays where it was made while the bird falls away from it. long tongues, cut into flat bands from white-hot down to soot
+    const q = new THREE.PlaneGeometry(1, 1, 120, 1), p = q.attributes.position, uv = q.attributes.uv; for (let i = 0; i < p.count; i++) { const u = Math.pow(uv.getX(i), 1.6), v = uv.getY(i) * 2 - 1, w = .62 + 8.2 * Math.pow(u, .7); uv.setXY(i, u, v); p.setXYZ(i, 0, v * w - 14 * u * u, u * L - 1.1); }
+    const sheet = (x, r, front) => { const m = new THREE.Mesh(q, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, uniforms: { time: moteU.time, k: { value: 0 }, grow: { value: 0 } }, vertexShader: 'varying vec2 q;void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: GLSL_NOISE + `varying vec2 q;uniform float time,k,grow;void main(){float u=q.x,v=q.y,z=u*150.-time*62.;
+      float a=vn(vec3(z*.085,v*1.5,time*.7+${r.toFixed(1)})),b=vn(vec3(z*.2,v*3.6+4.,time*1.2)),c=vn(vec3(z*.5,v*8.,time*2.));float n=a*.55+b*.3+c*.15,bend=(vn(vec3(z*.045,1.,time*.3))-.5)*1.1*smoothstep(.02,.35,u);
+      float d=abs(v-bend*.6)/(.3+.95*n),head=smoothstep(0.,.012,u),life=(1.-smoothstep(grow*.55,grow,u));
+      float h=(1.-d)*mix(.92,.3,pow(u,.36))+(n-.5)*.95*smoothstep(0.,.06,u);h*=life;h+=.22*exp(-u*60.)*(1.-smoothstep(.1,.8,abs(v)));
+      vec3 col=vec3(.13,.035,.03);float al=smoothstep(.02,.05,h)*.8;col=mix(col,vec3(.42,.075,.02),smoothstep(.13,.16,h));col=mix(col,vec3(.86,.24,.045),smoothstep(.27,.31,h));col=mix(col,vec3(.98,.47,.11),smoothstep(.45,.5,h));col=mix(col,vec3(1.05,.82,.46),smoothstep(.68,.74,h));
+      al=max(al,smoothstep(.13,.16,h));gl_FragColor=vec4(col,al*head*k*(1.-smoothstep(.75,1.,u)));}` })); m.position.x = x; m.frustumCulled = false; m.renderOrder = 3; tr.add(m); return m.material.uniforms; };
+    b.u = [sheet(-.7, 0), sheet(-.35, 7)];
+    const glow = (c, y, z, sy, sz, o) => { const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: C(c), transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); h.position.set(-2, y, z); h.scale.set(sz, sy, 1); h.userData.o = o; tr.add(h); return h; }; b.gl = [glow('#ff7a30', 0, 3, 9, 15, .13), glow('#ffb060', 0, -.2, 3.4, 4, .2), glow('#b8401a', 1, 24, 18, 66, .07)];
+    // thin cloud far below, sliding by, warmed from above
+    b.cl = clouds(g, MOBILE ? 22 : 36, (m, i) => { m.material.fog = false; m.material.color = C(['#5a4a70', '#7a5468', '#46406a'][i % 3]); const s = 18 + (i * 7 % 26); m.scale.set(s * 2.3, s * .34, 1); m.userData = { x: -70 - (i * 37 % 110), y: -26 - (i * 13 % 22), z: rr(-190, 190) }; });
+    // embers that break away and burn out on their own
+    b.bits = []; for (let i = 0; i < 9; i++) b.bits.push({ t: .9 + i * .52, vy: rr(-2.6, 2.8), vz: rr(17, 27), s: rr(.12, .26) });
+  },
+  enter() { this.build(); earth.rotation.set(0, 0, 0); only('meteor'); earth.visible = true; backdrop.visible = false; setSun(-.55, -.62, -.35); this.fz = 0; if (mode === 'play') { sfx.roar(1); music.boom(1.2); } },
+  update(lt, dt) {
+    const b = this.b, k = sm(0, 6.4, lt); setEnv(ENV.space, ENV.night, k * .8); bloom.strength *= .5; hemi.intensity += .35; moteU.flow.value.set(0, 6, 40);
+    const fire = sm(.15, 1.3, lt) * (1 - sm(5.6, 6.8, lt)), fall_ = .3 + .1 * sm(2, 6, lt), tall = Math.max(0, 1 - camera.aspect);
+    pose.fire = fire; pose.glow = fire * .1; pose.pitch = -fall_; pose.fold = .5 * fire; pose.flap = .15; pose.freq = 3; pose.amp = .4; pose.flapVol = 0; pose.tail = 0; pose.roll = .16 * Math.sin(lt * 1.7) * fire;
+    b.tr.rotation.x = -(fall_ + .5 * tall); b.u.forEach((u, i) => { u.k.value = sm(.1, .8, lt) * (1 - sm(5.9, 7, lt)) * (i ? .55 : 1); u.grow.value = .015 + 1.15 * Math.pow(clamp((lt - .1) / 3.4, 0, 1), 1.6); }); for (const h of b.gl) h.material.opacity = h.userData.o * fire * (.9 + .1 * Math.sin(T * 23));
+    earth.position.set(-290, -566 + 4.5 * lt, -40); earth.rotation.x += dt * .02; earthU.time.value += dt; for (const m of b.cl) { const u = m.userData; u.z += 34 * dt; if (u.z > 190) u.z -= 380; m.position.set(u.x, u.y + lt * 1.6, u.z); m.material.opacity = .34 * sm(1, 4, lt); }
+    for (const e of b.bits) { const s = lt - e.t; if (s > 0 && s < 1.5 && fire > .3) { const z = e.vz * s, y = z * Math.tan(fall_) + e.vy * s - 1.6 * s * s; for (let i = 0; i < 2; i++) emit(.5, y + rr(-.08, .08), z + rr(-.2, .2), 0, rr(0, .8), rr(5, 12), rr(.25, .6), e.s * (1.4 - s * .7), i ? C('#ff7a28') : C('#ffd080'), 0, .4); } }
+    for (let i = 0; i < 5 * fire; i++) { const z = R() * 9; emit(rr(-.3, .3), z * Math.tan(fall_) + rr(-.5, .5), z, 0, rr(-1.5, 3), rr(16, 34), rr(.4, 1.1), rr(.05, .14), R() < .5 ? C('#ffb050') : C('#ff6a20'), 0, .3); }
+    // a long way off, and drawing further back as the trail grows
+    const d = lerp(12, 31, sm(.2, 3.8, lt)) * (1 + .15 * tall) - 5 * sm(4.6, 7, lt); camera.position.set(d, lerp(1.4, -1, sm(0, 5, lt)), d * .16); look.set(0, d * lerp(.045, .1, tall), d * lerp(.3, .1, tall)); fovNow = 44; shake = .02 * fire;
+    if (lt > 6.6 && !this.fz) { this.fz = 1; fadeTo('#0b1030', .25, .6); sfx.roar(0); } if (lt < 1) this.fz = 0;
+  } };
+
 /* ============================== where in the world ============================== */
 // each person's place comes from their device's time zone: no prompt, no lookup, and only as exact as "near Adelaide"
 // links store a position in this table, so only ever add to the end of it
@@ -3420,23 +3486,25 @@ let CH = [], END = 68, CUR = null;
 function hash32(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; h = Math.imul(h, 3266489909); return (h ^ h >>> 16) >>> 0; }
 // every letter deals its own journey: its words and the minute it was sent pick the places, their order, the light and the camera moves,
 // so the sender and the reader see the same flight, and no two letters fly the same way
+const METEOR_FROM = 1798083732000;
 const BELLY_FROM = 1798024166848;
 function planJourney(L) {
   const r = rng(hash32([L.to, L.from, L.msg, Math.round((L.at || 0) / 60000)].join('\x1f'))); for (let i = 0; i < 5; i++) r();
   const take = (pool, avoid) => { let c = pool.filter(x => !LIB[x].tags.some(t => t !== 'land' && avoid.includes(t))); if (!c.length) c = pool; const p = c[Math.floor(r() * c.length)]; pool.splice(pool.indexOf(p), 1); return p; };
-  const ground = Object.keys(LIB).filter(k => k !== 'belly' && LIB[k].tags.length && !LIB[k].tags.includes('space')), sky_ = Object.keys(LIB).filter(k => LIB[k].tags.includes('space') && k !== 'warp');
+  const ground = Object.keys(LIB).filter(k => !['belly', 'meteor'].includes(k) && LIB[k].tags.length && !LIB[k].tags.includes('space')), sky_ = Object.keys(LIB).filter(k => LIB[k].tags.includes('space') && k !== 'warp');
   const seq = ['dawn']; r(); // every journey goes up into space; this unused draw keeps older letters on the routes they already had
   const before = r() < .55 ? 2 : 3, after = 3 - before; let last = [];
   const land = n => { for (let i = 0; i < n; i++) { const p = take(ground, last); last = LIB[p].tags; seq.push(p); } };
   land(before);
   seq.push('rise', take(sky_, [])); seq.push(r() < .3 ? 'warp' : take(sky_, [])); seq.push('fall'); last = ['hot']; land(after);
   if ((L.at || 0) > BELLY_FROM && hash32(L.msg + L.to + 'belly' + L.at) % 5 < 2) seq[seq.indexOf('rise')] = 'belly';
+  if ((L.at || 0) > METEOR_FROM && hash32(L.msg + L.to + 'meteor' + L.at) % 2) seq[seq.indexOf('fall')] = 'meteor';
   seq.push('city'); return { seq, r };
 }
 let journeyKey = '';
 function setJourney(L, who) {
   const from = zoneOf(L.tz), to = who === 'sender' ? zoneOf(L.tzTo) : zoneOf(myZone), key = JSON.stringify([L, who]); if (key === journeyKey) return; journeyKey = key;
-  const { seq, r } = planJourney(L), force = PARAMS.get('scenes'); const every = () => { const k = Object.keys(LIB).filter(q => !['dawn', 'city', 'rise', 'fall', 'belly'].includes(q) && !MAPS.includes(q)), sp = q => LIB[q].tags.includes('space'); return [...k.filter(q => !sp(q)), 'rise', ...k.filter(sp).slice(0, 1), 'belly', ...k.filter(sp).slice(1), 'fall']; }; if (force) seq.splice(1, seq.length - 2, ...(force === 'all' ? every() : force.split(',')).filter(k => LIB[k] && !MAPS.includes(k)));
+  const { seq, r } = planJourney(L), force = PARAMS.get('scenes'); const every = () => { const k = Object.keys(LIB).filter(q => !['dawn', 'city', 'rise', 'fall', 'belly', 'meteor'].includes(q) && !MAPS.includes(q)), sp = q => LIB[q].tags.includes('space'); return [...k.filter(q => !sp(q)), 'rise', ...k.filter(sp).slice(0, 1), 'belly', ...k.filter(sp).slice(1), 'fall', 'meteor']; }; if (force) seq.splice(1, seq.length - 2, ...(force === 'all' ? every() : force.split(',')).filter(k => LIB[k] && !MAPS.includes(k)));
   if (from && (to || who === 'sender')) {
     const mr = rng(hash32(L.to + L.msg + L.from)); let dest = to;
     if (!dest) { const far = ZONES.filter(q => { if (!q || Math.abs(q.lat) > 60) return false; const d = Math.hypot(wrapLon(q.lon - from.lon), q.lat - from.lat); return d > 35 && d < 130; }); dest = far[Math.floor(mr() * far.length)]; }
@@ -3447,7 +3515,7 @@ function setJourney(L, who) {
   let t = 0, sp = 0, ls = -1; CH = seq.map((id, i) => { const c = LIB[id]; if (id === 'map2' || id === 'map3') c.mus = LIB[seq[i - 1]].mus; c.t = t; t += c.len;
     const night = c.envs.find(e => e === v3env.moon); c.env = seq.slice(i + 1).find(q => !MAPS.includes(q)) === 'city' && night ? night : c.envs[Math.floor(r() * c.envs.length)];
     let q = Math.floor(r() * SHOTS.length); if (q === ls) q = (q + 1) % SHOTS.length; ls = q; c.shots = SHOTS[q]; if (c.sp) { c.spT = sp; sp += c.len; } else sp = 0;
-    c.fade = i === 0 || id === 'rise' || id === 'fall' ? '' : ['rise', 'belly'].includes(seq[i - 1]) ? '#ffffff' : '#000'; return c; });
+    c.fade = i === 0 || id === 'rise' || id === 'fall' || id === 'meteor' && seq[i - 1] !== 'fall' ? '' : ['rise', 'belly'].includes(seq[i - 1]) ? '#ffffff' : '#000'; return c; });
   END = CH[CH.length - 1].t + 11 + DETOUR;
   // build ahead, one place at a time, while the reader is still looking at the opening screen
   const todo = CH.filter(c => !c.ready), my = key; const next = () => { if (journeyKey !== my || !todo.length || mode !== 'idle') return; readyScene(todo.shift()); setTimeout(next, 60); }; setTimeout(next, 700);
@@ -3603,7 +3671,7 @@ const FIG = { dawn: ['0.2.3.4.5.4.3.2.', '0.2.5.2.1.3.6.3.'], sea: ['01234321123
 const near = (m, set) => { for (let d = 0; d < 7; d++) for (const x of [m + d, m - d]) if (set.includes(((x % 12) + 12) % 12)) return x; return m; };
 const toneSet = ch => ch.slice(1).map(m => m % 12), scaleSet = ch => { const c = toneSet(ch); return [2, 4, 6, 7, 9, 11, 1].filter(x => !(x === 9 && c.includes(10))).concat(c); };
 // which places are for plucking: the light-footed ones, and every look at the map
-const LIGHT = new Set(['balloons', 'tulips', 'village', 'blossom', 'lanterns', 'crystal', 'stars', 'rushhour', 'ice', 'map', 'map2', 'map3']), DARK = new Set(['storm', 'fall']);
+const LIGHT = new Set(['balloons', 'tulips', 'village', 'blossom', 'lanterns', 'crystal', 'stars', 'rushhour', 'ice', 'map', 'map2', 'map3']), DARK = new Set(['storm', 'fall', 'meteor']);
 const moodOf = (ch, lt) => ch.id === 'belly' ? (lt < 3.6 ? 'dark' : lt < 9 ? 'pluck' : 'soar') : ch.id === 'city' ? (lt < 7.2 ? 'pluck' : 'soar') : LIGHT.has(ch.id) ? 'pluck' : DARK.has(ch.mus) ? 'dark' : ch.mus === 'space' ? 'still' : ch.id === 'dawn' ? 'dawn' : 'soar';
 const music = {
   // one note from the sampler, nudged from the nearest pitch that was made
@@ -3750,7 +3818,7 @@ function audioFrame(ch, lt) {
   if (!A.ctx || sndStill > 1) return;
   const t = A.ctx.currentTime, set = (o, g, f) => { o.g.gain.setTargetAtTime(A.on ? g : 0, t, .4); if (f) o.fl.frequency.setTargetAtTime(f, t, .4); };
   const id = mode === 'idle' ? 'idle' : ch;
-  const W = { idle: [.04, 500], dawn: [lt > 4 ? .18 : .05, lt > 4 ? 700 : 400], storm: [.17 + .13 * Math.sin(lt * 1.3) * Math.sin(lt * .57 + 1), 480 + 260 * Math.sin(lt * 1.1)], rise: [.3 * (1 - sm(2, 5, lt)), 1100], fall: [.12, 500], city: [lt < 9 ? .1 : .03, 450] }[id] || [CUR ? CUR.wind : 0, 650], wet = id !== 'idle' && CUR && CUR.tags.includes('water');
+  const W = { idle: [.04, 500], dawn: [lt > 4 ? .18 : .05, lt > 4 ? 700 : 400], storm: [.17 + .13 * Math.sin(lt * 1.3) * Math.sin(lt * .57 + 1), 480 + 260 * Math.sin(lt * 1.1)], rise: [.3 * (1 - sm(2, 5, lt)), 1100], fall: [.12, 500], meteor: [.12, 500], city: [lt < 9 ? .1 : .03, 450] }[id] || [CUR ? CUR.wind : 0, 650], wet = id !== 'idle' && CUR && CUR.tags.includes('water');
   set(A.wind, W[0], W[1]);
   const wet_ = id === 'storm'; set(A.rain, wet_ ? .5 : 0); set(A.patter, wet_ ? .3 : 0); set(A.howl, wet_ ? .5 + .4 * Math.sin(lt * 1.7) : 0, 430 + 170 * Math.sin(lt * .9) + 60 * Math.sin(lt * 2.3));
   set(A.surf, wet ? .25 : 0, id === 'reef' || id === 'belly' ? 260 : 700);
@@ -4091,7 +4159,7 @@ function tick(raw, at) {
     if (mode === 'play' && t >= END) finishFlight();
     t = clamp(t, 0, END + 40);
     let i = 0; for (let k = 0; k < CH.length; k++) if (t >= CH[k].t) i = k;
-    if (i !== curCh) { curCh = i; CUR = CH[i]; shotKey = ''; readyScene(CUR); CUR.enter(); if (mode === 'play' && i > 0) { if (CUR.title) caption(CUR.title, '', false, 2900, true); if (CUR.id !== 'fall') sfx.whoosh(.5); if (CUR.fade && !soft(i)) fadeTo(CUR.fade, .12, .9); } }
+    if (i !== curCh) { curCh = i; CUR = CH[i]; shotKey = ''; readyScene(CUR); CUR.enter(); if (mode === 'play' && i > 0) { if (CUR.title) caption(CUR.title, '', false, 2900, true); if (CUR.id !== 'fall' && CUR.id !== 'meteor') sfx.whoosh(.5); if (CUR.fade && !soft(i)) fadeTo(CUR.fade, .12, .9); } }
     // in and out of the map the picture dips through dark while both scenes keep moving
     let dip = 0; for (const j of [i, i + 1]) if (soft(j)) { const d = t - CH[j].t; dip = Math.max(dip, d < 0 ? sm(-.7, -.04, d) : 1 - sm(.04, .8, d)); }
     let dc = '#070510'; if (CH[i].dip) { const q = CH[i].dip(t - CH[i].t); if (q[0] > dip) [dip, dc] = q; }
