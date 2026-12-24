@@ -1610,7 +1610,7 @@ const homeLit = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 1.9), new THREE.Mesh
 FLARES.push(
   add => { if (dawn.visible) { add(_fp.set(1.7, .4, .99).applyMatrix4(dawn.matrixWorld), .45, FLC.warm); } },
   add => { if (storm.visible && flashV > .05) { const a = bolt.geometry.attributes.position; if (a && a.count) { _fp.fromBufferAttribute(a, a.count - 1); add(_fp, clamp(flashV, 0, 1.2) * .22, FLC.bolt); add(_fp.fromBufferAttribute(a, 0), clamp(flashV, 0, 1) * .6, FLC.bolt); } } },
-  add => { if (space.visible || earth.visible) { if (pose.glow > .1 || pose.fire > .05) { bird.root.getWorldPosition(_fp); _fp.y += .1; add(_fp, Math.max(pose.glow * .45, pose.fire * (CUR && CUR.id === 'meteor' ? .3 : 1.1)), pose.fire > .05 ? FLC.fire : FLC.warm); } } },
+  add => { if (space.visible || earth.visible) { if (pose.glow > .1 || pose.fire > .05) { bird.root.getWorldPosition(_fp); _fp.y += .1; add(_fp, Math.max(pose.glow * (CUR && CUR.id === 'hole' ? 0 : .45), pose.fire * (CUR && CUR.id === 'meteor' ? .3 : 1.1)), pose.fire > .05 ? FLC.fire : FLC.warm); } } },
   add => { if (city.visible) { _fp.set(0, 1.1, -94).applyMatrix4(city.matrixWorld); const d = _fp.distanceTo(camera.position); add(_fp, .08 * sm(9, 28, d), FLC.warm); homeLit.material.opacity = .92 * sm(14, 34, d); homeLit.visible = d > 14; } }
 );
 
@@ -1636,8 +1636,10 @@ const VOL = { S: 38, R: 57, t: 2.75, v: 32, y(t) { const d = Math.abs(t - this.t
 // the winding tomb: where its middle lies, half its length, how fast we go through, and the bends in it
 // the two giraffes we go under: where each stands, which way it looks, and how big
 const TALL = { S: 3, y: -8.6, at: [[-3, 128, -Math.PI / 2], [3, 69.5, Math.PI / 2]] };
+// the camel train: five of them nose to tail, when we go under each, and how far each strays from the line
+const CARA = { S: 3.1, y: -10.6, v: 20, T: [0, 1, 2, 3, 4].map(i => 1.9 + i * .74), x: [.3, 2.4, -2.2, 2.2, -.4] };
 const TOMB = { Z: 140, H: 62, v: 28, L: 260, x(z) { const d = z - this.Z; return 6 * Math.sin(d / 62 * TAU) * (1 - sm(this.H - 20, this.H - 3, Math.abs(d))); }, at(t) { return this.x(this.L - this.v * t); } };
-const STUNTS = { storm: flyLine(8.5, [[-.6, 0, 0], [1.3, -2.6, .8], [2.7, 2.6, -2.6], [4.1, -2.6, -5.3], [5.5, 2.6, -5.3], [6.9, -2.4, -1.6], [9.3, 0, .8]]), rushhour: flyLine(7.4, [[-.6, 0, .3], [.5, 2.6, -.3], [1.6, -2.7, 1.1], [2.7, 2.7, -1], [3.8, -2.7, .4], [4.9, 2.6, 1.3], [6, -2.5, -.7], [7.1, 1.6, .5], [8.4, 0, 0]]), nearmiss: { s: [[.4, .53, 'roll', -1]] }, dunes: [0, 6, 3, 4.4], pyramids: Object.assign(flyLine(8.4, [[-.6, 0, 1.5], [.5, 2.4, 2.4], [1.3, .8, -4.4], [1.9, 0, -8.7], ...Array.from({ length: 45 }, (_, i) => { const t = 2 + i * .1; return [t, TOMB.at(t), -8.7 + .5 * Math.sin((t - 2) * 2.8)]; }), [6.6, 0, -8.4], [7.3, -2.2, -4], [8.2, -2.4, 1], [9.8, 0, 2]]), { v: 12 }), canyon: [0, 2.6, 1.2, 2], peaks: [0, 4.5, 4, 1], autumn: [.8, 1, 1.4, 2.2], blossom: [0, 1.8, .8, 1.2], tulips: flyLine(7, [[-.6, 0, .6], [1.2, 2.2, 2], [2.3, 1.2, 1.9], [3.2, -5.9, 1.5], [3.6, -5.9, 1.4], [4.7, .8, 0], [5.8, 2.6, 1.6], [8, 0, 1]]), savanna: Object.assign(flyLine(8, [[-.6, 0, 1], [.8, 1.6, 1.8], [1.5, -1.6, .6], [2.02, -3, -4.9], [2.75, -3, -4.9], [3.4, 0, .4], [3.98, 3, -4.9], [4.7, 3, -4.9], [5.5, .4, 1.4], [6.7, -1.6, 2.4], [9, 0, 1.2]]), { v: 14 }), temple: [1.5, 3, 3, 4], volcano: Object.assign(flyLine(10.5, [...[-.6, 0, .5, 1, 1.3, 1.6, 1.9, 2.1, 2.3].map((t, i) => [t, [0, 1.6, 2.4, .8, -.8, -1.6, -1, -.4, 0][i], VOL.y(t)]), [2.45, 0, VOL.top], [3.1, 0, VOL.top], [3.5, -.8, 21], [3.9, 0, 9], [4.3, 2.2, 2], [4.7, 2.7, 1.2], [5.5, -2.7, -.7], [6.5, 2.7, 1.1], [7.5, -2.5, -.5], [8.5, 2.4, 1.2], [9.4, -1.6, 0], [11.4, 0, .6]]), { v: 26 }), village: [0, 2.6, 3, 2.6], express: [-2.6, 2.4, 2.5, 3.6],
+const STUNTS = { storm: flyLine(8.5, [[-.6, 0, 0], [1.3, -2.6, .8], [2.7, 2.6, -2.6], [4.1, -2.6, -5.3], [5.5, 2.6, -5.3], [6.9, -2.4, -1.6], [9.3, 0, .8]]), rushhour: flyLine(7.4, [[-.6, 0, .3], [.5, 2.6, -.3], [1.6, -2.7, 1.1], [2.7, 2.7, -1], [3.8, -2.7, .4], [4.9, 2.6, 1.3], [6, -2.5, -.7], [7.1, 1.6, .5], [8.4, 0, 0]]), nearmiss: { s: [[.4, .53, 'roll', -1]] }, dunes: flyLine(7.6, [[-.8, 0, 1.6], [.5, -1.6, -1.5], [1.45, 0, CARA.y + 2.3], ...CARA.T.flatMap((t, i) => [[t - .1, CARA.x[i], CARA.y + 2.3], [t + .1, CARA.x[i], CARA.y + 2.3]]), [5.5, .6, CARA.y + 3.4], [6.7, 1.2, -5.4], [8.6, 1.4, -3]]), pyramids: Object.assign(flyLine(8.4, [[-.6, 0, 1.5], [.5, 2.4, 2.4], [1.3, .8, -4.4], [1.9, 0, -8.7], ...Array.from({ length: 45 }, (_, i) => { const t = 2 + i * .1; return [t, TOMB.at(t), -8.7 + .5 * Math.sin((t - 2) * 2.8)]; }), [6.6, 0, -8.4], [7.3, -2.2, -4], [8.2, -2.4, 1], [9.8, 0, 2]]), { v: 12 }), canyon: [0, 2.6, 1.2, 2], peaks: [0, 4.5, 4, 1], autumn: [.8, 1, 1.4, 2.2], blossom: [0, 1.8, .8, 1.2], tulips: flyLine(7, [[-.6, 0, .6], [1.2, 2.2, 2], [2.3, 1.2, 1.9], [3.2, -5.9, 1.5], [3.6, -5.9, 1.4], [4.7, .8, 0], [5.8, 2.6, 1.6], [8, 0, 1]]), savanna: Object.assign(flyLine(8, [[-.6, 0, 1], [.8, 1.6, 1.8], [1.5, -1.6, .6], [2.02, -3, -4.9], [2.75, -3, -4.9], [3.4, 0, .4], [3.98, 3, -4.9], [4.7, 3, -4.9], [5.5, .4, 1.4], [6.7, -1.6, 2.4], [9, 0, 1.2]]), { v: 14 }), temple: [1.5, 3, 3, 4], volcano: Object.assign(flyLine(10.5, [...[-.6, 0, .5, 1, 1.3, 1.6, 1.9, 2.1, 2.3].map((t, i) => [t, [0, 1.6, 2.4, .8, -.8, -1.6, -1, -.4, 0][i], VOL.y(t)]), [2.45, 0, VOL.top], [3.1, 0, VOL.top], [3.5, -.8, 21], [3.9, 0, 9], [4.3, 2.2, 2], [4.7, 2.7, 1.2], [5.5, -2.7, -.7], [6.5, 2.7, 1.1], [7.5, -2.5, -.5], [8.5, 2.4, 1.2], [9.4, -1.6, 0], [11.4, 0, .6]]), { v: 26 }), village: [0, 2.6, 3, 2.6], express: [-2.6, 2.4, 2.5, 3.6],
   crystal: [0, 1.7, 1, 2], ice: flyLine(7, [[-.6, 3.2, .6], [1, 2.9, -1.4], [2.3, 1.9, -3.36], [3.5, 3.4, -3.38], [4.7, 2, -3.36], [5.9, 3.4, -1.6], [8, 2.6, .8]]), beacon: [-1, 2, 2, .7], lanterns: flyLine(7, [[-.6, .5, .6], [.6, -1.9, 1.1], [1.75, 3.7, .3], [2.9, -1.9, -2.6], [3.6, 1.6, -4.38], [4.05, 3.7, -4.38], [5, -1.4, -4.36], [6.35, 3.4, -.6], [8, .5, 1.6]]), bridge: flyLine(7, [[-.6, -3.7, -1], [.7, -6.05, -3.65], [1.9, -1.45, -3.65], [2.5, -3.2, -3.4], [3.1, -3.75, -.7], [3.7, -4.4, -3.4], [4.3, -6.05, -3.65], [5.5, -1.45, -3.65], [6.7, -6.05, -3.5], [8, -3.7, -1.5]]), reef: [0, 1.6, 1, 1.2], balloons: flyLine(7, [[-.6, 0, 1.2], [1.1, 3, 3.4], [2.4, 1.7, 1.9], [3.3, 0, 0], [4.5, 0, 0], [5.6, -2.8, 2.4], [8, -1.2, 1.4]]), isles: [0, 4.5, 4, 4.5], whales: flyLine(8.6, [[-.6, 1.6, .9], [2, 0, 0], [5.6, 0, 0], [7.4, -1.6, -.9], [9, -2, .2]]), aurora: [0, 5.5, 4, 5], stars: flyLine(7, [[-.6, -1, .4], [.9, 3.6, 2.4], [2.2, 4, 1.4], [3.5, -.2, 0], [4.8, -3.6, -1.4], [6.2, 0, 1.6], [8, 1, 1]]) };
 // where there's water: its height, and when the bird comes down to run along it. places with a drawn line go down by themselves
 const SKIM = { ice: { y: -4 }, lanterns: { y: -5 }, storm: { y: -6 }, beacon: { y: -4, t: [1.5, 2.9, 5, 6.3] }, canyon: { y: -6.4, t: [1.2, 2.8, 5, 6.5], x: t => { const z = (200 - 44 * t) / 200 * TAU; return Math.sin(z) * 3 + Math.sin(z * 2 + 1) * 1.5; } }, aurora: { y: -10.6, t: [1.3, 3.2, 5, 6.7], ice: 1, x: t => 7 * Math.sin((200 - 26 * t) / 200 * TAU) } };
@@ -1804,15 +1806,15 @@ const limbTube = (pts, rad, sq, tint, nu = 14, nv = 12) => { const cv_ = new THR
 const inked = (g, w) => { const q = g.attributes.position, n = g.attributes.normal, hull = g.clone(), h = hull.attributes.position; for (let i = 0; i < q.count; i++) h.setXYZ(i, q.getX(i) + n.getX(i) * w, q.getY(i) + n.getY(i) * w, q.getZ(i) + n.getZ(i) * w); return hull; };
 // a dromedary lofted from cross-sections: one tall hump, a long dipping neck, knobbly knees, and a woven blanket with rolled rugs for the road
 const camelFur = vcSoft.clone(), camelLine = new THREE.MeshBasicMaterial({ color: C('#0b0a12'), side: THREE.BackSide });
-function strideMat(m) {
-  m.onBeforeCompile = s => { s.uniforms.wt = moteU.time; s.vertexShader = 'uniform float wt;\n' + s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed=position;{float t=wt*3.4;
-    #ifdef USE_INSTANCING
-    t+=instanceMatrix[3].z*.9;
-    #endif
-    float leg=step(position.y,1.5)*step(.13,abs(position.x))*step(abs(position.z),1.35),d=clamp((1.5-position.y)/1.5,0.,1.),ph=t+(position.x>0.?3.14:0.)+(position.z>0.?.7:0.);
-    transformed.z+=leg*sin(ph)*.42*d;transformed.y+=leg*max(0.,cos(ph))*.24*d;
-    float fr=smoothstep(-.9,-2.,position.z)*(1.-leg);transformed.y+=(1.-leg)*sin(t*2.)*.035+fr*sin(t*2.-.8)*.07;transformed.z+=fr*cos(t*2.-.8)*.08;}`); };
-  m.customProgramCacheKey = () => 'stride' + m.type; m.needsUpdate = true;
+// the ones we fly beneath: a slower stride, and a head each can turn, bow and shake
+function trainMat(m) {
+  m.onBeforeCompile = s => { s.uniforms.wt = moteU.time; s.vertexShader = 'uniform float wt;attribute vec3 gz;\n' + s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed=position;{float t=wt*2.2+gz.z;
+    float leg=step(position.y,1.5)*step(.1,abs(position.x))*step(abs(position.z),1.35),d=clamp((1.5-position.y)/1.5,0.,1.),ph=t+(position.x>0.?3.14:0.)+(position.z>0.?.7:0.);
+    transformed.z+=leg*sin(ph)*.42*d;transformed.y+=leg*max(0.,cos(ph))*.24*d+(1.-leg)*sin(t*2.)*.03;
+    if(leg<.5&&position.z<-1.){float w=smoothstep(-1.,-1.75,position.z),hd=smoothstep(2.55,2.95,position.y)*step(position.z,-1.5),c,q;vec3 v=transformed;v.x*=mix(1.,.74,w);v.y+=w*sin(t*2.-.8)*.05;
+     v.yz-=vec2(3.02,-1.9);c=cos(gz.y*hd);q=sin(gz.y*hd);v.yz=vec2(v.y*c+v.z*q,-v.y*q+v.z*c);c=cos(gz.x*.55*hd);q=sin(gz.x*.55*hd);v.xz=vec2(v.x*c+v.z*q,-v.x*q+v.z*c);v.yz+=vec2(3.02,-1.9);
+     float n1=gz.x*.45*w,b1=gz.y*.45*w;v.yz-=vec2(1.95,-1.15);c=cos(b1);q=sin(b1);v.yz=vec2(v.y*c+v.z*q,-v.y*q+v.z*c);c=cos(n1);q=sin(n1);v.xz=vec2(v.x*c+v.z*q,-v.x*q+v.z*c);v.yz+=vec2(1.95,-1.15);transformed=v;}}`); };
+  m.customProgramCacheKey = () => 'train' + m.type; m.needsUpdate = true; return m;
 }
 function camelGeo() {
   const fur = C('#c9935a'), dark = C('#8a5a34'), pale = C('#e6c08a'), red = C('#a83a34'), gold = C('#e2b04e'), teal = C('#2f6a6c'), at = curveAt;
@@ -1834,16 +1836,29 @@ function camelGeo() {
   ps.push(part(G3.tor(.12, 6, 18), '#a83a34', [0, 3.0, -2.33], [.135, .15, .16], [.25, 0, 0]));
   const g = model(...ps); return { g, hull: inked(g, .045) };
 }
-place('dunes', { title: 'The Red Dunes', env: [v3env.goldDay, v3env.dusk, v3env.moon], tags: ['land', 'dry'], v: 36, build(g) {
+place('dunes', { title: 'The Red Dunes', env: [v3env.goldDay, v3env.dusk, v3env.moon], tags: ['land', 'dry'], v: CARA.v + 3, len: 7.6, build(g) {
   const w = world(g), a = C('#7a3416'), b = C('#e08a45'), c = C('#f4b878');
-  const h = (x, z) => { const n = pfbm(x + 20, z, .02, 200), r = Math.pow(1 - Math.abs(pn(x * .6 + z * 0, z, .035, 200, 4) * 2 - 1), 1.6); return -17 + n * 9 + r * 11 * sm(6, 34, Math.abs(x)) + r * 3; };
+  const h = (x, z) => { const n = pfbm(x + 20, z, .02, 200), r = Math.pow(1 - Math.abs(pn(x * .6 + z * 0, z, .035, 200, 4) * 2 - 1), 1.6); return lerp(CARA.y, -17 + n * 9 + r * 11 * sm(6, 34, Math.abs(x)) + r * 3, sm(6, 22, Math.abs(x))); };
   terrain(w, { soft: 1, nx: 120, nz: 90, h, c: (o, x, y, z, ny) => mixC(o, a, y > -6 ? c : b, sm(.6, 1, ny) * .7 + pn(x, z, .2, 200) * .4) });
   const mesa = model(part(G3.cyl(.8, 1, 9), '#a34a22', [0, .5, 0]), part(G3.cyl(1, 1.5, 9), '#c0623a', [0, .1, 0], [1, .4, 1]), part(G3.cyl(.82, .8, 9), '#d98050', [0, .72, 0], [1, .12, 1]));
   sow(w, [[mesa, vcMat]], 9, o => { o.position.set(side(45, 120), -14, rr(0, 200)); const s = rr(7, 15); o.scale.set(s, rr(18, 40), s); o.rotation.y = R() * 6; });
-  const { g: camel, hull: camelInk } = camelGeo(), cm = instMat(camelFur), ci = instMat(camelLine); for (const m of [cm, ci]) strideMat(m);
-  sow(w, [[camel, camelFur], [camelInk, camelLine]], 14, (o, i) => { const z = (i % 7) * 6 + (i > 6 ? 110 : 20), x = i > 6 ? -19 : 17; o.position.set(x + rr(-.4, .4), h(x, z) + .05, z); o.scale.setScalar(rr(1.2, 1.42)); o.rotation.y = rr(-.07, .07); });
-  return { w, f: flurry(g, { n: 500, colors: ['#f0b070', '#e09050'], size: .16, sway: .4 }) };
-}, tick(lt, dt, b) { b.f.go(dt, -6, -1, 30); } });
+  camelFur.color.setScalar(.84); const { g: camel } = camelGeo(), camelInk = inked(camel, .026), N = CARA.T.length, gz = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3).setUsage(THREE.DynamicDrawUsage), train = new THREE.Group(); g.add(train);
+  for (const [q, m] of [[camel, trainMat(camelFur)], [camelInk, trainMat(camelLine.clone())]]) { q.setAttribute('gz', gz); const im = new THREE.InstancedMesh(q, m, N); im.frustumCulled = false; CARA.T.forEach((t, i) => { dummy.position.set(STUNTS.dunes.x(t), CARA.y + .05, -CARA.v * t); dummy.rotation.set(0, 0, 0); dummy.scale.set(CARA.S * 1.5, CARA.S, CARA.S); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); }); dummy.scale.set(1, 1, 1); train.add(im); }
+  return { w, gz, train, f: flurry(g, { n: 500, colors: ['#f0b070', '#e09050'], size: .16, sway: .4 }) };
+}, tick(lt, dt, b) { b.f.go(dt, -6, -1, 30); b.train.position.z = CARA.v * lt;
+  // each looks round as we come up behind, bends to see us shoot out from under its chest, then lifts its head and shakes it
+  CARA.T.forEach((t, i) => { const d = i % 2 ? 1 : -1, s = lt - t; b.gz.setXYZ(i, d * 1.5 * sm(-1.7, -.8, s) * (1 - sm(-.3, .15, s)) + .7 * Math.sin((s - .6) * 9) * HOLD(s, .6, .85, 3.6, 4.4), 1.25 * HOLD(s, -.2, .15, .55, 1) + .3 * sm(.5, .9, s), i * 1.9); }); b.gz.needsUpdate = true;
+  const T0 = CARA.T[0], T9 = CARA.T[CARA.T.length - 1], tuck = HOLD(lt, T0 - .5, T0 - .1, T9 + .1, T9 + .5); pose.fold = Math.max(pose.fold, .42 * tuck); pose.flap = lerp(pose.flap, .4, tuck); pose.roll *= 1 - tuck;
+  const n = CARA.T.filter(t => lt > t - .1).length; if (n !== b.n) { b.n = n; if (n && mode === 'play') sfx.whoosh(.3); }
+}, after(lt) {
+  // follow it in under the first two, then turn and watch it come: legs flying past, and all those heads behind
+  const X = STUNTS.dunes.x, Y = STUNTS.dunes.y, on = z => [X(lt - z / CARA.v) - X(lt), Y(lt - z / CARA.v) - Y(lt)]; let c, l, f;
+  if (lt < 2.85) { const k = sm(.4, 1.7, lt); c = [lerp(2.6, .15, k), lerp(1.5, .35, k), lerp(6.4, 4.8, k)]; l = [0, lerp(-1.6, .5, k), -14]; f = lerp(54, 60, k); }
+  else { const k = sm(5, 6.9, lt); c = [lerp(-.5, camera.aspect < 1 ? -1.7 : -6, k), lerp(-.7, .8, k), lerp(-6.8, camera.aspect < 1 ? -7 : -4.6, k)]; l = [lerp(0, .9, k), lerp(2.6, .2, k), lerp(4, 3, k)]; f = lerp(66, 38, k); }
+  const [ox, oy] = on(c[2]), [lx] = on(l[2]); camera.position.set(c[0] + ox, c[1] + oy, c[2]); look.set(l[0] + lx * .5, l[1], l[2]); fovNow = f;
+  // on the way out, keep both the bird and the last of the camels in the picture
+  if (lt > 5) { const k = sm(5, 6.2, lt), t = CARA.T[CARA.T.length - 1], p = camera.position, dx = X(t) - X(lt) - p.x, dz = CARA.v * (lt - t) - p.z, a = .5 * (Math.atan2(dx, dz) + Math.atan2(-p.x, -p.z)), r = Math.hypot(p.x, p.z); look.x = lerp(look.x, p.x + Math.sin(a) * r, k); look.z = lerp(look.z, p.z + Math.cos(a) * r, k); } if (this.cut !== lt < 2.85) { this.cut = lt < 2.85; camera.fov = f; }
+} });
 
 place('pyramids', { title: 'The Old Kings', env: [v3env.dusk, v3env.goldDay, v3env.moon], tags: ['land', 'dry'], v: TOMB.v, len: 8.4, build(g) {
   const w = world(g, TOMB.L), a = C('#b07a40'), b = C('#e8bc7a'), TZ = TOMB.Z, TH = TOMB.H;
@@ -2776,7 +2791,7 @@ function inSpace(id, o) {
       setEnv(this.env); moteU.flow.value.set(0, 0, 40); const st = this.spT + lt;
       earth.position.set(0, -600 - st * 6, 260 + st * 18); earth.rotation.y += dt * .01; earthU.time.value += dt;
       pose.glow = sm(0, 2, st); pose.flapVol = .12; pose.freq = 4; o.tick.call(this, lt, dt, this.b);
-      if (R() < .9) for (const w of [bird.wr, bird.wl]) { w.tip.getWorldPosition(tmpV); emit(tmpV.x, tmpV.y, tmpV.z, rr(-.2, .2), rr(-.2, .2), rr(5, 8), rr(.6, 1.4), rr(.05, .14), o.trail || C('#ffd27a'), 0, .3); }
+      if (R() < (o.calm ? .15 : .9)) for (const w of [bird.wr, bird.wl]) { w.tip.getWorldPosition(tmpV); emit(tmpV.x, tmpV.y, tmpV.z, rr(-.2, .2), rr(-.2, .2), rr(5, 8), rr(.6, 1.4), rr(.05, .14), o.trail || C('#ffd27a'), 0, .3); }
     } };
 }
 // somebody is floating just off the moon, well clear of it, to watch and wave
@@ -2905,7 +2920,7 @@ inSpace('wormhole', { title: 'The Wormhole', len: 6.4, earth: false, env: { hs: 
   tilt = clamp(-tx * .9, -.5, .5) * inside + .12 * Math.sin(lt * 1.6) * inside; pose.yaw = -Math.atan(tx) * .8; pose.pitch = Math.atan(ty) * .8; pose.roll = -tx * 1.6 + .3 * Math.sin(lt * 2.2) * inside; pose.freq = 5 + 3 * inside; pose.tail = .3; pose.x = .35 * Math.sin(lt * 2.1) * inside; pose.y = .22 * Math.sin(lt * 2.9) * inside; pose.fold = .28 * inside; pose.headYaw = .5 * Math.sin(lt * 3.3) * inside; shake = .025 * inside + .06 * Math.exp(-Math.pow((lt - WIN - .1) / .2, 2));
   if (inside > .3) for (let i = 0; i < 2; i++) { const a = R() * TAU; emit(Math.cos(a) * 2.6, Math.sin(a) * 2.6, -14, 0, 0, 46, .5, rr(.05, .12), C('#ffdca0'), 0, 0); }
 } });
-inSpace('hole', { title: 'The Edge of Everything', earth: false, env: { hs: '#ffb070', lc: '#ffc080', rc: '#ff9040', ri: 1.6, stars: .7, sunI: .2 }, sd: [0, .1, -1], build(g) {
+inSpace('hole', { title: 'The Edge of Everything', earth: false, backdrop: false, calm: true, env: { hs: '#ffb070', lc: '#ffc080', rc: '#ff9040', ri: 1.6, stars: .45, sunI: 0 }, sd: [0, .1, -1], build(g) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: { time: moteU.time }, vertexShader: 'varying vec2 vU;void main(){vU=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: GLSL_NOISE + `uniform float time;varying vec2 vU;
     vec3 heat(float t){return mix(vec3(.8,.14,.02),vec3(1.3,.72,.32),t);}
@@ -2916,7 +2931,7 @@ inSpace('hole', { title: 'The Edge of Everything', earth: false, env: { hs: '#ff
      float n=vn(vec3(dr*34.,da*2.+time*1.4/max(dr,.2),2.))*.6+vn(vec3(dr*80.,da*4.+time*2./max(dr,.2),5.))*.5;float front=vU.y<.012?1.:hole;
      float k=dk*n*front*(1.+.7*sin(da+3.1));c=mix(c,heat(smoothstep(.8,.35,dr))*(.4+n*1.5)*(1.-.45*vU.x),clamp(dk*front,0.,1.)*.92);a=max(a,clamp(k*1.6,0.,1.));
      c+=vec3(1.,.5,.2)*exp(-r*5.)*.25*hole;a=max(a,exp(-r*5.)*.3);gl_FragColor=vec4(c,a*smoothstep(1.,.8,r));}` })); m.position.set(70, 60, -520); m.rotation.z = -.28; g.add(m); return { m };
-}, tick(lt, dt, b) { runShots(lt, [[0, this.len, [-1.5, .5, 5.6], [-.9, .3, 3.6], [1, .9, -12], 56]]); b.m.scale.setScalar(lerp(.85, 1.25, lt / this.len)); b.m.lookAt(camera.position); b.m.rotateZ(-.28); shake = .012; pose.freq = 5.5; pose.roll = -.2 + Math.sin(lt) * .1; for (let i = 0; i < 2; i++) emit(rr(-9, 9), rr(-6, 6), rr(-2, 8), 4, 3, -34, 1, rr(.05, .12), C('#ffb070'), 0, 0); } });
+}, tick(lt, dt, b) { runShots(lt, [[0, this.len, [-1.5, .5, 5.6], [-.9, .3, 3.6], [1, .9, -12], 56]]); b.m.scale.setScalar(lerp(.85, 1.25, lt / this.len)); b.m.lookAt(camera.position); b.m.rotateZ(-.28); shake = .012; pose.freq = 5.5; pose.roll = -.2 + Math.sin(lt) * .1; if (R() < .12) emit(rr(-9, 9), rr(-6, 6), rr(-2, 8), 4, 3, -34, 1, rr(.05, .12), C('#ffb070'), 0, 0); } });
 inSpace('nebula', { title: 'The Cradle of Stars', earth: false, env: { hs: '#ff9ad0', hg: '#3040a0', hi: .75, lc: '#ffd0f0', rc: '#60c0ff', ri: 1.6, sunI: .5 }, build(g) {
   const cs = ['#ff3f8a', '#7a3cff', '#28a8ff', '#ff8a3c', '#28e0c0']; const p = clouds(g, MOBILE ? 60 : 110, (m, i) => { const a = R() * TAU, r = rr(16, 80), s = rr(30, 80); m.position.set(Math.cos(a) * r, Math.sin(a) * r * .7, rr(-380, 20)); m.scale.set(s, s * rr(.6, 1), 1); m.material.rotation = R() * 6; m.material.color = C(cs[(i / 7 | 0) % 5]); m.material.blending = THREE.AdditiveBlending; m.material.opacity = .1; m.material.fog = false; });
   const st = clouds(g, 26, m => { m.material.map = glowTex; const a = R() * TAU, r = rr(9, 50), s = rr(2, 9); m.position.set(Math.cos(a) * r, Math.sin(a) * r, rr(-380, 20)); m.scale.set(s, s, 1); m.material.color = new THREE.Color(2, 1.7, 2.2); m.material.blending = THREE.AdditiveBlending; m.material.fog = false; }); return { p: p.concat(st) };
@@ -3079,13 +3094,15 @@ LIB.storm = { id: 'storm', len: 8.5, cam: 1.6, mus: 'storm', wind: .32, tags: ['
 /* ============================== the belly of the beast ============================== */
 // another way up into space: in at a great whale's mouth, round the wreck in its belly, and out through the blowhole.
 // B0 swallowed, B1 into the blowhole, B2 out in the open air
-const B0 = 3.7, B1 = 10.1, B2 = 11;
+const B0 = 4.7, B1 = 11.1, B2 = 12;
+// how it comes for us: where its lips are ahead of or behind the bird, and how deep it lies
+const LUNGE = flyLine(4.8, [[-1, -92, -17], [0, -74, -15], [1.3, -43, -9], [2, -23, -3], [2.7, -5, 2.8], [3.3, 5, 2.8], [4.1, 9, .9], [6, 9.4, .8]]);
 const BENV = {
   lit: env('storm', { top: '#2a1418', mid: '#4a2824', bot: '#1a0c10', fog: '#4a2824', fogD: .012, sunI: 0, rays: 0, dust: '#fff0c8', dustA: .8, hs: '#fff0d8', hg: '#8a5a50', hi: 1.9, lc: '#fff4d8', li: 2.2, rc: '#ffd8a8', ri: 1.8, bloom: .22, exp: 1.15 }),
   sea: env('day', { top: '#2f98a8', mid: '#0f6480', bot: '#04202f', fog: '#0c4c62', fogD: .0125, sunCol: '#b0fff0', sunI: .9, sunSize: 60, cl: 0, rays: 1.3, dust: '#c0fff4', dustA: .7, hs: '#a0e8e4', hg: '#1a4654', hi: .75, lc: '#c0fff0', li: .95, rc: '#60d0e8', ri: 1.1, bloom: .7 }),
   gut: env('storm', { top: '#1a0810', mid: '#2a1018', bot: '#12060c', fog: '#2a1019', fogD: .011, sunI: 0, rays: 0, dust: '#f0c890', dustA: .5, hs: '#f0b8a0', hg: '#4a2030', hi: .95, lc: '#ffc888', li: 1.15, rc: '#ffb070', ri: 1.1, bloom: .75, exp: 1.1 })
 };
-LIB.belly = { id: 'belly', len: 14.6, cam: 1, mus: 'storm', wind: 0, tags: ['water', 'under'], envs: [BENV.sea], title: 'Belly of the Beast',
+LIB.belly = { id: 'belly', len: 15.6, cam: 1, mus: 'storm', wind: 0, tags: ['water', 'under'], envs: [BENV.sea], title: 'Belly of the Beast',
   // black going down the throat, white in the spray
   dip(lt) { const a = HOLD(lt, B0 - .4, B0 - .06, B0 + .08, B0 + .7), b = Math.max(HOLD(lt, B1 - .16, B1, B1 + .02, B1 + .3), HOLD(lt, B2 - .14, B2, B2 + .03, B2 + .5)); return a > b ? [a, '#0a0308'] : [b, '#eef6f6']; },
   build() {
@@ -3093,8 +3110,8 @@ LIB.belly = { id: 'belly', len: 14.6, cam: 1, mus: 'storm', wind: 0, tags: ['wat
     const solid = (to, q, w, m = vcSoft) => { to.add(new THREE.Mesh(inked(q, w), inkShell), new THREE.Mesh(q, m)); }, kitTo = (to, k, m) => { for (const [q, mm] of k.sets(m)) to.add(new THREE.Mesh(q, mm)); };
     // ---- the whale itself. its lips are at the middle, it looks towards us, and the jaw swings on a hinge
     const back = C('#35587e'), deep = C('#1f3a5a'), pale = C('#dccfb4'), line = C('#7c94a0'), gum = C('#7a3644'), gumD = C('#3a1420'), wh = b.whale = new THREE.Group(), JL = 16;
-    const jw = s => 8.9 * Math.pow(Math.max(.0001, 1 - Math.pow(s * .995, 2.8)), .5), jaw = (low, H) => skin(34, 84, (s, v) => { const inside = v > .5, k = inside ? .93 : 1, a = (inside ? 1 - v : v) * 2 * Math.PI - Math.PI / 2, w = jw(s) * k; return [Math.sin(a) * w * (low ? -1 : 1), Math.cos(a) * H(s) * k * (low ? -1 : 1), -JL + JL * s - (inside ? .3 * s : 0)]; },
-      (o, s, v) => { if (v > .5) { mixC(o, gumD, gum, s); return; } const e = Math.min(v, .5 - v) * 2; if (low) { o.copy(pale); if (Math.round(v * 84) % 3 === 0) o.copy(line); if (e < .05) o.copy(deep); } else { mixC(o, back, deep, sm(.2, 1, e * 2)); if (e < .07) o.copy(pale).lerp(line, .3); if (e > .16 && Math.sin(s * 47 + Math.round(v * 84) * 2.1) > .93) o.copy(line); } });
+    const jw = s => 8.9 * Math.pow(Math.max(.0001, 1 - Math.pow(s * .9999, 2.8)), .5), jaw = (low, H) => skin(34, 84, (s, v) => { const inside = v > .5, k = inside ? .93 : 1, a = (inside ? 1 - v : v) * 2 * Math.PI - Math.PI / 2, w = jw(s) * k; return [Math.sin(a) * w * (low ? -1 : 1), Math.cos(a) * H(s) * k * (low ? -1 : 1), -JL + JL * s - (inside ? .3 * s : 0)]; },
+      (o, s, v) => { if (v > .5) { mixC(o, gumD, gum, s); if (!low && Math.round(s * 34) % 3 === 0) o.lerp(gumD, .7); return; } const e = Math.min(v, .5 - v) * 2; if (low) { o.copy(pale); if (Math.round(v * 84) % 3 === 0) o.copy(line); if (e < .05) o.copy(deep); } else { mixC(o, back, deep, sm(.2, 1, e * 2)); if (e < .07) o.copy(pale).lerp(line, .3); if (e > .16 && Math.sin(s * 47 + Math.round(v * 84) * 2.1) > .93) o.copy(line); } });
     solid(wh, jaw(0, s => 5.6 * Math.pow(Math.max(.001, 1 - Math.pow(s, 2.6)), .6) + .25), .13);
     const chin = b.chin = new THREE.Group(); chin.position.set(0, 0, -JL + 1); { const q = jaw(1, s => 4.9 * Math.pow(Math.max(.001, 1 - Math.pow(s, 3)), .6) + .3); q.translate(0, 0, JL - 1); solid(chin, q, .13); const tg = skin(18, 24, (u, v) => { const t = u * Math.PI, a = v * TAU, r = Math.sin(t); return [Math.sin(a) * r * 4.4, -2.6 + Math.cos(a) * r * 1.35 - .5 * Math.exp(-Math.pow(Math.sin(a) * r * 5, 2)) * Math.max(0, Math.cos(a)), 6.4 - 6.4 * Math.cos(t)]; }, (o, u, v) => mixC(o, C('#a8525c'), C('#6a2a38'), .5 - .5 * Math.cos(v * TAU))); solid(chin, tg, .08); } wh.add(chin);
     { const at = curveAt, W = [9, 9.6, 9.5, 8.6, 6.8, 4.4, 2.3, 1.1], U = [5.7, 6.4, 6.5, 5.7, 4.4, 2.9, 1.7, .9], D = [4.9, 6, 6.3, 5.3, 3.7, 2.2, 1.3, .8];
@@ -3205,13 +3222,22 @@ LIB.belly = { id: 'belly', len: 14.6, cam: 1, mus: 'storm', wind: 0, tags: ['wat
   update(lt, dt) {
     const b = this.b, V = this.v, say = (n, t, f) => { if (this.cue < n && lt >= t) { this.cue = n; if (mode === 'play') f(); } }, inSea = lt < B0, inGut = lt >= B0 && lt < B1, inPipe = lt >= B1 && lt < B2, free = lt >= B2;
     b.out.visible = inSea; b.inn.visible = inGut; b.tube.visible = inPipe; b.air.visible = free; const home = inSea ? b.out : b.air; if (b.whale.parent !== home) home.add(b.whale);
-    say(1, 1, () => sfx.gulp()); say(2, B0 + .9, () => sfx.heart()); say(3, B0 + 2.5, () => sfx.heart()); say(4, B0 + 4.1, () => sfx.heart()); say(5, B1 - 1.5, () => sfx.rumble()); say(6, B1 - .1, () => sfx.whoosh(.7)); say(7, B2 - .05, () => { sfx.spout(); music.boom(1.3); }); say(8, B2 + .9, () => sfx.whoosh(.6));
+    say(1, 1.5, () => sfx.gulp()); say(1.5, 4.12, () => { music.boom(1.1); sfx.rumble(); }); say(2, B0 + .9, () => sfx.heart()); say(3, B0 + 2.5, () => sfx.heart()); say(4, B0 + 4.1, () => sfx.heart()); say(5, B1 - 1.5, () => sfx.rumble()); say(6, B1 - .1, () => sfx.whoosh(.7)); say(7, B2 - .05, () => { sfx.spout(); music.boom(1.3); }); say(8, B2 + .9, () => sfx.whoosh(.6));
     if (inSea) {
       setEnv(BENV.sea); setSun(.1, .8, -.8); earth.visible = false; moteU.flow.value.set(0, 0, 18); b.f.go(dt, 0, 3, 24);
       { const u = (lt * .52 + .1) % 1, go = sm(.05, .42, u) * (1 - sm(.5, 1, u)); pose.swim = 1; pose.su = u; pose.flap = 0; pose.z = .15 - .35 * go; pose.pitch = .14 * Math.sin(u * TAU + .6); pose.y = .1 * Math.sin(u * TAU - .4); pose.tail = .25 + .5 * go; pose.flapVol = 0; } b.wk.go(lt, dt);
-      b.floor.position.z = lt * 15 - 20; b.whale.position.set(.5 * Math.sin(lt * .9 + .6) * (1 - sm(1.4, 2.4, lt)), lerp(2.7, .6, sm(2.4, 3.25, lt)) + .4 * Math.sin(lt * 1.1) * (1 - sm(1.4, 2.4, lt)), (lt - 2.65) * 31); b.whale.rotation.set(0, 0, .05 * Math.sin(lt * .8)); b.chin.rotation.x = .07 + .62 * sm(.7, 2.2, lt) * (1 - .75 * sm(2.95, 3.7, lt));
-      b.fp.forEach((f, i) => { const k = sm(1.2, 3, lt), z = f.z + 2 * Math.sin(lt * .8 + f.ph) - k * 9; dummy.position.set(f.x * (1 - .55 * k) + .3 * Math.sin(lt * 2 + f.ph), f.y * (1 - .5 * k) - .5 * k, z); dummy.rotation.set(0, .22 * Math.sin(lt * 9 + f.ph) + f.x * .05 * k, 0); dummy.scale.setScalar(.8 + .3 * Math.sin(f.ph)); dummy.updateMatrix(); for (const m of b.fish) m.setMatrixAt(i, dummy.matrix); }); for (const m of b.fish) m.instanceMatrix.needsUpdate = true; dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1);
-      const k = sm(0, B0, lt); camera.position.set(lerp(3.4, .7, k), lerp(-.5, .75, k), lerp(6.4, 4.4, k)); look.set(0, .5, -12); fovNow = 58; shake = .012 * sm(1.6, 3, lt); return;
+      // it climbs out of the gloom beneath us, throws its jaws open, takes us in with half the sea, and shuts out the light
+      const side_ = lt >= 1.45 && lt < 3.12, within_ = lt >= 3.12, shut = sm(3.2, 4.3, lt), zL = LUNGE.x(lt); if (within_) { setEnv(BENV.sea, BENV.gut, .75 * sm(3.5, 4.3, lt)); setSun(.05, 1, .45); skyU.sunI.value = 0; hemi.groundColor.set('#b06a5c').convertSRGBToLinear(); hemi.intensity *= lerp(1.5, .8, shut); sun.intensity *= 1 - .85 * shut; }
+      b.floor.position.z = lt * 15 - 20; b.whale.position.set(.4 * Math.sin(lt * 1.3) * (1 - sm(1.4, 2.4, lt)), LUNGE.y(lt), zL); b.whale.rotation.set(-.3 * (1 - sm(1.7, 2.8, lt)), 0, .07 * Math.sin(lt * 1.1) * (1 - sm(2, 3, lt))); b.chin.rotation.x = .02 + .82 * sm(1.35, 2.7, lt) * (1 - shut);
+      // the pull of it: the bird beats against the flood and is carried in all the same
+      { const q = sm(2.2, 3, lt); pose.roll = .5 * Math.sin(lt * 5.2) * q; pose.yaw = .22 * Math.sin(lt * 3.7) * q; pose.pitch += .3 * q; pose.y += .25 * Math.sin(lt * 4.3) * q; }
+      if (lt > 1.9 && lt < 4.2) for (let i = 0; i < (MOBILE ? 2 : 4); i++) { const a = R() * TAU, r = rr(2.5, 7); emit(Math.cos(a) * r, Math.sin(a) * r * .7, zL + rr(1, 9), -Math.cos(a) * 4, -Math.sin(a) * 3, rr(-26, -16), rr(.4, .9), rr(.05, .16), C('#d8fff8'), 0, .1); }
+      b.fp.forEach((f, i) => { const k = sm(1.6, 4.2, lt), z = f.z + 2 * Math.sin(lt * .8 + f.ph) - k * k * 22 + 5 * k; dummy.position.set(f.x * (1 - .55 * k) + .3 * Math.sin(lt * 2 + f.ph), f.y * (1 - .5 * k) - .5 * k, z); dummy.rotation.set(0, .22 * Math.sin(lt * 9 + f.ph) + f.x * .05 * k, 0); dummy.scale.setScalar(.8 + .3 * Math.sin(f.ph)); dummy.updateMatrix(); for (const m of b.fish) m.setMatrixAt(i, dummy.matrix); }); for (const m of b.fish) m.instanceMatrix.needsUpdate = true; dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1);
+      if (side_) { const k = sm(1.45, 3.12, lt); camera.position.set(lerp(9, 12.5, k), lerp(-1.6, -.8, k), lerp(8.5, 8, k)); look.set(lerp(0, -.5, k), lerp(-1.4, .4, k), lerp(-9, -6, k)); fovNow = lerp(50, 58, k); }
+      else if (within_) { const k = sm(3.12, 4.5, lt); camera.position.set(lerp(1.7, .8, k), lerp(1.5, 1.2, k), lerp(-5.4, -4.2, k)); look.set(0, lerp(-.4, .2, k), 6); fovNow = lerp(84, 74, k); }
+      else { const k = sm(0, 1.45, lt); camera.position.set(lerp(3.2, 2, k), lerp(1.3, 2.1, k), lerp(5.6, 5, k)); look.set(0, lerp(-1.2, -2.4, k), -12); fovNow = 58; }
+      if (this.shot !== side_ + 2 * within_) { this.shot = side_ + 2 * within_; camera.fov = fovNow; }
+      shake = .02 * sm(1.6, 2.6, lt) + .05 * sm(2.5, 3, lt) * (1 - sm(3.6, 4.1, lt)) + .14 * Math.exp(-Math.pow((lt - 4.18) / .12, 2)); return;
     }
     if (inGut) {
       { const q = lt - B0; setEnv(BENV.gut, BENV.lit, sm(4, 5.8, q)); } setSun(.12, 1, .1); earth.visible = false; moteU.flow.value.set(0, .4, 0); const s = lt - B0, up = sm(5, 6.4, s), P = b.at(lt, V[0]), A = b.at(lt - .06, V[1]), Z = b.at(lt + .06, V[2]), vx = Z.x - A.x, vy = Z.y - A.y, vz = Z.z - A.z, hv = Math.hypot(vx, vz), yaw = Math.atan2(-vx, -vz);
@@ -3672,7 +3698,7 @@ const near = (m, set) => { for (let d = 0; d < 7; d++) for (const x of [m + d, m
 const toneSet = ch => ch.slice(1).map(m => m % 12), scaleSet = ch => { const c = toneSet(ch); return [2, 4, 6, 7, 9, 11, 1].filter(x => !(x === 9 && c.includes(10))).concat(c); };
 // which places are for plucking: the light-footed ones, and every look at the map
 const LIGHT = new Set(['balloons', 'tulips', 'village', 'blossom', 'lanterns', 'crystal', 'stars', 'rushhour', 'ice', 'map', 'map2', 'map3']), DARK = new Set(['storm', 'fall', 'meteor']);
-const moodOf = (ch, lt) => ch.id === 'belly' ? (lt < 3.6 ? 'dark' : lt < 9 ? 'pluck' : 'soar') : ch.id === 'city' ? (lt < 7.2 ? 'pluck' : 'soar') : LIGHT.has(ch.id) ? 'pluck' : DARK.has(ch.mus) ? 'dark' : ch.mus === 'space' ? 'still' : ch.id === 'dawn' ? 'dawn' : 'soar';
+const moodOf = (ch, lt) => ch.id === 'belly' ? (lt < 4.6 ? 'dark' : lt < 10 ? 'pluck' : 'soar') : ch.id === 'city' ? (lt < 7.2 ? 'pluck' : 'soar') : LIGHT.has(ch.id) ? 'pluck' : DARK.has(ch.mus) ? 'dark' : ch.mus === 'space' ? 'still' : ch.id === 'dawn' ? 'dawn' : 'soar';
 const music = {
   // one note from the sampler, nudged from the nearest pitch that was made
   note(kind, m) { const l = band.set && band.set[kind]; if (!l) return null; let b = l[0]; for (const x of l) if (Math.abs(x[0] - m) < Math.abs(b[0] - m)) b = x; const s = A.ctx.createBufferSource(); s.buffer = b[1]; return { s, rate: Math.pow(2, (m - b[0]) / 12) }; },
