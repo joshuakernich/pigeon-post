@@ -1611,7 +1611,7 @@ FLARES.push(
   add => { if (dawn.visible) { add(_fp.set(1.7, .4, .99).applyMatrix4(dawn.matrixWorld), .45, FLC.warm); } },
   add => { if (storm.visible && flashV > .05) { const a = bolt.geometry.attributes.position; if (a && a.count) { _fp.fromBufferAttribute(a, a.count - 1); add(_fp, clamp(flashV, 0, 1.2) * .22, FLC.bolt); add(_fp.fromBufferAttribute(a, 0), clamp(flashV, 0, 1) * .6, FLC.bolt); } } },
   add => { if (space.visible || earth.visible) { if (pose.glow > .1 || pose.fire > .05) { bird.root.getWorldPosition(_fp); _fp.y += .1; add(_fp, Math.max(pose.glow * .45, pose.fire * (CUR && CUR.id === 'meteor' ? .3 : 1.1)), pose.fire > .05 ? FLC.fire : FLC.warm); } } },
-  add => { if (city.visible) { _fp.set(0, 1.1, -94).applyMatrix4(city.matrixWorld); const d = _fp.distanceTo(camera.position); add(_fp, .08 * sm(9, 28, d), FLC.warm); homeLit.material.opacity = .92 * sm(14, 34, d); homeLit.visible = d > 14; for (const m of planes) if (m.visible) add(m.getWorldPosition(_fp), .5, FLC.red); } }
+  add => { if (city.visible) { _fp.set(0, 1.1, -94).applyMatrix4(city.matrixWorld); const d = _fp.distanceTo(camera.position); add(_fp, .08 * sm(9, 28, d), FLC.warm); homeLit.material.opacity = .92 * sm(14, 34, d); homeLit.visible = d > 14; } }
 );
 
 /* ============================== chapter list ============================== */
@@ -3461,7 +3461,7 @@ CITYENV[1].snow = true;
 LIB.city = { id: 'city', len: 11 + DETOUR, cam: 1.35, mus: 'city', wind: .1, tags: [], envs: CITYENV, build() { if (!this.sn) this.sn = flurry(city, { n: 1300, colors: ['#ffffff', '#dfe8ff'], size: .13, sway: 1.1 }); }, title: 'Your Window', enter() { only('city'); earth.visible = false; backdrop.visible = false; setSun(.25, .28, -1); this.c1 = this.c2 = this.c3 = 0; },
     update(lt, dt) {
       setEnv(this.env); this.sn.m.visible = !!this.env.snow; this.sn.go(dt, .8, -2.6, 5); driveTraffic(dt); moteU.flow.value.set(.5, -.4, 3);
-      for (const m of planes) { const u = m.userData; u.a += dt * .03; m.position.set(Math.cos(u.a) * u.r, u.y, Math.sin(u.a) * u.r - 120); m.visible = (T * 1.3 + u.a * 10) % 1 < .12; }
+      for (const m of planes) { const u = m.userData; u.a += dt * .03; m.position.set(Math.cos(u.a) * u.r, u.y, Math.sin(u.a) * u.r - 120); m.visible = lt < 9; m.material.color.setRGB(1.1, .2, .18).multiplyScalar(.35 + .65 * Math.pow(.5 + .5 * Math.sin(T * 1.6 + u.r), 3)); }
       for (const m of cityMist) { m.position.x += dt * 1.5; if (m.position.x > 120) m.position.x -= 240; }
       const P = homeAt(), h = .09, hx = P.x(lt), hy = P.y(lt), vx = (P.x(lt + h) - P.x(lt - h)) / (2 * h), vy = (P.y(lt + h) - P.y(lt - h)) / (2 * h), ax = (P.x(lt + h) - 2 * hx + P.x(lt - h)) / (h * h), q = lt - DETOUR;
       city.position.set(-hx, -hy, cityZ(lt)); fleet.at(lt);
