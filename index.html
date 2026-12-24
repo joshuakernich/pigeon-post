@@ -19,7 +19,14 @@
 <link rel="preload" as="image" href="img/logo-inked.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&family=Caveat:wght@400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&family=Caveat:wght@400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" id="fonts" media="print" onload="this.media='all'">
+<link rel="preload" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js">
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js">
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js">
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js">
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js">
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js">
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js">
 <style>
 :root{color-scheme:dark;--ink:#f6f0e6;--soft:#c9c3d8;--gold:#f4b942;--glass:rgba(11,13,36,.74);--line:rgba(255,255,255,.14)}
 *{box-sizing:border-box;min-width:0}
@@ -149,6 +156,7 @@ body.cine #prog{opacity:1}
 #load.gone{opacity:0;pointer-events:none}#load>div{width:min(480px,78vw);text-align:center}#load img{display:block;width:100%;height:auto;animation:logoIn 2.4s ease-in-out infinite alternate}#load p{margin:14px 0 0}#load p:empty{display:none}#load p:not(:empty)+.wheel{display:none}#load .wheel{width:44px;height:44px;margin:22px auto 0;display:block;animation:wheel .9s linear infinite;will-change:transform}@keyframes wheel{to{transform:rotate(360deg)}}@keyframes wheelFade{50%{opacity:.45}}@keyframes logoIn{from{transform:translateY(5px) scale(.985)}to{transform:translateY(-5px) scale(1.015)}}@media(prefers-reduced-motion:reduce){#load img{animation:none}#load .wheel{animation:wheelFade 1.8s ease-in-out infinite}}
 #letter{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:4vh 16px;background:radial-gradient(ellipse at center,rgba(8,10,30,.15),rgba(4,5,16,.78));animation:rise 1.2s both}
 #letter[hidden]{display:none}
+button.busy{cursor:progress}button.busy .ic{display:none}button.busy::before{content:'';width:18px;height:18px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:wheel .8s linear infinite;will-change:transform}
 @keyframes rise{from{opacity:0;transform:translateY(30px)}}
 .scroll{position:relative;width:min(580px,100%);display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 24px 40px rgba(0,0,0,.6))}
 .rod{width:100%;height:24px;border-radius:12px;background:linear-gradient(#4a2a12,#b07a43 35%,#e6ae6a 50%,#8a5428 70%,#3d220e);position:relative;z-index:2}
@@ -246,7 +254,7 @@ body.cine #prog{opacity:1}
   <div class="btns" id="lBtns" hidden><button id="reply" class="primary"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z"/></svg><span>Send Reply</span></button><button id="replay"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v5.5h5.5M4.6 9.5A8.5 8.5 0 1 1 3.6 14"/></svg><span>Watch Again</span></button><button id="newl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.8L16.5 3.9a2 2 0 0 1 2.8 0l.8.8a2 2 0 0 1 0 2.8L8.8 18.8zM14.5 6l3.5 3.5"/></svg><span>New Letter</span></button></div>
 </div>
 
-<div id="load"><div><img src="img/logo-inked.webp" alt="Pigeon Post" width="1100" height="367"><p id="loadMsg" role="status"></p><svg class="wheel" viewBox="0 0 48 48" aria-label="Loading"><circle cx="24" cy="24" r="17" fill="none" stroke="#0b0a12" stroke-width="11"/><circle cx="24" cy="24" r="17" fill="none" stroke="#4a3a26" stroke-width="5"/><circle cx="24" cy="24" r="17" fill="none" stroke="#e8b04a" stroke-width="5" stroke-linecap="round" stroke-dasharray="30 77"/></svg></div></div>
+<div id="load"><div><img src="img/logo-inked.webp" fetchpriority="high" decoding="sync" alt="Pigeon Post" width="1100" height="367"><p id="loadMsg" role="status"></p><svg class="wheel" viewBox="0 0 48 48" aria-label="Loading"><circle cx="24" cy="24" r="17" fill="none" stroke="#0b0a12" stroke-width="11"/><circle cx="24" cy="24" r="17" fill="none" stroke="#4a3a26" stroke-width="5"/><circle cx="24" cy="24" r="17" fill="none" stroke="#e8b04a" stroke-width="5" stroke-linecap="round" stroke-dasharray="30 77"/></svg></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
@@ -256,7 +264,7 @@ body.cine #prog{opacity:1}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 <script>
-{
+function pigeonPost() {
 /* ============================== basics ============================== */
 // links point at the published page; a local copy links to itself
 const HOME = 'https://pigeonpost.to/';
@@ -306,7 +314,7 @@ let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: !(window.THREE && THREE.EffectComposer), powerPreference: 'high-performance' }); }
 catch (e) { $('loadMsg').textContent = 'This device could not start 3D graphics.'; throw e; }
 const PRMAX = Math.min(devicePixelRatio || 1, Q.prMax); let PR = PRMAX;
-renderer.setPixelRatio(PR);
+renderer.setPixelRatio(PR); renderer.debug.checkShaderErrors = /[?&]debug/.test(location.search); // asking after every shader makes the graphics driver stop and wait
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = MOBILE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
@@ -586,6 +594,7 @@ const fluffTex = tex(cv(256, 256, (g, w, h) => {
     const tx = (i % 64) / 64 * w + R() * 10, ty = Math.floor(i / 64) / 64 * h * 4 % h + R() * 10;
     const x = tx + (R() - .5) * 14, y = ty + (R() - .5) * 10, a = Math.PI / 2 + (R() - .5) * .8, l = 4 + R() * 12, v = .35 + R() * .65;
     for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) {
+      if (x + dx < -20 || x + dx > w + 20 || y + dy < -20 || y + dy > h + 20) continue;
       const gr = g.createLinearGradient(x + dx, y + dy, x + dx + Math.cos(a) * l, y + dy + Math.sin(a) * l);
       gr.addColorStop(0, `rgba(255,255,255,${v})`); gr.addColorStop(1, `rgba(255,255,255,${v * .25})`);
       g.strokeStyle = gr; g.lineWidth = k ? .9 : 1.6; g.beginPath(); g.moveTo(x + dx, y + dy); g.lineTo(x + dx + Math.cos(a) * l, y + dy + Math.sin(a) * l); g.stroke();
@@ -3584,7 +3593,7 @@ function setJourney(L, who) {
     c.fade = i === 0 || id === 'rise' || id === 'fall' || id === 'meteor' && seq[i - 1] !== 'fall' ? '' : ['rise', 'belly'].includes(seq[i - 1]) ? '#ffffff' : '#000'; return c; });
   END = CH[CH.length - 1].t + 11 + DETOUR;
   // build ahead, one place at a time, while the reader is still looking at the opening screen
-  const todo = CH.filter(c => !c.ready), my = key; const next = () => { if (journeyKey !== my || !todo.length || mode !== 'idle') return; readyScene(todo.shift()); setTimeout(next, 60); }; setTimeout(next, 700);
+  prepareSoon(100);
 }
 function readyScene(c) {
   if (c.ready) return; c.ready = true; if (c.build) c.build();
@@ -3650,6 +3659,30 @@ function asMedia() {
     hush = document.createElement('audio'); hush.src = URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); hush.loop = true; hush.setAttribute('playsinline', ''); hush.setAttribute('x-webkit-airplay', 'deny'); }
   if (hush.paused) { const p = hush.play(); if (p && p.catch) p.catch(() => {}); }
 }
+// the hall's echo, and the wind, rain and thunder, are heavy sums. they're done on another thread while the page opens, so the tap that starts the sound has nothing to wait for
+function hallData(sr_) {
+  const len = sr_ * 3.6 | 0, pre = sr_ * .018 | 0, ch = [0, 1].map(() => new Float32Array(len));
+  for (const d of ch) { let lo = 0, mid = 0, a = 1, b = 1, e = 1; const ka = Math.exp(-2.1 / sr_), kb = Math.exp(-2.7 / sr_), ke = Math.exp(-5.2 / sr_); for (let i = pre; i < len; i++) { const t = (i - pre) / sr_, x = Math.random() * 2 - 1; lo += (x - lo) * .06; mid += (x - mid) * .35; d[i] = (lo * 2.6 * a + (mid - lo) * 1.1 * b + (x - mid) * .55 * e) * Math.min(1, t / .05) * Math.min(1, (len - i) / (sr_ * .3)); a *= ka; b *= kb; e *= ke; }
+    for (let k = 0; k < 14; k++) { const at = pre + sr_ * (.004 + .075 * Math.pow(Math.random(), 1.2)) | 0, v = (Math.random() < .5 ? -1 : 1) * .5 * Math.pow(.86, k); for (let j = 0; j < 24; j++) d[at + j] += v * Math.exp(-j / 6); } }
+  return ch;
+}
+function weatherData(sr) {
+  const N = sr * 2, nd = new Float32Array(N), bd = new Float32Array(N); let last = 0; for (let i = 0; i < N; i++) { nd[i] = Math.random() * 2 - 1; last = (last + .02 * (Math.random() * 2 - 1)) / 1.02; bd[i] = last * 3.5; }
+  // rain: thousands of separate drops over a soft hiss, rather than plain static
+  const rb = [0, 1].map(q => { const n = sr * 3, d = new Float32Array(n); for (let i = 0; i < n; i++) d[i] = nd[(i + q * 9973) % N] * .10; for (let k = 0; k < 5200; k++) { const at = Math.random() * n | 0, f = (1400 + Math.random() * 4200) / sr * 6.283185, v = Math.pow(Math.random(), 3) * .6 + .04, len = 90 + Math.random() * 260; for (let i = 0; i < len * 3; i++) d[(at + i) % n] += Math.sin(i * f * (1 - i / len * .06)) * v * Math.exp(-i / len * 2.4) * Math.min(1, i / 8); } return d; });
+  return { nb: [nd], bb: [bd], rb };
+}
+const room = {}, asBuffer = (ch, sr) => { const b = A.ctx.createBuffer(ch.length, ch[0].length, sr); ch.forEach((d, i) => b.copyToChannel ? b.copyToChannel(d, i) : b.getChannelData(i).set(d)); return b; };
+let mason = null;
+try { mason = new Worker(URL.createObjectURL(new Blob([`${hallData}\n${weatherData}\n${thunderData}\nonmessage=e=>{const[k,v]=e.data,o=k==='hall'?{['h'+v]:hallData(v)}:k==='weather'?weatherData(v):{['t'+v]:thunderData(v)};postMessage(o)}`], { type: 'text/javascript' })));
+  mason.onmessage = e => { Object.assign(room, e.data); furnish(); }; mason.onerror = () => { mason = null; furnish(); }; for (const q of [['hall', 48000], ['weather', 48000], ['thunder', 0], ['thunder', 1], ['thunder', 2]]) mason.postMessage(q); } catch (e) { mason = null; }
+// put each piece in place once there's both a sound engine to take it and the piece itself
+function furnish() {
+  const c = A.ctx; if (!c || !A.loops) return; const h = 'h' + c.sampleRate;
+  if (!A.rev.buffer) { if (room[h]) A.rev.buffer = asBuffer(room[h], c.sampleRate); else if (!mason) setTimeout(() => { if (!A.rev.buffer) { room[h] = hallData(c.sampleRate); furnish(); } }, 0); else if (c.sampleRate !== 48000 && !room.asked) { room.asked = 1; mason.postMessage(['hall', c.sampleRate]); } }
+  if (!A.nb) { if (!room.nb) { if (!mason) setTimeout(() => { if (!A.nb) { Object.assign(room, weatherData(48000)); furnish(); } }, 0); return; } A.nb = asBuffer(room.nb, 48000); A.bb = asBuffer(room.bb, 48000); const rb = asBuffer(room.rb, 48000);
+    for (const [k, to] of A.loops) { const s = c.createBufferSource(); s.buffer = k === 'rb' ? rb : A[k]; s.loop = true; s.connect(to); s.start(); } }
+}
 function initAudio() {
   asMedia();
   if (A.ctx) { if (A.ctx.state !== 'running') A.ctx.resume(); return; }
@@ -3660,10 +3693,7 @@ function initAudio() {
     air.type = 'highshelf'; air.frequency.value = 7000; air.gain.value = 2; warm.type = 'peaking'; warm.frequency.value = 320; warm.Q.value = .8; warm.gain.value = -1.5; comp.connect(warm); warm.connect(air); air.connect(lim); lim.connect(c.destination);
     A.master = c.createGain(); A.master.gain.value = .66; A.master.connect(comp);
     // a concert hall: a moment's quiet, a handful of first reflections off the walls, then a tail whose top fades sooner than its bottom
-    const sr_ = c.sampleRate, len = sr_ * 3.6 | 0, ib = c.createBuffer(2, len, sr_), pre = sr_ * .018 | 0;
-    for (let ch = 0; ch < 2; ch++) { const d = ib.getChannelData(ch); let lo = 0, mid = 0; for (let i = pre; i < len; i++) { const t = (i - pre) / sr_, x = Math.random() * 2 - 1; lo += (x - lo) * .06; mid += (x - mid) * .35; d[i] = (lo * 2.6 * Math.exp(-t * 2.1) + (mid - lo) * 1.1 * Math.exp(-t * 2.7) + (x - mid) * .55 * Math.exp(-t * 5.2)) * Math.min(1, t / .05) * Math.min(1, (len - i) / (sr_ * .3)); }
-      for (let k = 0; k < 14; k++) { const at = pre + sr_ * (.004 + .075 * Math.pow(Math.random(), 1.2)) | 0, v = (Math.random() < .5 ? -1 : 1) * .5 * Math.pow(.86, k); for (let j = 0; j < 24; j++) d[at + j] += v * Math.exp(-j / 6); } }
-    A.rev = c.createConvolver(); A.rev.buffer = ib; const rg = c.createGain(); rg.gain.value = .62; A.rev.connect(rg); rg.connect(A.master);
+    A.rev = c.createConvolver(); const rg = c.createGain(); rg.gain.value = .62; A.rev.connect(rg); rg.connect(A.master);
     A.mus = c.createGain(); A.mus.gain.value = .5; A.mus.connect(A.master); const ms = c.createGain(); ms.gain.value = .6; A.mus.connect(ms); ms.connect(A.rev);
     A.syn = c.createGain(); A.syn.gain.value = 1; A.syn.connect(A.mus);
     // where everyone sits: [level, left to right, how far back in the hall]
@@ -3677,30 +3707,26 @@ function initAudio() {
       A.echo = c.createGain(); A.echo.gain.value = .8; const eh = c.createBiquadFilter(); eh.type = 'highpass'; eh.frequency.value = 240; A.echo.connect(eh); eh.connect(A.dly);
       const dsr = c.createGain(); dsr.gain.value = .5; pr.connect(dsr); dsr.connect(A.rev); }
     A.fx = c.createGain(); A.fx.gain.value = .8; A.fx.connect(A.master); const fs = c.createGain(); fs.gain.value = .25; A.fx.connect(fs); fs.connect(A.rev);
-    const nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-    const bb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), bd = bb.getChannelData(0); let last = 0; for (let i = 0; i < bd.length; i++) { last = (last + .02 * (Math.random() * 2 - 1)) / 1.02; bd[i] = last * 3.5; }
-    A.nb = nb; A.bb = bb;
-    // rain: thousands of separate drops over a soft hiss, rather than plain static
-    const rb = c.createBuffer(2, c.sampleRate * 3, c.sampleRate); for (let q = 0; q < 2; q++) { const d = rb.getChannelData(q), n = d.length; for (let i = 0; i < n; i++) d[i] = nd[(i + q * 9973) % nd.length] * .10; for (let k = 0; k < 5200; k++) { const at = Math.random() * n | 0, f = (1400 + Math.random() * 4200) / c.sampleRate * TAU, v = Math.pow(Math.random(), 3) * .6 + .04, len = 90 + Math.random() * 260; for (let i = 0; i < len * 3; i++) d[(at + i) % n] += Math.sin(i * f * (1 - i / len * .06)) * v * Math.exp(-i / len * 2.4) * Math.min(1, i / 8); } }
-    const loop = (buf, type, f, q) => { const s = c.createBufferSource(); s.buffer = buf; s.loop = true; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(A.fx); s.start(); return { g, fl }; };
-    A.wind = loop(nb, 'bandpass', 500, .8); A.rain = loop(rb, 'highpass', 500, .3); A.patter = loop(bb, 'bandpass', 420, .5); A.howl = loop(nb, 'bandpass', 480, 14); setTimeout(() => { for (let i = 0; i < 3; i++) setTimeout(thunderBuf, i * 400, i); }, 1200); A.roarL = loop(bb, 'lowpass', 400, .7); A.surf = loop(bb, 'lowpass', 700, .4);
+    const loop = (buf, type, f, q) => { const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(); g.gain.value = 0; fl.connect(g); g.connect(A.fx); A.loops.push([buf, fl]); return { g, fl }; }; A.loops = [];
+    A.wind = loop('nb', 'bandpass', 500, .8); A.rain = loop('rb', 'highpass', 500, .3); A.patter = loop('bb', 'bandpass', 420, .5); A.howl = loop('nb', 'bandpass', 480, 14); A.roarL = loop('bb', 'lowpass', 400, .7); A.surf = loop('bb', 'lowpass', 700, .4); furnish();
   } catch (e) { console.warn('no sound', e); A.ctx = null; }
 }
 // thunder, worked out the way it happens. the channel is a long crooked path; every short length of it claps at once, but the far parts are heard later,
 // fainter and duller. added together they make the tearing crack, the peal and the long roll, different each time
 const thunders = [];
-function thunderBuf(i) {
-  if (thunders[i]) return thunders[i]; const c = A.ctx, sr = 22050, n = sr * 7.5 | 0, b = c.createBuffer(2, n, sr), near = [150, 420, 240][i], ch = [b.getChannelData(0), b.getChannelData(1)], cl = (a, k) => Math.max(-k, Math.min(k, a));
+function thunderData(i) {
+  const sr = 22050, n = sr * 7.5 | 0, near = [150, 420, 240][i], ch = [new Float32Array(n), new Float32Array(n)], cl = (a, k) => Math.max(-k, Math.min(k, a));
   let x = near, y = 0, z = 0, ax = 0, az = 0; const go = i === 1 ? 1 : -1; for (let k = 0; k < 900; k++) { ax = cl(ax + (Math.random() - .5) * .8, 1); az = cl(az + (Math.random() - .5) * .8, 1); const up = y < 900 ? 1 : .08; x += (ax + (up < 1 ? .9 : 0)) * 6; z += (az + (up < 1 ? go * .7 : 0)) * 6; y += up * 5;
     const r = Math.hypot(x, y, z), t = (r - near) / 340 * sr | 0, L = sr * (.0022 + r * 7e-6) | 0, a = Math.pow(near / r, .75) * Math.pow(Math.random(), 1.6) * (Math.random() < .5 ? -1 : 1), p = z / r * .7; if (t < 0 || t > n - L - 60) continue;
     for (let q = 0; q < 2; q++) { const v = a * (1 + (q ? p : -p)), o = t + (q ? 1 : -1) * p * 9 + 12 | 0, d = ch[q]; for (let j = 0; j < L; j++) { const w = j / L; d[o + j] += v * (1 - 2 * w) * Math.min(1, w * 9, (1 - w) * 9); } } }
   for (const d of ch) { let e = 0, lo = 0, w = 0, m = 0; for (let j = 0; j < n; j++) { const q = Math.abs(d[j]); e += (q - e) * (q > e ? .004 : .00005); w = (w + .035 * (Math.random() * 2 - 1)) / 1.006; lo += (d[j] - lo) * Math.max(.05, .8 - j / sr * .7); d[j] = lo + w * e * 5; m = Math.max(m, Math.abs(d[j])); } for (let j = 0; j < n; j++) d[j] = Math.tanh(d[j] / m * 2.2) * .92 * Math.exp(-Math.max(0, j / sr - .5) / 1.9) * Math.min(1, (n - j) / (sr * 1.5)); }
-  return thunders[i] = b;
+  return ch;
 }
+const thunderBuf = i => thunders[i] || (thunders[i] = asBuffer(room['t' + i] || thunderData(i), 22050));
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 function envG(g, t, a, peak, hold, r) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.setValueAtTime(peak, t + a + hold); g.gain.linearRampToValueAtTime(0, t + a + hold + r); }
 function noiseHit(t, dur, o) {
-  const c = A.ctx, s = c.createBufferSource(); s.buffer = o.brown ? A.bb : A.nb; s.loop = true;
+  const c = A.ctx, s = c.createBufferSource(); s.buffer = (o.brown ? A.bb : A.nb) || null; s.loop = true;
   const fl = c.createBiquadFilter(); fl.type = o.type || 'bandpass'; fl.frequency.setValueAtTime(o.f || 1000, t); if (o.f2) fl.frequency.exponentialRampToValueAtTime(o.f2, t + dur); fl.Q.value = o.q || 1;
   const g = c.createGain(); envG(g, t, o.a || .005, o.vol || .3, o.hold || 0, Math.max(.01, dur - (o.a || .005) - (o.hold || 0)));
   let out = g;
@@ -4028,7 +4054,7 @@ function drawCompose() {
 }
 function setInk(on) { if (CS.inked === on) return; CS.inked = on; CS.dirty = true; document.querySelector('#compose .sheet').classList.toggle('inked', on); }
 for (const id of ['to', 'msg', 'from']) { for (const ev of ['input', 'scroll']) $(id).addEventListener(ev, () => { if (!CS.inked) CS.dirty = true; }); }
-if (document.fonts) document.fonts.ready.then(() => { CS.dirty = true; });
+
 
 // ---- phone keyboards: lay the letter out inside the visible part of the screen before the browser scrolls to it ----
 const TOUCH = matchMedia('(pointer: coarse)').matches, vv = window.visualViewport;
@@ -4275,8 +4301,17 @@ async function stayAwake() {
   asking = false; if (awake && (mode !== 'play' || document.hidden)) stayAwake();
 }
 document.addEventListener('visibilitychange', stayAwake);
-function play(L, who) {
-  letter = L; viewer = who; initAudio(); clearParticles(); setJourney(L, who); for (const c of CH) readyScene(c); buildProg();
+let leaving = 0;
+function play(L, who, btn) {
+  if (leaving) return; letter = L; viewer = who; initAudio(); setJourney(L, who);
+  // whatever isn't ready yet is finished now, with the button showing it heard, and the page still moving between steps
+  const my = leaving = {}, from = mode, end = () => { leaving = 0; if (btn) { btn.classList.remove('busy'); btn.removeAttribute('aria-busy'); } };
+  const step = () => { if (leaving !== my) return; if (mode !== from || letter !== L) return end(); const t = performance.now(); let more = true; while (more && performance.now() - t < 30) more = prepare(); if (more) requestAnimationFrame(() => setTimeout(step, 0)); else { end(); takeOff(); } };
+  if (!WARM.length && CH.every(c => c.ready)) { end(); takeOff(); return; }
+  if (btn) { btn.classList.add('busy'); btn.setAttribute('aria-busy', 'true'); } requestAnimationFrame(() => setTimeout(step, 0));
+}
+function takeOff() {
+  clearParticles(); buildProg();
   for (const id of ['compose', 'sent', 'arrive', 'lost']) $(id).hidden = true;
   $('letter').hidden = true; $('letter').querySelector('.scroll').classList.remove('open');
   document.body.classList.add('cine'); $('skip').hidden = false; $('mute').hidden = !A.ctx;
@@ -4418,7 +4453,7 @@ function revealCaret() {
 $('msg').addEventListener('input', () => { growMsg(); revealCaret(); }); $('msg').addEventListener('scroll', () => { $('msg').scrollTop = 0; });
 inkEl.addEventListener('scroll', () => { if (!CS.inked) CS.dirty = true; });
 new ResizeObserver(() => { growMsg(); revealCaret(); }).observe(inkEl);
-if (document.fonts) { document.fonts.load('400 24px Caveat', '0123456789 December').then(() => { if (!$('letter').hidden && FS.L) drawLetter(); }).catch(() => {}); document.fonts.load('italic 700 22px "Cormorant Garamond"').then(() => { growMsg(); CS.dirty = true; }).catch(() => {}); document.fonts.ready.then(growMsg); }
+{ const l = $('fonts'), then = () => { if (document.fonts) { document.fonts.load('400 24px Caveat', '0123456789 December').then(() => { if (!$('letter').hidden && FS.L) drawLetter(); }).catch(() => {}); document.fonts.load('italic 700 22px "Cormorant Garamond"').then(() => { growMsg(); CS.dirty = true; }).catch(() => {}); document.fonts.ready.then(() => { growMsg(); CS.dirty = true; }); } }; if (!l || l.media === 'all') then(); else l.addEventListener('load', () => setTimeout(then, 0)); }
 function updCount() { growMsg(); const n = $('msg').value.length; $('count').textContent = n + ' / 600'; $('count').classList.toggle('near', n > 480); $('send').disabled = !$('msg').value.trim(); }
 $('msg').addEventListener('input', updCount);
 $('form').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (!$('send').disabled) $('form').requestSubmit(); } });
@@ -4429,12 +4464,12 @@ if (!/Mac|iP/.test(navigator.platform)) $('kbd').textContent = 'or press Ctrl En
 function fitLink() { const l = $('link'); if (!l.offsetParent) return; l.style.height = '0'; l.style.height = l.scrollHeight + 2 + 'px'; }
 addEventListener('resize', fitLink); new MutationObserver(() => requestAnimationFrame(fitLink)).observe($('sent'), { attributes: true, attributeFilter: ['hidden'] });
 if (navigator.share) { $('share').hidden = false; $('share').addEventListener('click', () => navigator.share({ title: 'A pigeon is coming for you', text: 'I sent you a letter by pigeon.', url: $('link').value }).catch(() => {})); }
-$('preview').addEventListener('click', () => play(letter, 'sender'));
+$('preview').addEventListener('click', e => play(letter, 'sender', e.currentTarget));
 $('again').addEventListener('click', () => newLetter());
-$('receive').addEventListener('click', () => play(letter, 'friend'));
+$('receive').addEventListener('click', e => play(letter, 'friend', e.currentTarget));
 $('own').addEventListener('click', () => newLetter());
 $('lostNew').addEventListener('click', () => newLetter());
-$('replay').addEventListener('click', () => { music.ambient = false; play(letter, viewer); });
+$('replay').addEventListener('click', e => { music.ambient = false; play(letter, viewer, e.currentTarget); });
 $('newl').addEventListener('click', () => { music.ambient = false; newLetter(); });
 $('reply').addEventListener('click', () => {
   music.ambient = false;
@@ -4455,7 +4490,7 @@ function newLetter(pre) {
   if (!TOUCH) setTimeout(() => (pre ? $('msg') : $('to')).focus({ preventScroll: true }), 50);
 }
 function showArrive(L) {
-  letter = L; toIdle(); setTimeout(() => setJourney(L, 'friend'), 300);
+  letter = L; toIdle(); setTimeout(() => { if (letter === L && mode === 'idle') setJourney(L, 'friend'); }, 150);
   for (const id of ['compose', 'sent', 'lost']) $(id).hidden = true;
   $('arrTitle').textContent = 'A pigeon is coming for ' + (L.to || 'you');
   $('arrFrom').textContent = L.from ? 'A letter from ' + L.from : 'A letter has been sent to you';
@@ -4491,26 +4526,28 @@ function draftState() { return { draft: { to: $('to').value, msg: $('msg').value
 if (hot && hot.snapshot) hot.snapshot(draftState);
 for (const f of document.querySelectorAll('.field')) f.addEventListener('mousedown', e => { if (e.target !== f.querySelector('input')) { e.preventDefault(); f.querySelector('input').focus(); } });
 for (const id of ['to', 'msg', 'from']) $(id).addEventListener('input', () => { try { sessionStorage.setItem('pp-draft', JSON.stringify(draftState().draft)); } catch (e) {} });
-function warmUp() {
-  try {
-    const keep = [];
-    const show = o => { keep.push([o, o.visible]); o.visible = true; };
-    for (const k in sets) show(sets[k]); show(earth); show(backdrop);
-    for (const f of bird.fireShells) show(f);
-    if (!CS.W) CS.build(.3, .3); if (!FS.W) FS.build(.3, .3); show(CS.g); show(FS.g);
-    scene.traverse(o => { if (o.isMesh || o.isPoints || o.isLine) { keep.push([o, o.visible]); o.visible = true; } });
-    renderer.compile(scene, camera);
-    if (composer) { renderBirdMask(); composer.render(); } else renderer.render(scene, camera);
-    for (let i = keep.length - 1; i >= 0; i--) keep[i][0].visible = keep[i][1];
-  } catch (e) { console.warn('warm-up skipped', e); }
+// getting the graphics ready, a step at a time, so nothing holds the page up: the scrolls, the fire and the far sky, then each of the standing places
+const WARM = [
+  () => warm(() => { if (!CS.W) CS.build(.3, .3); if (!FS.W) FS.build(.3, .3); return [CS.g, FS.g]; }),
+  () => warm(() => [earth, backdrop, space, ...bird.fireShells]),
+  ...Object.keys(sets).filter(k => !['dawn', 'space'].includes(k)).map(k => () => warm(() => [sets[k]]))
+];
+function warm(pick) {
+  const keep = [], show = o => { keep.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; };
+  try { for (const k in sets) { keep.push([sets[k], sets[k].visible, sets[k].frustumCulled]); sets[k].visible = false; } for (const o of pick()) { show(o); o.traverse(q => { if (q !== o && (q.isMesh || q.isPoints || q.isLine || q.isSprite)) show(q); }); } renderer.setRenderTarget(warmRT); renderer.render(scene, camera); } catch (e) { console.warn('warm-up skipped', e); }
+  renderer.setRenderTarget(null); for (let i = keep.length - 1; i >= 0; i--) { const [o, v, f] = keep[i]; o.visible = v; o.frustumCulled = f; }
 }
+// one more thing to prepare, or false when there's nothing left. the letter's own places come first
+function prepare() { const c = CH.find(q => !q.ready); if (c) { readyScene(c); return true; } if (WARM.length) { WARM.shift()(); return true; } return false; }
+let preparing = 0;
+function prepareSoon(ms) { clearTimeout(preparing); preparing = setTimeout(() => { if (mode === 'idle' && prepare()) prepareSoon(40); }, ms); }
 function start(data) {
   let d = data && data.draft;
   if (!d) { try { d = JSON.parse(sessionStorage.getItem('pp-draft') || 'null'); } catch (e) {} }
   selfHash = location.hash.slice(1);
   mode = 'idle'; resize(); route(d);
-  warmUp();
-  setTimeout(() => $('load').classList.add('gone'), 200);
+  // the loading screen lifts as soon as the opening scene has been drawn
+  let up = 0; const lift = () => { if (up) return; up = 1; $('load').classList.add('gone'); prepareSoon(250); }; requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(lift, 0))); setTimeout(lift, 1500);
 }
 // ?debug: step any scene to any moment, for checking places without watching whole flights
 if (PARAMS.has('debug')) window.__pp = { bird, renderer, tick, thaw: v => { frozen = v; }, composer, scene, camera, grade, bloom, sky, perf, pr: () => PR, LIB, planJourney, zoneOf, ZONES, sets, get CH() { return CH; }, encodeLetter, decodeLetter, renderer, camera, freeze(v) { frozen = v; },
@@ -4521,6 +4558,9 @@ resize();
 requestAnimationFrame(frame);
 if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
 }
+// everything above is one long stretch of work, so let the loading screen reach the glass before starting on it
+{ let on = 0; const go = () => { if (!on) { on = 1; pigeonPost(); } }, logo = document.querySelector('#load img'), soon = ms => new Promise(r => setTimeout(r, ms));
+  Promise.race([logo.decode ? logo.decode().catch(() => {}) : 0, soon(300)]).then(() => { requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(go, 0))); setTimeout(go, 400); }); }
 </script>
 </body>
 </html>
