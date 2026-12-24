@@ -482,7 +482,7 @@ function setEnv(a, b = a, k = 0) {
   if (grade) grade.uniforms.exposure.value = lerp(a.exp, b.exp, k); else renderer.toneMappingExposure = lerp(a.exp, b.exp, k);
   if (bloom) bloom.strength = lerp(a.bloom, b.bloom, k) * bloomMul;
   skyU.cloud.value = lerp(a.cl || 0, b.cl || 0, k);
-  ATM.rays = lerp(a.rays || 0, b.rays || 0, k);
+  ATM.rays = lerp(a.rays || 0, b.rays || 0, k); if (grade) grade.uniforms.ink.value = .5;
   if (a.dust) { moteU.col.value.copy(a.dust).lerp(b.dust || a.dust, k); moteU.op.value = lerp(a.dustA || 0, b.dustA || 0, k); }
   if (grade) { m('sunCol', grade.uniforms.rayCol.value); grade.uniforms.haze.value.copy(a.fog).lerp(b.fog, k).multiplyScalar(lerp(a.hz || .02, b.hz || .02, k)); }
 }
@@ -3269,19 +3269,59 @@ LIB.belly = { id: 'belly', len: 15.6, cam: 1, mus: 'storm', wind: 0, tags: ['wat
     shake = .09 * (1 - sm(.6, 3, s));
   } };
 
-LIB.rise = { id: 'rise', len: 5.6, cam: 1.7, mus: 'rise', wind: .3, tags: [], envs: [ENV.day], title: 'Above the Sky', enter() { only('rise'); backdrop.visible = false; earth.visible = true; setSun(.6, .35, -.6); music.riser(); for (const m of riseClouds) { m.position.y = m.userData.y0; m.position.z = m.userData.z0; } },
-    update(lt, dt) {
-      const k = sm(1.8, 5.5, lt);
-      if (k < .5) setEnv(ENV.day, ENV.space, k * .6); else setEnv(ENV.day, ENV.space, lerp(.3, 1, (k - .5) * 2));
-      moteU.flow.value.set(0, -50, 14); for (const m of riseClouds) { m.position.y -= 50 * dt; m.position.z += 14 * dt; const d = m.position.distanceTo(camera.position); m.material.opacity = sm(3, 16, d) * (1 - k * .7); }
-      earth.position.set(0, -560, -150); earth.rotation.y += dt * .01; earthU.time.value += dt;
-      pose.pitch = .95; pose.freq = 6.6; pose.amp = 1.1; pose.flapVol = .6 * (1 - k);
-      runShots(lt, [
-        [0, 3, [.6, -3.2, 2.4], [.4, -2.6, 1.8], [0, .6, -.3], 52],
-        [3, 6, [5, -.6, 1], [3.6, .5, -.8], [0, -.2, 0], 42]
-      ]);
-      shake = .01;
-    } };
+// up through the cloud in a corkscrew. the bird climbs a coil round a shaft in the middle of the cloud, and every beat of the way is known beforehand,
+// so the trail is simply where it has just been: ribbons of torn vapour that widen, fray and drift apart
+const COIL = { top: 26, W: 8.2, end: 5, out: 3.25,
+  y: t => 13 * t - 16 + 5.5 * Math.pow(Math.max(0, t - 3.4), 2), r: t => 2.7 * (1 - sm(3.6, 5, t)),
+  a(t) { const q = Math.max(0, this.end - t); return Math.PI - this.W * (q < 1.4 ? q * q / 2.8 : q - .7); },
+  at(t, v, o = 0, h = 0) { const a = this.a(t), r = this.r(t) + o; return v.set(Math.cos(a) * r, this.y(t) + h, Math.sin(a) * r); } };
+LIB.rise = { id: 'rise', len: 6.6, cam: 1, mus: 'rise', wind: .3, tags: [], envs: [ENV.day], title: 'Above the Sky',
+  build() {
+    if (this.b) return; const b = this.b = {}, g = rise, shade = C('#7c8ca4'), mid_ = C('#a9b8cc'), lit = C('#f3ebdc'), rnd = i => { const q = Math.sin(i * 127.1 + 3.7) * 43758.5; return q - Math.floor(q); };
+    // the walls of the shaft, then the roof of cloud, which is its underside on the way in and its sunlit top on the way out
+    riseClouds.forEach((m, i) => { const u = m.userData, wall = u.wall = i < 46, a = i * 2.4, q = rnd(i), w = rnd(i + 90); m.material.fog = false;
+      if (wall) { const near = u.near = i % 4 === 1, s_ = near ? 6 + 4 * q : 14 + 9 * q, d = near ? 8.5 + 3 * w : 19 + 6 * w; u.y = -14 + 42 * (i / 46); u.x = Math.cos(a) * d; u.z = Math.sin(a) * d; u.s = s_; m.material.color.copy(shade).lerp(mid_, sm(0, .5, i / 46) * .9 + .1).lerp(lit, sm(.45, 1, i / 46) * .8).multiplyScalar(.9 + .18 * w); }
+      else { const k = (i - 46) / 34, s_ = 9 + 30 * k + 8 * q, d = 8 + s_ * .42 + 95 * k * k; u.x = Math.cos(a) * d; u.z = Math.sin(a) * d; u.y = 1.5 * w - s_ * .1; u.s = s_; u.c = [shade.clone().lerp(mid_, .8 * w), mid_.clone().lerp(lit, i % 3 ? .75 + .25 * w : .15)]; }
+      m.scale.set(u.s, u.s * .74, 1); });
+    b.floor = new THREE.Mesh(new THREE.CircleGeometry(600, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: C('#cfd3d8'), transparent: true, side: THREE.DoubleSide, fog: false })); b.floor.renderOrder = -2; g.add(b.floor);
+    b.hole = new THREE.Mesh(new THREE.PlaneGeometry(26, 26).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: puffTex, color: C('#50668c'), transparent: true, depthWrite: false, fog: false })); b.hole.position.y = COIL.top - 4.6; b.hole.renderOrder = -1; g.add(b.hole);
+    b.well = new THREE.Mesh(new THREE.CylinderGeometry(38, 38, 110, 40, 22), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false })); { const q = b.well.geometry.attributes.position, c = []; for (let i = 0; i < q.count; i++) { mixC(tmpC, shade, lit, sm(-22, 34, q.getY(i))); c.push(tmpC.r * .72, tmpC.g * .75, tmpC.b * .82); } b.well.geometry.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); } b.well.position.y = 14; b.well.renderOrder = -3; g.add(b.well);
+    // the trail: strands off each wingtip, off the body, and two loose ones that wander. [out from the coil's middle, up, width, strength, wander]
+    const SR = b.strands = [[1.05, -.5, .5, 1, .12], [-1.0, .5, .5, 1, .12], [0, 0, 1.5, .55, .2], [.55, .3, .28, .9, .5], [-.5, -.35, .28, .9, .55]], M = b.M = MOBILE ? 130 : 190, n = SR.length * M * 2;
+    const q = b.geo = new THREE.BufferGeometry(), P = new Float32Array(n * 3), D = new Float32Array(n * 3), K = new Float32Array(n * 4), I = []; SR.forEach((r, k) => { for (let i = 0; i < M; i++) for (let e = 0; e < 2; e++) { const o = (k * M + i) * 2 + e; K.set([i / (M - 1), e * 2 - 1, k, r[2]], o * 4); if (i < M - 1 && !e) I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); } });
+    q.setAttribute('position', new THREE.BufferAttribute(P, 3).setUsage(THREE.DynamicDrawUsage)); q.setAttribute('dir', new THREE.BufferAttribute(D, 3).setUsage(THREE.DynamicDrawUsage)); q.setAttribute('k', new THREE.BufferAttribute(K, 4)); q.setAttribute('born', new THREE.BufferAttribute(new Float32Array(n * 2), 2).setUsage(THREE.DynamicDrawUsage)); q.setIndex(I);
+    b.trail = new THREE.Mesh(q, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, uniforms: { col: { value: C('#fffaf0') } },
+      vertexShader: `attribute vec3 dir;attribute vec4 k;attribute vec2 born;varying vec4 vK;varying vec2 vB;varying float vD;void main(){vK=k;vB=born;vec4 mv=modelViewMatrix*vec4(position,1.);vec3 d=normalize(mat3(modelViewMatrix)*dir+vec3(1e-5));vec3 s=cross(d,normalize(mv.xyz));s/=max(length(s),.25);mv.xyz+=s*k.y*k.w*(.1+2.3*pow(k.x,.75));vD=-mv.z;gl_Position=projectionMatrix*mv;}`,
+      fragmentShader: GLSL_NOISE + `uniform vec3 col;varying vec4 vK;varying vec2 vB;varying float vD;void main(){float a=vK.x,e=vK.y,l=vB.x*9.+vK.z*17.;
+        float bend=(vn(vec3(l*.5,vK.z*3.,a*2.))-.5)*1.1*a,x=e+bend;float edge=1.-smoothstep(.08,1.,abs(x));
+        float str=vn(vec3(l*.35,x*3.2+a*1.5,vK.z*5.)),fine=vn(vec3(l*1.1,x*8.,vK.z*9.+a));float w=smoothstep(.26+.24*a,.78+.12*a,str*.62+fine*.48);
+        float f=edge*mix(1.,w,smoothstep(.0,.16,a))*vB.y*smoothstep(0.,.012,a)*pow(1.-a,.85)*smoothstep(.6,2.4,vD);gl_FragColor=vec4(col,clamp(f*1.1,0.,.74));}` })); b.trail.frustumCulled = false; b.trail.renderOrder = 3; g.add(b.trail);
+    // tufts of cloud knocked loose along the way, and the plume thrown up where it breaks out
+    b.tufts = clouds(g, MOBILE ? 26 : 40, (m, i) => { m.material.fog = false; m.material.color = lit.clone().lerp(mid_, .25 * rnd(i)); m.userData = { t: 1 + i * 3.4 / (MOBILE ? 26 : 40), o: (rnd(i + 7) - .5) * 1.6, s: .7 + rnd(i + 31), a: rnd(i + 55) * 6 }; m.renderOrder = 2; });
+    b.plume = clouds(g, 22, (m, i) => { m.material.fog = false; m.material.color = mid_.clone().lerp(lit, rnd(i + 23) * .8); m.userData = { a: i * 2.4, q: rnd(i + 11), w: rnd(i + 23) }; });
+    this.v = [0, 1, 2].map(() => new THREE.Vector3());
+  },
+  enter() { this.build(); only('rise'); drift.x = drift.y = 0; tilt = 0; backdrop.visible = false; earth.visible = false; setSun(.6, .35, -.6); music.riser(); this.cue = 0; this.shot = -1; },
+  update(lt, dt) {
+    const b = this.b, [P, Q, V] = this.v, k = sm(3.7, 6.3, lt), shot = lt < 1.3 ? 0 : lt < 3.12 ? 1 : 2; COIL.at(lt, P); rise.position.set(-P.x, -P.y, -P.z);
+    if (k < .5) setEnv(ENV.day, ENV.space, k * .6); else setEnv(ENV.day, ENV.space, lerp(.3, 1, (k - .5) * 2)); if (bloom) bloom.strength *= lerp(.35, 1, k); if (shot === 1) skyU.sunI.value = 0; if (grade) grade.uniforms.ink.value = .14; // vapour has no hard edges
+    if (this.cue < 1 && lt > 1.15) { this.cue = 1; if (mode === 'play') sfx.whoosh(.6); } if (this.cue < 2 && lt > COIL.out - .08) { this.cue = 2; if (mode === 'play') { sfx.whoosh(.8); music.boom(.8); } }
+    moteU.flow.value.set(0, -14, 0); earth.visible = lt > 4.9; earth.position.set(0, -560, -150); earth.rotation.y += dt * .01; earthU.time.value += dt;
+    // nose along the coil, leaning hard into the turn, and levelling out as it straightens for the top
+    { const h = .03, A = COIL.at(lt - h, Q), ax = A.x, ay = A.y, az = A.z, B = COIL.at(lt + h, Q), on = COIL.r(lt) / 2.7, hv = Math.hypot(B.x - ax, B.z - az), climb = Math.atan2(B.y - ay, hv); pose.yaw = Math.PI - COIL.a(lt); pose.pitch = lerp(.95, Math.min(climb, 1.1), on); pose.roll = -.95 * on; pose.freq = 6; pose.amp = 1; pose.flap = lerp(1, .5, HOLD(lt, .9, 1.4, 4, 4.8)); pose.flapVol = .6 * (1 - k); pose.tail = .35 * on; pose.headYaw = -.25 * on; }
+    // the trail, read back along the way it came
+    { const LIFE = 2.6, M = b.M, p = b.geo.attributes.position.array, d = b.geo.attributes.dir.array, bo = b.geo.attributes.born.array; b.strands.forEach((r, s_) => { for (let i = 0; i < M; i++) { const age = i / (M - 1) * LIFE, t = lt - .015 - age, w = r[4] * age, o = r[0] * (1 + .25 * age) + w * Math.sin(t * 7 + s_ * 2.1) + .35 * age, h = r[1] + w * Math.cos(t * 5.3 + s_) - .3 * age * age; COIL.at(t, P, o, h); COIL.at(t + .02, V, o, h); const n = (s_ * M + i) * 2, f = .14 * sm(-.6, .4, t) + .86 * sm(.95, 1.35, t); const e = f * r[3] * (1 - .7 * sm(3.9, 5, t)) * (1 - sm(4.3, 4.95, lt)); for (let c = 0; c < 2; c++) { const m = (n + c) * 3; p[m] = P.x; p[m + 1] = P.y; p[m + 2] = P.z; d[m] = V.x - P.x; d[m + 1] = V.y - P.y; d[m + 2] = V.z - P.z; bo[(n + c) * 2] = t; bo[(n + c) * 2 + 1] = e; } } }); for (const n of ['position', 'dir', 'born']) b.geo.attributes[n].needsUpdate = true; COIL.at(lt, P); }
+    // three looks: chasing it up at the underside, across the shaft as it winds past, and out on top as it bursts through
+    if (shot === 0) { const u = lt / 1.3; camera.position.set(lerp(3.2, 1.6, u), P.y - lerp(6.5, 7.5, u), lerp(9, 6.5, u)); look.set(0, P.y + 1.5, 0); fovNow = 58; }
+    else if (shot === 1) { const u = (lt - 1.3) / 1.82, a = .5 + .9 * u, R_ = lerp(11, 14.5, u); camera.position.set(Math.cos(a) * R_, P.y + lerp(1.5, 6.5, u), Math.sin(a) * R_); look.set(0, P.y - lerp(1.5, 5, u), 0); fovNow = 58; }
+    else { const u = sm(3.9, 6, lt); camera.position.set(lerp(12.5, 4.4, u), lerp(COIL.top + 3.6, P.y + .4, sm(3.5, 5.2, lt)), lerp(11.5, 2.6, u)); look.set(P.x * .3, P.y - lerp(2.2, 0, sm(3.6, 5.4, lt)), P.z * .3); fovNow = lerp(56, 44, u); }
+    const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z; camera.position.sub(P); look.sub(P); if (this.shot !== shot) { this.shot = shot; camera.fov = fovNow * (camera.aspect < 1 ? lerp(1.55, 1, camera.aspect) : 1); }
+    const thin = 1 - sm(4.2, 5.2, lt), roof = shot === 2 ? COIL.top : 0; b.well.visible = shot === 1; b.floor.visible = shot !== 1 && thin > 0; b.floor.position.y = shot ? COIL.top - 5 : 4; b.floor.material.color.set(shot ? '#9fb0c6' : '#6c82a4').convertSRGBToLinear(); b.floor.material.opacity = b.hole.material.opacity = thin; b.hole.visible = shot === 2 && thin > 0;
+    for (const m of riseClouds) { const u = m.userData; if (u.wall) { m.visible = shot === 1; m.position.set(u.x, u.y, u.z); } else { m.visible = shot !== 1 && thin > 0; m.position.set(u.x, roof + u.y, u.z); m.material.color.copy(u.c[shot ? 1 : 0]); } if (m.visible) m.material.opacity = sm(u.s * .3, u.s * .75, Math.hypot(m.position.x - cx, m.position.y - cy, m.position.z - cz)) * thin * (u.near ? .5 : 1); }
+    for (const m of b.tufts) { const u = m.userData, age = lt - u.t; m.visible = age > 0 && age < 2.2; if (!m.visible) continue; COIL.at(u.t, m.position, u.o * (1 + age) + .5 * age, -.2 * age); const z = u.s * (.5 + 1.5 * Math.sqrt(age)); m.scale.set(z * 1.25, z * .85, 1); m.material.rotation = u.a + age * .5; m.material.opacity = .75 * sm(0, .12, age) * Math.pow(1 - age / 2.2, 1.4) * sm(1.5, 4, Math.hypot(m.position.x - cx, m.position.y - cy, m.position.z - cz)); }
+    { const s = lt - COIL.out; for (const m of b.plume) { const u = m.userData; m.visible = shot === 2 && s < 2.4; if (!m.visible) continue; const e = Math.max(0, s), a = u.a + .9 * e, r = 2.5 + 2.6 * u.w + 3.4 * Math.sqrt(e) * (.4 + u.q), y = (9.5 * e * (1.15 - u.q) - 3.6 * e * e) * sm(-.1, .25, s); m.position.set(Math.cos(a) * r, COIL.top - .5 + y, Math.sin(a) * r); const z = (2.6 + 2.6 * u.q) * (.8 + .6 * e); m.scale.set(z, z * .8, 1); m.material.opacity = .6 * (1 - sm(.6, 1.9, s)); } }
+    shake = .012 + .03 * HOLD(lt, 1.2, 1.5, 2.8, 3.2) + .06 * Math.exp(-Math.pow((lt - COIL.out - .1) / .2, 2));
+  } };
 LIB.fall = { id: 'fall', len: 6, cam: 1.6, mus: 'fall', wind: .12, tags: [], envs: [ENV.fire], title: 'Homecoming Fire', enter() { only(); earth.visible = true; backdrop.visible = true; setSun(-.2, -.3, -1); sfx.roar(1); music.boom(1.2); },
     update(lt, dt) {
       const k = sm(0, 6, lt);
