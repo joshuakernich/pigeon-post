@@ -1819,35 +1819,67 @@ const limbTube = (pts, rad, sq, tint, nu = 14, nv = 12) => { const cv_ = new THR
 const inked = (g, w) => { const q = g.attributes.position, n = g.attributes.normal, hull = g.clone(), h = hull.attributes.position; for (let i = 0; i < q.count; i++) h.setXYZ(i, q.getX(i) + n.getX(i) * w, q.getY(i) + n.getY(i) * w, q.getZ(i) + n.getZ(i) * w); return hull; };
 // a dromedary lofted from cross-sections: one tall hump, a long dipping neck, knobbly knees, and a woven blanket with rolled rugs for the road
 const camelFur = vcSoft.clone(), camelLine = new THREE.MeshBasicMaterial({ color: C('#0b0a12'), side: THREE.BackSide });
-// the ones we fly beneath: a slower stride, and a head each can turn, bow and shake
-function trainMat(m) {
-  m.onBeforeCompile = s => { s.uniforms.wt = moteU.time; s.vertexShader = 'uniform float wt;attribute vec3 gz;\n' + s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed=position;{float t=wt*2.2+gz.z;
-    float leg=step(position.y,1.5)*step(.1,abs(position.x))*step(abs(position.z),1.35),d=clamp((1.5-position.y)/1.5,0.,1.),ph=t+(position.x>0.?3.14:0.)+(position.z>0.?.7:0.);
-    transformed.z+=leg*sin(ph)*.42*d;transformed.y+=leg*max(0.,cos(ph))*.24*d+(1.-leg)*sin(t*2.)*.03;
-    if(leg<.5&&position.z<-1.){float w=smoothstep(-1.,-1.75,position.z),hd=smoothstep(2.55,2.95,position.y)*step(position.z,-1.5),c,q;vec3 v=transformed;v.x*=mix(1.,.74,w);v.y+=w*sin(t*2.-.8)*.05;
-     v.yz-=vec2(3.02,-1.9);c=cos(gz.y*hd);q=sin(gz.y*hd);v.yz=vec2(v.y*c+v.z*q,-v.y*q+v.z*c);c=cos(gz.x*.55*hd);q=sin(gz.x*.55*hd);v.xz=vec2(v.x*c+v.z*q,-v.x*q+v.z*c);v.yz+=vec2(3.02,-1.9);
-     float n1=gz.x*.45*w,b1=gz.y*.45*w;v.yz-=vec2(1.95,-1.15);c=cos(b1);q=sin(b1);v.yz=vec2(v.y*c+v.z*q,-v.y*q+v.z*c);c=cos(n1);q=sin(n1);v.xz=vec2(v.x*c+v.z*q,-v.x*q+v.z*c);v.yz+=vec2(1.95,-1.15);transformed=v;}}`); };
-  m.customProgramCacheKey = () => 'train' + m.type; m.needsUpdate = true; return m;
+// how they walk: each foot is planted and carried back by the ground, then picked up and swung through, and hip, knee and foot are worked out to suit.
+// like real camels they pace, both legs on a side together. gz is where each one is looking (turn, nod) and where it is in its step
+const camelT = { value: 0 }, camelSun = { value: new THREE.Vector2() }, CAMEL_WALK = `uniform float ct;attribute vec3 gz;attribute float leg;
+  vec2 rt(vec2 v,float a){float c=cos(a),s=sin(a);return vec2(v.x*c+v.y*s,v.y*c-v.x*s);} float an(vec2 v){return atan(v.y,-v.x);}
+  void walk(inout vec3 p,inout vec3 n){float ph=ct/1.07+gz.z,w6=6.2831853;vec3 o=p;float bob=-.03+.018*sin(ph*w6*2.+.6);
+    if(leg>.5){float hind=step(2.5,leg),right=mod(leg-1.,2.),u=fract(ph+right*.5+hind*.1),st=.62,s=clamp((u-st)/(1.-st),0.,1.),up=sin(3.14159*s);up*=up>0.?1.:0.;
+      vec2 H=mix(vec2(1.72,-.72),vec2(1.72,.66),hind),K=mix(vec2(.98,-.77),vec2(.98,.92),hind),F=mix(vec2(.13,-.72),vec2(.13,.8),hind),H1=H+vec2(bob,0.);
+      vec2 f=F+vec2(up*mix(.42,.3,hind),u<st?mix(-.32,.32,u/st):mix(.32,-.32,s*s*(3.-2.*s))),d=f-H1;float L1=length(K-H),L2=length(F-K),D=clamp(length(d),.4,(L1+L2)*.9985);
+      float a=acos(clamp((L1*L1+D*D-L2*L2)/(2.*L1*D),-1.,1.)),fk=an(d)+mix(-1.,1.,hind)*a;vec2 K1=H1+L1*vec2(-cos(fk),sin(fk)),F1=H1+normalize(d)*D;
+      float a1=fk-an(K-H),a2=an(F1-K1)-an(F-K),a3=a2*up*.9+up*mix(.25,-.1,hind),w0=smoothstep(2.0,1.62,o.y),w1=smoothstep(K.x+.15,K.x-.15,o.y),w2=smoothstep(.3,.17,o.y);
+      vec2 q=o.yz,A=H1+rt(q-H,a1),B=K1+rt(q-K,a2),G=F1+rt(q-F,a3);p.yz=mix(o.yz+vec2(bob,0.),mix(mix(A,B,w1),G,w2),w0);n.yz=rt(n.yz,mix(mix(a1,a2,w1),a3,w2)*w0);return;}
+    p.y+=bob;p.x+=.045*sin(ph*w6)*(o.y-1.2);
+    if(o.z<-1.){float w=smoothstep(-1.,-1.75,o.z),hd=max(smoothstep(2.55,2.95,o.y)*step(o.z,-1.5),smoothstep(-2.18,-2.3,o.z)),a;p.yz+=w*vec2(.03*sin(ph*w6*2.-.5),.05*sin(ph*w6*2.-1.2));
+      a=gz.y*hd;p.yz=vec2(3.02,-1.9)+rt(p.yz-vec2(3.02,-1.9),a);n.yz=rt(n.yz,a);a=gz.x*.55*hd;p.zx=vec2(-1.9,0.)+rt(p.zx-vec2(-1.9,0.),-a);n.zx=rt(n.zx,-a);
+      a=gz.y*.85*w;p.yz=vec2(1.95,-1.15)+rt(p.yz-vec2(1.95,-1.15),a);n.yz=rt(n.yz,a);a=gz.x*.45*w;p.zx=vec2(-1.15,0.)+rt(p.zx-vec2(-1.15,0.),-a);n.zx=rt(n.zx,-a);}}
+`;
+function trainMat(m, kind) {
+  m.onBeforeCompile = s => { s.uniforms.ct = camelT; s.uniforms.cs = camelSun; let v = CAMEL_WALK + 'uniform vec2 cs;\n' + s.vertexShader;
+    if (kind === 'fur') v = v.replace('#include <beginnormal_vertex>', 'vec3 objectNormal=normal,walked=position;walk(walked,objectNormal);').replace('#include <begin_vertex>', 'vec3 transformed=walked;');
+    // the line round it keeps about the same thickness on screen, near or far
+    else if (kind === 'ink') v = v.replace('#include <begin_vertex>', 'vec3 transformed=position,wn=normal;walk(transformed,wn);{float d=-(modelViewMatrix*instanceMatrix*vec4(transformed,1.)).z;transformed+=wn*clamp(d*.0011,.004,.022);}');
+    else v = v.replace('#include <begin_vertex>', 'vec3 transformed=position,wn=normal;walk(transformed,wn);').replace('#include <project_vertex>', `vec4 sw=modelMatrix*instanceMatrix*vec4(transformed,1.);float gy=(modelMatrix*vec4(0.,${CARA.y.toFixed(2)},0.,1.)).y;sw.xz+=cs*max(0.,sw.y-gy);sw.y=gy+.09;vec4 mvPosition=viewMatrix*sw;gl_Position=projectionMatrix*mvPosition;`);
+    s.vertexShader = v; };
+  m.customProgramCacheKey = () => 'train' + kind; m.needsUpdate = true; return m;
 }
 function camelGeo() {
-  const fur = C('#c9935a'), dark = C('#8a5a34'), pale = C('#e6c08a'), red = C('#a83a34'), gold = C('#e2b04e'), teal = C('#2f6a6c'), at = curveAt;
-  const W = [.08, .32, .42, .47, .49, .47, .42, .33, .08], TP = [.1, .34, .42, .72, 1.12, .84, .5, .36, .08], BT = [.1, .38, .5, .53, .5, .44, .36, .28, .08];
-  const shape = (s, a, k) => { const c = Math.cos(a), t = at(TP, s); return [at(W, s) * Math.sin(a) * k * (c > 0 ? 1 - .3 * c * sm(.5, 1, t) : 1), 1.95 + (c > 0 ? t : at(BT, s)) * c * k, -1.15 + 2.3 * s]; };
-  const body = skin(30, 26, (s, v) => shape(s, v * TAU, 1), (o, s, v) => { const c = Math.cos(v * TAU); mixC(o, pale, fur, sm(-.9, -.2, c)); if (c > .5) o.lerp(dark, sm(.6, 1, c) * sm(.45, .95, at(TP, s)) * .7); });
-  const tube = limbTube;
-  const plain = (o, u) => mixC(o, fur, pale, .15), ps = [body];
-  ps.push(tube([[0, 2.0, -.8], [0, 1.78, -1.3], [0, 2.05, -1.72], [0, 2.65, -1.86], [0, 3.02, -1.95]], [.34, .27, .2, .165, .15], .8, (o, u, v) => mixC(o, fur, dark, sm(.2, -.7, Math.cos(v * TAU)) * .5), 20));
-  ps.push(tube([[0, 2.98, -1.74], [0, 3.1, -1.95], [0, 3.04, -2.22], [0, 2.93, -2.48], [0, 2.86, -2.6]], [.03, .2, .165, .14, .05], .85, (o, u) => mixC(o, fur, pale, sm(.5, .85, u)), 18));
-  for (const sx of [-1, 1]) { ps.push(part(G3.sph(10, 8), '#0b0a12', [sx * .155, 3.1, -2.07], [.035, .055, .06]), part(G3.sph(6, 5), '#ffffff', [sx * .185, 3.12, -2.09], .014), part(G3.sph(8, 6), '#0b0a12', [sx * .055, 2.95, -2.6], [.02, .014, .02]), part(G3.cone(7), '#a8743f', [sx * .13, 3.27, -1.8], [.045, .16, .035], [.3, 0, -sx * .5]));
-    // legs: thigh, knobbly knee, slim shin and a wide pad
-    for (const [z, k] of [[-.72, .06], [.74, -.12]]) { ps.push(tube([[sx * .27, 1.86, z], [sx * .28, 1.3, z - k * .5], [sx * .28, .86, z + k], [sx * .28, .42, z], [sx * .28, .1, z]], [z > 0 ? .22 : .165, .098, .082, .043, .052], .72, (o, u) => mixC(o, fur, dark, sm(.35, 1, u) * .45), 18, 10), part(G3.sph(10, 6), '#6a4426', [sx * .28, .065, z - .05], [.078, .065, .14])); } }
-  ps.push(tube([[0, 2.05, 1.05], [0, 1.85, 1.24], [0, 1.45, 1.26]], [.05, .035, .025], 1, plain, 8, 7), part(G3.ball(1), '#5a3820', [0, 1.36, 1.26], [.06, .13, .06]));
-  // blanket over the hump, striped, with a fringe of tassels
-  ps.push(skin(16, 24, (u, v) => { const a = (v - .5) * 3.5; return shape(lerp(.29, .72, u), a, 1.07); }, (o, u, v) => { const q = Math.abs(v - .5) * 2, e = Math.min(u, 1 - u); o.copy(red); if (e < .1 || q > .93) o.copy(gold); else if (q > .7 && q < .82) o.copy(teal); else if (e < .22) o.copy(teal); }));
-  for (const sx of [-1, 1]) { for (let i = 0; i < 6; i++) { const q = shape(lerp(.3, .71, i / 5), sx * 1.75, 1.09); ps.push(part(G3.cone(6), i % 2 ? '#e2b04e' : '#a83a34', [q[0], q[1] - .1, q[2]], [.04, .18, .04])); } ps.push(part(G3.cyl(1, 1, 12), sx > 0 ? '#2f6a6c' : '#d08a3e', [sx * .56, 2.12, .0], [.17, .95, .17], [Math.PI / 2, 0, 0])); for (const z of [-.28, .28]) ps.push(part(G3.cyl(1, 1, 12), '#efe0bd', [sx * .56, 2.12, z], [.178, .07, .178], [Math.PI / 2, 0, 0])); }
-  // halter
-  ps.push(part(G3.tor(.12, 6, 18), '#a83a34', [0, 3.0, -2.33], [.135, .15, .16], [.25, 0, 0]));
-  const g = model(...ps); return { g, hull: inked(g, .045) };
+  const fur = C('#b07a48'), dark = C('#6a4026'), pale = C('#cfa06a'), red = C('#9c3430'), gold = C('#d8a444'), teal = C('#2c6266'), at = curveAt, tube = limbTube, ps = [], ids = [], put = (q, id = 0) => { ps.push(q); ids.push(id); };
+  // coat: a little uneven, with a darker, shaggier look wherever we say
+  const coat = (q, sh = 0) => { const P = q.attributes.position, K = q.attributes.color; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), k = .84 + .3 * vnoise(x * 9 + 40, y * 3.2 + 40, z * 9 + 40) + sh * (vnoise(x * 22 + 9, y * 5 + 9, z * 22 + 9) - .5); K.setXYZ(i, K.getX(i) * k, K.getY(i) * k, K.getZ(i) * k); } return q; };
+  const W = [.1, .36, .5, .56, .6, .6, .56, .44, .12], TP = [.14, .36, .46, .74, 1.14, .88, .54, .38, .1], BT = [.12, .46, .6, .6, .54, .46, .36, .26, .08];
+  const shape = (s, a, k) => { const c = Math.cos(a), t = at(TP, s), swell = 1 + .1 * Math.exp(-Math.pow((s - .2) / .1, 2)) + .1 * Math.exp(-Math.pow((s - .82) / .1, 2)); return [at(W, s) * Math.sin(a) * k * swell * (c > 0 ? 1 - .34 * c * sm(.5, 1, t) : 1), 1.98 + (c > 0 ? t : at(BT, s)) * c * k, -1.15 + 2.3 * s]; };
+  put(coat(skin(44, 40, (s, v) => shape(s, v * TAU, 1 + .012 * Math.sin(v * TAU * 11 + s * 30)), (o, s, v) => { const c = Math.cos(v * TAU); mixC(o, dark, fur, sm(-1, -.1, c)); o.lerp(pale, .4 * sm(.1, .6, c) * (1 - sm(.6, .95, c))); if (c > .5) o.lerp(dark, sm(.62, 1, c) * sm(.45, .95, at(TP, s)) * .75); }), .3));
+  // the woolly tuft on the hump, and shoulder wool
+  for (let i = 0; i < 9; i++) { const a = i * 2.4, r = .05 + .16 * Math.sqrt(i / 9); put(coat(part(G3.sph(7, 6), '#7d4e2e', [Math.cos(a) * r * .8, 3.06 - r * .35, -.02 + Math.sin(a) * r], [.1, .13, .12], [Math.sin(a) * .5, 0, Math.cos(a) * -.5]), .4)); }
+  // neck: deep at the chest, dipping, then up to a small head carried high, with a dark mane down the throat
+  put(coat(tube([[0, 2.02, -.78], [0, 1.74, -1.28], [0, 1.98, -1.7], [0, 2.6, -1.88], [0, 3.02, -1.95]], [.42, .33, .225, .175, .15], .78, (o, u, v) => mixC(o, fur, dark, sm(.25, -.75, Math.cos(v * TAU)) * .75), 28, 20), .3));
+  for (let i = 0; i < 12; i++) { const k = i / 11, z = -1.3 - .62 * Math.pow(k, .7) - .06, y = 1.42 + 1.32 * Math.pow(k, 1.35); put(coat(part(G3.cone(5), '#5e3822', [Math.sin(i * 2.1) * .05, y, z - .02], [.06, .2 - .06 * k, .06], [Math.PI + .5, 0, Math.sin(i * 1.7) * .3]), .3)); }
+  // head: domed brow, long nose, soft split lip
+  put(coat(tube([[0, 2.99, -1.74], [0, 3.13, -1.93], [0, 3.09, -2.18], [0, 2.97, -2.44], [0, 2.86, -2.62], [0, 2.8, -2.68]], [.05, .2, .172, .125, .115, .04], .86, (o, u, v) => { mixC(o, fur, pale, sm(.55, .9, u) * .7); o.lerp(dark, .35 * sm(.3, 1, Math.cos(v * TAU)) * (1 - sm(.35, .7, u))); }, 26, 18), .1));
+  put(part(G3.sph(10, 8), '#a8784c', [0, 2.77, -2.52], [.075, .055, .12], [.35, 0, 0])); put(part(G3.sph(10, 6), '#2a1712', [0, 2.812, -2.58], [.092, .012, .1], [.42, 0, 0])); put(part(G3.box(), '#4a2c1c', [0, 2.85, -2.725], [.012, .07, .02], [.5, 0, 0]));
+  for (const x of [-1, 1]) {
+    put(part(G3.sph(12, 10), '#120b0a', [x * .15, 3.115, -2.08], [.042, .058, .062])); put(part(G3.sph(6, 5), '#ffffff', [x * .186, 3.14, -2.1], .015)); put(part(G3.sph(12, 8), '#8a5a34', [x * .147, 3.155, -2.075], [.058, .042, .085], [0, 0, x * -.25])); put(part(G3.box(), '#1c100c', [x * .195, 3.135, -2.085], [.05, .01, .12], [0, 0, x * -.5]));
+    put(part(G3.sph(8, 6), '#2a1712', [x * .058, 2.94, -2.625], [.016, .034, .024], [.5, 0, x * .5]));
+    put(part(G3.sph(9, 7), '#8a5a34', [x * .17, 3.29, -1.83], [.045, .1, .06], [-.2, 0, -x * .75])); put(part(G3.sph(8, 6), '#3a2016', [x * .178, 3.29, -1.862], [.026, .07, .045], [-.2, 0, -x * .75])); }
+  for (let i = 0; i < 6; i++) put(coat(part(G3.sph(6, 5), '#6a4026', [Math.sin(i * 2.4) * .07, 3.3 - .02 * (i % 3), -1.88 + .04 * (i % 4)], [.055, .06, .07])));
+  // legs, by number: near fore, off fore, near hind, off hind
+  for (const x of [-1, 1]) for (const hind of [0, 1]) { const id = 1 + (x > 0 ? 1 : 0) + hind * 2, X = [.33, .385, .41, .425, .43], Y = [1.98, 1.5, .98, .52, .12], Z = hind ? [.6, .58, .92, .86, .8] : [-.72, -.72, -.77, -.745, -.72], rad = hind ? [.3, .235, .1, .06, .068] : [.13, .165, .098, .057, .068];
+    put(coat(tube(Y.map((y, i) => [x * X[i], y, Z[i]]), rad, hind ? .72 : .8, (o, u, v) => { mixC(o, fur, dark, sm(.42, .95, u) * .55); o.lerp(pale, .3 * sm(.55, .7, u) * (1 - sm(.7, .9, u))); }, 36, 14), .2), id);
+    put(coat(part(G3.sph(12, 9), '#8a5c38', [x * .41, .98, hind ? .925 : -.785], hind ? [.082, .13, .105] : [.095, .125, .1])), id); put(part(G3.sph(9, 6), '#4a2c1c', [x * .412, .97, hind ? 1.0 : -.862], [.05, .07, .03]), id);
+    put(part(G3.sph(9, 7), '#7a4c2e', [x * .43, .17, Z[4]], [.078, .08, .085]), id);
+    for (const t of [-1, 1]) { put(part(G3.sph(10, 7), '#70452a', [x * .43 + t * .048, .062, Z[4] - .065], [.068, .062, .155], [0, -t * .16, 0]), id); put(part(G3.sph(7, 5), '#22130e', [x * .43 + t * .066, .055, Z[4] - .2], [.032, .03, .035]), id); } }
+  put(tube([[0, 2.06, 1.06], [.03, 1.88, 1.26], [.05, 1.48, 1.28]], [.06, .038, .026], 1, (o, u) => mixC(o, fur, dark, u), 10, 8)); for (let i = 0; i < 5; i++) put(coat(part(G3.cone(5), '#4a2a1a', [.05 + Math.sin(i * 2.5) * .03, 1.34 - .02 * i, 1.28 + Math.cos(i * 2.5) * .03], [.035, .24, .035], [Math.PI, 0, 0])));
+  // blanket over the hump: borders, a row of diamonds, a fringe of tassels
+  put(skin(26, 52, (u, v) => { const a = (v - .5) * 3.7; return shape(lerp(.28, .73, u), a, 1.06 + .012 * Math.sin(v * 60)); }, (o, u, v) => { const q = Math.abs(v - .5) * 2, e = Math.min(u, 1 - u), dm = Math.abs(((q * 7) % 1) - .5) * 2 + Math.abs(u - .5) * 5; o.copy(red); if (e < .07 || q > .95) o.copy(gold); else if (e < .15 || q > .84 && q < .9) o.copy(teal); else if (dm < .55) o.copy(teal); else if (dm < .85) o.copy(gold); }));
+  for (const x of [-1, 1]) { for (let i = 0; i < 11; i++) { const q = shape(lerp(.29, .72, i / 10), x * 1.85, 1.08); put(part(G3.cone(6), i % 2 ? '#d8a444' : '#9c3430', [q[0], q[1] - .1, q[2]], [.032, .2, .032])); }
+    // a rolled rug, and a saddlebag slung below it
+    put(part(G3.cyl(1, 1, 16), x > 0 ? '#2c6266' : '#b8743a', [x * .7, 2.32, 0], [.16, .98, .16], [Math.PI / 2, 0, 0])); for (const z of [-.3, .3]) put(part(G3.cyl(1, 1, 16), '#e2d2ae', [x * .7, 2.32, z], [.168, .06, .168], [Math.PI / 2, 0, 0])); for (const z of [-.495, .495]) put(part(G3.cyl(1, 1, 14), '#d8b888', [x * .7, 2.32, z], [.1, .012, .1], [Math.PI / 2, 0, 0]));
+    put(part(G3.sph(12, 9), '#7a4428', [x * .69, 2.0, .02], [.1, .2, .27])); put(part(G3.sph(12, 7), '#5a2f1c', [x * .725, 2.09, .02], [.09, .11, .28])); put(part(G3.box(), '#d8a444', [x * .812, 2.02, .02], [.02, .06, .05])); }
+  // halter, with a bell at the throat
+  put(part(G3.tor(.1, 6, 20), '#9c3430', [0, 2.97, -2.4], [.128, .145, .14], [.45, 0, 0])); put(part(G3.tor(.07, 6, 22), '#9c3430', [0, 2.72, -1.89], [.17, .17, .19], [1.25, 0, 0])); put(part(G3.sph(9, 7), '#d8a444', [0, 2.62, -2.1], [.055, .065, .055]));
+  const g = model(...ps), L = new Float32Array(g.attributes.position.count); let o = 0; ps.forEach((q, i) => { const n = q.attributes.position.count; L.fill(ids[i], o, o + n); o += n; }); g.setAttribute('leg', new THREE.BufferAttribute(L, 1)); return g;
 }
 place('dunes', { title: 'The Red Dunes', env: [v3env.goldDay, v3env.dusk, v3env.moon], tags: ['land', 'dry'], v: CARA.v + 3, len: 9.3, build(g) {
   const w = world(g), a = C('#7a3416'), b = C('#e08a45'), c = C('#f4b878');
@@ -1855,12 +1887,14 @@ place('dunes', { title: 'The Red Dunes', env: [v3env.goldDay, v3env.dusk, v3env.
   terrain(w, { soft: 1, nx: 120, nz: 90, h, c: (o, x, y, z, ny) => mixC(o, a, y > -6 ? c : b, sm(.6, 1, ny) * .7 + pn(x, z, .2, 200) * .4) });
   const mesa = model(part(G3.cyl(.8, 1, 9), '#a34a22', [0, .5, 0]), part(G3.cyl(1, 1.5, 9), '#c0623a', [0, .1, 0], [1, .4, 1]), part(G3.cyl(.82, .8, 9), '#d98050', [0, .72, 0], [1, .12, 1]));
   sow(w, [[mesa, vcMat]], 9, o => { o.position.set(side(45, 120), -14, rr(0, 200)); const s = rr(7, 15); o.scale.set(s, rr(18, 40), s); o.rotation.y = R() * 6; });
-  camelFur.color.setScalar(.84); const { g: camel } = camelGeo(), camelInk = inked(camel, .026), N = CARA.T.length, gz = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3).setUsage(THREE.DynamicDrawUsage), train = new THREE.Group(); g.add(train);
-  for (const [q, m] of [[camel, trainMat(camelFur)], [camelInk, trainMat(camelLine.clone())]]) { q.setAttribute('gz', gz); const im = new THREE.InstancedMesh(q, m, N); im.frustumCulled = false; CARA.T.forEach((t, i) => { dummy.position.set(STUNTS.dunes.x(t), CARA.y + .05, -CARA.v * t); dummy.rotation.set(0, 0, 0); dummy.scale.set(CARA.S * 1.5, CARA.S, CARA.S); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); }); dummy.scale.set(1, 1, 1); train.add(im); }
+  const camel = camelGeo(), N = CARA.T.length, gz = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3).setUsage(THREE.DynamicDrawUsage), train = new THREE.Group(); g.add(train); camel.setAttribute('gz', gz);
+  // the shadow is the same walking camel, pressed flat along the sun. the stencil keeps overlapping legs from darkening twice
+  const shade = new THREE.MeshBasicMaterial({ color: C('#3a1a1c'), transparent: true, opacity: .46, depthWrite: false, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
+  for (const [m, k] of [[shade, 'shadow'], [camelFur, 'fur'], [camelLine.clone(), 'ink']]) { const im = new THREE.InstancedMesh(camel, trainMat(m, k), N); im.frustumCulled = false; CARA.T.forEach((t, i) => { dummy.position.set(STUNTS.dunes.x(t), CARA.y, -CARA.v * t); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(CARA.S); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); }); dummy.scale.set(1, 1, 1); train.add(im); }
   return { w, gz, train, f: flurry(g, { n: 500, colors: ['#f0b070', '#e09050'], size: .16, sway: .4 }) };
-}, tick(lt, dt, b) { b.f.go(dt, -6, -1, 30); b.train.position.z = CARA.v * lt;
-  // each looks round as we come up behind, bends to see us shoot out from under its chest, then lifts its head and gives a quick shiver
-  CARA.T.forEach((t, i) => { const d = i % 2 ? 1 : -1, s = lt - t; b.gz.setXYZ(i, d * 1.5 * sm(-1.7, -.8, s) * (1 - sm(-.3, .15, s)) + .3 * Math.sin((s - .7) * 40) * HOLD(s, .68, .78, .95, 1.35), 1.25 * HOLD(s, -.2, .15, .55, 1) + .3 * sm(.5, .9, s), i * 1.9); }); b.gz.needsUpdate = true;
+}, tick(lt, dt, b) { b.f.go(dt, -6, -1, 30); b.train.position.z = CARA.v * lt; camelT.value = lt; { const q = skyU.sunDir.value; camelSun.value.set(-q.x, -q.z).normalize().multiplyScalar(.85); }
+  // each looks round as we come up behind, bends to see us shoot out from under its chest, then lifts its head again
+  CARA.T.forEach((t, i) => { const d = i % 2 ? 1 : -1, s = lt - t; b.gz.setXYZ(i, d * 1.5 * sm(-1.7, -.8, s) * (1 - sm(-.3, .15, s)), .62 * HOLD(s, -.25, .15, .55, 1.05), i * .37); }); b.gz.needsUpdate = true;
   const T0 = CARA.T[0], T9 = CARA.T[CARA.T.length - 1], tuck = HOLD(lt, T0 - .5, T0 - .1, T9 + .1, T9 + .5); pose.fold = Math.max(pose.fold, .42 * tuck); pose.flap = lerp(pose.flap, .4, tuck); pose.roll *= 1 - tuck;
   const n = CARA.T.filter(t => lt > t - .1).length; if (n !== b.n) { b.n = n; if (n && mode === 'play') sfx.whoosh(.3); }
 }, after(lt) {
